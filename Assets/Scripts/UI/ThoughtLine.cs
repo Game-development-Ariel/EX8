@@ -16,6 +16,9 @@ public class ThoughtLine : MonoBehaviour
     [Tooltip("The font of a thought with Hebrew letters (a verse). Empty: every thought keeps the font of the Text")]
     [SerializeField] private Font hebrewFont;
 
+    [Tooltip("The box around the text. It fades in and out with it. Empty when there is only text")]
+    [SerializeField] private CanvasGroup box;
+
     private float secondsLeft;
 
     // The font the builder gave the Text. English thoughts go back to it after a verse.
@@ -24,6 +27,12 @@ public class ThoughtLine : MonoBehaviour
     private void Awake()
     {
         SetAlpha(0f);
+    }
+
+    /// <summary>The text is not needed any more, and fades out.</summary>
+    public void Clear()
+    {
+        secondsLeft = Mathf.Min(secondsLeft, fadeSeconds);
     }
 
     public void Show(string thought, float seconds)
@@ -41,6 +50,13 @@ public class ThoughtLine : MonoBehaviour
 
     private void Update()
     {
+        if (box != null)
+        {
+            // A box also comes in softly.
+            secondsLeft -= Time.deltaTime;
+            box.alpha = Mathf.MoveTowards(box.alpha, secondsLeft > 0f ? 1f : 0f, Time.unscaledDeltaTime / fadeSeconds);
+            return;
+        }
         if (secondsLeft <= 0f)
         {
             return;
@@ -52,6 +68,11 @@ public class ThoughtLine : MonoBehaviour
 
     private void SetAlpha(float alpha)
     {
+        if (box != null)
+        {
+            box.alpha = alpha;
+            return;
+        }
         Color color = text.color;
         color.a = alpha;
         text.color = color;

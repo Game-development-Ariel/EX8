@@ -14,6 +14,8 @@ public class CellCheckLine : MonoBehaviour
     [Tooltip("The checks that come again and again. Empty on a day without them")]
     [SerializeField] private CellRounds rounds;
 
+    [Tooltip("The box around the words. It is hidden while there is nothing to say")]
+    [SerializeField] private GameObject box;
     [SerializeField] private Text label;
 
     [Header("Colors")]
@@ -36,6 +38,7 @@ public class CellCheckLine : MonoBehaviour
     private void Start()
     {
         label.text = shown;
+        box.SetActive(false);
     }
 
     private void Update()
@@ -54,6 +57,7 @@ public class CellCheckLine : MonoBehaviour
         {
             shown = words;
             label.text = words;
+            box.SetActive(words != "");
         }
     }
 

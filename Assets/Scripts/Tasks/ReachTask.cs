@@ -4,7 +4,6 @@ using UnityEngine;
 public class ReachTask : LevelTask
 {
     [SerializeField] private Transform hero;
-    [SerializeField] private LevelTask after;
 
     [Tooltip("Closer than this to the place, in meters along the floor, he is there")]
     [SerializeField] private float distance = 1.6f;
@@ -17,6 +16,6 @@ public class ReachTask : LevelTask
     {
         Vector3 away = hero.position - Place.position;
         away.y = 0f;
-        isThere |= after.IsDone && away.magnitude < distance;
+        isThere |= IsOpen && away.magnitude < distance;
     }
 }

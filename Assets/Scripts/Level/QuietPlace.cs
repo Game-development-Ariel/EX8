@@ -2,7 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// A place to pray: the mattress and the hiding places, marked with the sign the captives before him scratched on the wall.
-/// Holding the action key here is a prayer. While a guard is close the place is locked, and its words say why.
+/// Holding the action key here is a prayer, and letting go of it begins the prayer again. While he can't pray the place is locked,
+/// and its words say why. When his hope is full there is nothing to do here.
 /// The rules of the prayer itself are in Prayer, on the hero.
 /// </summary>
 [RequireComponent(typeof(Interactable))]
@@ -10,11 +11,18 @@ public class QuietPlace : MonoBehaviour
 {
     [SerializeField] private Prayer prayer;
 
+    [Tooltip("The words while it is too early for another prayer")]
+    [SerializeField] private string wordsWhenTooSoon = "I can pray again in a little while";
+
+    [Tooltip("The words while a guard is close")]
+    [SerializeField] private string wordsWhenNotQuiet = "A guard is too close. It is not quiet here";
+
     private Interactable interactable;
 
     private void Awake()
     {
         interactable = GetComponent<Interactable>();
+        interactable.Memory = WorkMemory.LostWhenReleased;
     }
 
     private void OnEnable()
@@ -29,13 +37,23 @@ public class QuietPlace : MonoBehaviour
 
     private void Update()
     {
-        if (prayer.IsQuiet())
+        interactable.enabled = prayer.HasToWait || !prayer.IsNotNeeded;
+        if (prayer.HasToWait)
+        {
+            interactable.Lock(wordsWhenTooSoon);
+        }
+        else if (prayer.IsQuiet())
         {
             interactable.Unlock();
         }
         else
         {
-            interactable.Lock();
+            if (interactable.IsBeingHeld)
+            {
+                interactable.Forget();
+                prayer.CutShort();
+            }
+            interactable.Lock(wordsWhenNotQuiet);
         }
     }
 }

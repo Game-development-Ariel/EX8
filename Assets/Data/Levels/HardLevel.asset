@@ -16,10 +16,10 @@ MonoBehaviour:
   sceneName: LevelHard
   caption: Tonight.
   layout: {fileID: 11400000, guid: 5de6adde0946246d8a1285b3434b7832, type: 2}
-  cameraConeAngle: 30
-  cameraSweepAngle: 90
-  cameraSweepSeconds: 12
-  cameraRange: 9
+  cameraConeAngle: 36.7
+  cameraSweepAngle: 85.9
+  cameraSweepSeconds: 8.976
+  cameraRange: 7
   openingThought: "Tonight. Seven meters, and I am out.\nHe looks into the cell every two minutes, and I have to be there when he comes."
   endThought: "The quiet of the tunnel turns into a cool wind.\nAbove me is a night sky, and stars."
   nextScene: Ending

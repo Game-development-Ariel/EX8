@@ -13,9 +13,6 @@ public class TestActions
     // Holding the key on a thing for this many seconds at once completes anything in the game.
     private const float LongerThanAnyHold = 1000f;
 
-    // A task that needs things never needs more than this many, so the loop that brings them always ends.
-    private const int MostThingsInATask = 10;
-
     // The asset name of the event of a bombing.
     private const string ExplosionEvent = "Explosion";
     private const float SecondsWithoutPower = 5f;
@@ -124,10 +121,6 @@ public class TestActions
                 DigOneMeter();
             }
         }
-        else if (task is StashTask)
-        {
-            BringHome(task);
-        }
         else if (task is RootTask)
         {
             DigOneMeter();
@@ -161,25 +154,6 @@ public class TestActions
     {
         thing.Unlock();
         thing.Hold(LongerThanAnyHold);
-    }
-
-    // The place of such a task is always the next thing that was not taken yet, and then the box, when the level has one.
-    // On the mattress of the other levels everything he carries is hidden.
-    private void BringHome(LevelTask task)
-    {
-        for (int i = 0; i < MostThingsInATask; i++)
-        {
-            if (task.Place.TryGetComponent(out Pickup pickup) && pickup.IsInItsPlace)
-            {
-                Use(pickup.GetComponent<Interactable>());
-            }
-        }
-        if (task.Place.GetComponent<FoodBox>() != null)
-        {
-            Use(task.Place.GetComponent<Interactable>());
-            return;
-        }
-        GoToMattress();
     }
 
     // ---------------------------------------------------------------- moving the hero

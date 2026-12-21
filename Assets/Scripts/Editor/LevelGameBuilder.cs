@@ -48,6 +48,9 @@ public class LevelGame
     /// <summary>What the hero has hidden at home: under the mattress or in his box.</summary>
     public Stash Stash;
 
+    /// <summary>What is left in the box for the next day. Null in a level without a box.</summary>
+    public KeptFood KeptFood;
+
     /// <summary>The scripts that show the hero's thoughts. The HUD gives each of them its thought line (the field "thoughts").</summary>
     public readonly List<Object> Thinkers = new List<Object>();
 }
@@ -68,7 +71,6 @@ public static class LevelGameBuilder
     // ---- the hope the tasks give (the design's table "what raises hope")
     private const int HopeFromMarks = 10;
     private const int HopeFromSandbags = 5;
-    private const int HopeFromFood = 10;
 
     // ---- the hero's lamp: a weak warm light. It shines from just behind his left shoulder and not from the bulb in his hand:
     // a light that close to his hands and to the earth would burn them white.
@@ -82,7 +84,10 @@ public static class LevelGameBuilder
 
     // He prays standing in the quiet place itself, and not from next to it.
     private const float QuietPlaceReach = 1f;
-    private const string PromptWhenNotQuiet = "someone is too close to pray";
+    // In a cell with a box he prays at the edge of the mattress. In tiles from its middle, to the right and down on the map.
+    private static readonly Vector2 EdgeOfTheMattress = new Vector2(0.6f, 0.4f);
+    // The same for the sandbags, which he reaches from the side of the shaft.
+    private static readonly Vector2 InFrontOfSandbags = new Vector2(0f, -0.2f);
 
     /// <summary>
     /// Builds the game of the level. The hero, the mattress and the guards are already built. digLayers is the earth layer of
@@ -104,7 +109,7 @@ public static class LevelGameBuilder
         built.Carrier = carrier;
         Mattress mattress = mattressObject.GetComponent<Mattress>();
         Transform things = new GameObject("Things").transform;
-        built.Stash = ShaftBuilder.FoodBox(layout, things, carrier);
+        built.Stash = ShaftBuilder.FoodBox(layout, things, carrier, built);
         built.Power = BuildPower(level, game);
         Transform taskParent = SetupTools.Child(game.transform, "Tasks").transform;
         var tasks = new List<Object>();
@@ -120,15 +125,14 @@ public static class LevelGameBuilder
         else
         {
             pickups = BuildPickups(layout, things, carrier);
-            tasks.Add(ShaftBuilder.WindTask(taskParent, wind));
+            LevelTask windTask = ShaftBuilder.WindTask(taskParent, wind);
+            tasks.Add(windTask);
             if (level.findTheMarks)
             {
                 tasks.Add(MarksTask(level, things, taskParent, hero.GetComponent<Prayer>(), verses));
             }
-            // The food comes before the wall: he can't open it on an empty stomach, and what he brings is safe in the box.
-            tasks.Add(FoodTask(taskParent, built.Stash, carrier, pickups));
-            tasks.AddRange(ShaftBuilder.BuildOpening(taskParent, game, carrier, built, pickups));
-            tasks.Add(SoftWallTask(layout, things, taskParent));
+            tasks.AddRange(WayTasksBuilder.Build(layout, taskParent, game, carrier, built, pickups, windTask));
+            tasks.Add(SoftWallTask(layout, things, taskParent, (LevelTask)tasks[tasks.Count - 1]));
         }
         DiscoveryBuilder.BuildMemories(level, things, built);
         DiscoveryBuilder.LetGuardsFeel(level, game, guards);
@@ -140,6 +144,7 @@ public static class LevelGameBuilder
         built.Thinkers.Add(built.Tasks);
 
         built.Hunger = BuildHunger(level, game);
+        built.KeptFood = KeptFoodBuilder.Build(level, game, things, carrier, built.Stash, pickups);
         MealBuilder.Build(built, hero, head, built.Stash, pickups);
         BuildRules(level, game, mattress, built);
         if (level.hasBreakingPoint)
@@ -232,6 +237,13 @@ public static class LevelGameBuilder
         return pickup;
     }
 
+    /// <summary>A thing that is not in the tunnel, because he already has it at home. It has no shape and no place.</summary>
+    public static Pickup HiddenPickup(Transform things, string name, ItemKind kind, Carrier carrier)
+    {
+        GameObject thing = SetupTools.Child(things, name);
+        return MakePickup(thing, SetupTools.Child(thing.transform, "No Shape"), kind, "", 0f, carrier);
+    }
+
     /// <summary>The first thing of a kind, as the place a task points at. Null when the map has none.</summary>
     public static Transform PlaceOf(List<Pickup> pickups, ItemKind kind)
     {
@@ -255,51 +267,34 @@ public static class LevelGameBuilder
         // The marks are on a wall tile. He looks at them from the floor tile in front of it.
         GameObject place = SetupTools.Child(things, "Marks to Look At");
         place.transform.position = layout.TileCenter(wallTile + layout.FirstOpenSide(wallTile)) + Vector3.up * ThingHeight;
-        Interactable marks = SetupTools.MakeUsable(place, "look at the marks on the wall", LookSeconds, true);
+        const string Title = "Find the marks of those before me";
+        Interactable marks = SetupTools.MakeUsable(place, Title, LookSeconds, true);
+        SetupTools.SetNumber(marks, "reach", StandPlaces.TaskReach);
         DiscoveryBuilder.AddVerse(level, place, prayer, verses);
 
-        UseTask task = AddTask<UseTask>(taskParent, "Find the marks of those before me",
-            "Lines in the wall, and blood.\nSomeone counted the days here.",
+        UseTask task = AddTask<UseTask>(taskParent, Title,
+            "Lines in the wall. Somebody counted the days here.",
             HopeFromMarks, "I am not the first", false, place.transform);
-        SetupTools.SetText(task, "hint", "hold E at the lines on the wall");
+        SetupTools.SetText(task, "hint", "The journal says: \"We counted too. Find us.\" They are in a passage that ends in a wall. A guard comes to shine his light there, and there is no other way out. Don't linger.");
         SetupTools.SetField(task, "thing", marks);
         return task;
     }
 
     /// <summary>The sandbags by the turn, on day 23: he only touches them, and learns that the sand is soft.</summary>
-    private static LevelTask SoftWallTask(LevelLayout layout, Transform things, Transform taskParent)
+    private static LevelTask SoftWallTask(LevelLayout layout, Transform things, Transform taskParent, LevelTask openShaft)
     {
+        const string Title = "Crawl in the shaft and see where it goes";
         Vector2Int tile = layout.FindAll(LevelLayout.Sandbags)[0];
         GameObject place = SetupTools.Child(things, "Sandbags to Use");
         place.transform.position = layout.TileCenter(tile) + Vector3.up * ThingHeight;
         LevelPropBuilder.Sandbags(things, layout, tile);
-        Interactable touch = SetupTools.MakeUsable(place, "touch the sandbags", TouchSandbagsSeconds, true);
-        UseTask task = AddTask<UseTask>(taskParent, "The soft wall",
-            "\"The sandbags by the turn. The sand there is soft.\"\nThere is a place to dig. But not in the dark.",
+        Interactable touch = SetupTools.MakeUsable(place, Title, TouchSandbagsSeconds, true);
+        StandPlaces.Set(touch, layout, tile, InFrontOfSandbags, StandPlaces.TaskReach);
+        UseTask task = AddTask<UseTask>(taskParent, Title, "Sandbags, and the earth behind them is soft.",
             HopeFromSandbags, "a place to dig", false, place.transform);
-        SetupTools.SetText(task, "hint", "hold E at the sandbags by the turn");
+        SetupTools.SetText(task, "hint", "The wind comes from the other side.");
         SetupTools.SetField(task, "thing", touch);
-        return task;
-    }
-
-    /// <summary>Food and water from the storeroom. On day 23 no tray comes, so it is a must. Later it only gives hope.</summary>
-    private static LevelTask FoodTask(Transform taskParent, Stash stash, Carrier carrier, List<Pickup> pickups)
-    {
-        StashTask task = AddTask<StashTask>(taskParent, "Food and water from the storeroom",
-            "Bread, and water that is not salty.\nI eat slowly. It has to last.",
-            HopeFromFood, "food and water", false, PlaceOf(pickups, ItemKind.Food));
-        SetupTools.SetField(task, "stash", stash);
-        SetupTools.SetField(task, "carrier", carrier);
-        SetupTools.SetText(task, "hint", "take the bread and the water with E, and bring them to the mattress");
-        if (stash.TryGetComponent(out FoodBox box))
-        {
-            // With a box the marker leads to it once both were taken, and what he ate on the way counts as his.
-            SetupTools.SetField(task, "place", box.transform);
-            SetupTools.SetFlag(task, "eatenCounts", true);
-            SetupTools.SetText(task, "noteWhileCarrying", " in my hands: into the box in the cell");
-            SetupTools.SetText(task, "hint", "R eats it now, or keep it for the box");
-        }
-        SetNeeds(task, pickups, (ItemKind.Food, 1), (ItemKind.Water, 1));
+        WayTasksBuilder.OpenAfter(task, touch, openShaft);
         return task;
     }
 
@@ -314,30 +309,6 @@ public static class LevelGameBuilder
         SetupTools.SetFlag(task, "isOptional", isOptional);
         SetupTools.SetField(task, "place", place);
         return task;
-    }
-
-    /// <summary>What a task of bringing things home needs, and the things on the map that fit it.</summary>
-    public static void SetNeeds(StashTask task, List<Pickup> pickups, params (ItemKind Kind, int Count)[] needs)
-    {
-        var things = new List<Object>();
-        foreach (Pickup pickup in pickups)
-        {
-            if (System.Array.Exists(needs, need => need.Kind == pickup.Kind))
-            {
-                things.Add(pickup);
-            }
-        }
-        SetupTools.SetArray(task, "things", things.ToArray());
-
-        var fields = new UnityEditor.SerializedObject(task);
-        UnityEditor.SerializedProperty list = fields.FindProperty("needs");
-        list.arraySize = needs.Length;
-        for (int i = 0; i < needs.Length; i++)
-        {
-            list.GetArrayElementAtIndex(i).FindPropertyRelative("kind").enumValueIndex = (int)needs[i].Kind;
-            list.GetArrayElementAtIndex(i).FindPropertyRelative("count").intValue = needs[i].Count;
-        }
-        fields.ApplyModifiedPropertiesWithoutUndo();
     }
 
     // ---------------------------------------------------------------- digging
@@ -394,7 +365,10 @@ public static class LevelGameBuilder
             place.transform.position = level.layout.TileCenter(tile);
             Interactable pray = SetupTools.MakeUsable(place, "pray", level.prayerSeconds, false);
             SetupTools.SetNumber(pray, "reach", QuietPlaceReach);
-            SetupTools.SetText(pray, "promptWhileLocked", PromptWhenNotQuiet);
+            if (tile == level.layout.FindAll(LevelLayout.Mattress)[0] && level.layout.FindAll(LevelLayout.FoodBox).Count > 0)
+            {
+                StandPlaces.Set(pray, level.layout, tile, EdgeOfTheMattress, StandPlaces.SideReach);
+            }
             SetupTools.SetField(place.AddComponent<QuietPlace>(), "prayer", prayer);
             places.Add(pray);
         }
@@ -460,7 +434,13 @@ public static class LevelGameBuilder
 
         DayEnd dayEnd = game.AddComponent<DayEnd>();
         SetupTools.SetField(dayEnd, "dayLost", GameAssets.DayLost);
-        built.Thinkers.Add(dayEnd);
+        SetupTools.SetField(dayEnd, "round", built.Round);
+
+        OpeningThought opening = game.AddComponent<OpeningThought>();
+        SetupTools.SetField(opening, "heroAwake", GameAssets.HeroAwake);
+        SetupTools.SetText(opening, "opening", level.openingThought);
+        SetupTools.SetField(opening, "keptFood", built.KeptFood);
+        built.Thinkers.Add(opening);
 
         if (level.secondsBetweenBombings > 0f)
         {

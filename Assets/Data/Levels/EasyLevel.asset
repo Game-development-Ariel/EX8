@@ -15,22 +15,18 @@ MonoBehaviour:
   menuLabel: "Day 23  \xB7  easy"
   sceneName: LevelEasy
   caption: Day 23.
+  title: "Day 23: to survive, and open a way"
   layout: {fileID: 11400000, guid: d1e0c84576c824a7a97de9bf2701109e, type: 2}
   scenery: {fileID: 11400000, guid: 5ce9e4b1a0d24f6c8b7a3d2e1f0c9b23, type: 2}
-  cameraConeAngle: 30
-  cameraSweepAngle: 90
-  cameraSweepSeconds: 12
-  cameraRange: 9
+  cameraConeAngle: 36.7
+  cameraSweepAngle: 85.9
+  cameraSweepSeconds: 8.976
+  cameraRange: 7
   cameraTurn: 54
-  openingThought: 'No tray today. If I don''t go, I don''t eat.
-
-    And the journal
-    says: "We counted too. Find us."'
-  endThought: 'Day 23. There is a place to dig.
-
-    But in the dark I can''t. I
-    need light.'
+  openingThought: "Day 23. No tray today. If I don't go, I don't eat.\nAnd the journal says: \"We counted too. Find us.\""
+  endThought: "I found a place to dig, and no guard knows about it. But in the dark I can't dig. I need light."
   nextScene: LevelMedium
+  goOnWords: "Enter   to day 140"
   isLastLevel: 0
   endsAtTheLastTask: 1
   showsTaskMarker: 1

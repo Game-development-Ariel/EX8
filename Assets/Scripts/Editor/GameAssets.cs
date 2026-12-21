@@ -569,7 +569,8 @@ public static class GameAssets
         return Material(name, UnlitShader, color);
     }
 
-    private static Material Material(string name, string shader, Color color)
+    /// <summary>The material with this name, made new or changed to fit, with any shader.</summary>
+    public static Material Material(string name, string shader, Color color)
     {
         string path = MaterialsFolder + name + ".mat";
         Material material = AssetDatabase.LoadAssetAtPath<Material>(path);

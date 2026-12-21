@@ -18,6 +18,9 @@ public class LevelSettings : ScriptableObject
     [Tooltip("The line shown when the hero opens his eyes, like the caption of the stage in the design")]
     public string caption = "";
 
+    [Tooltip("The first line in the journal and on the screen at the end of the day. Empty: the caption")]
+    public string title = "";
+
     public LevelLayout layout;
 
     [Tooltip("The things and the lamps of the rooms, each in its place. Without it the rooms are dressed by the list of the areas (LevelDressing)")]
@@ -54,6 +57,9 @@ public class LevelSettings : ScriptableObject
 
     [Tooltip("The scene that comes after this level. The last level goes on to the ending by itself, without a key")]
     public string nextScene = "";
+
+    [Tooltip("The words of the key that goes on to the next scene after the end")]
+    public string goOnWords = "Enter   continue";
 
     [Tooltip("True for the last level: it ends at the way out and not on the mattress, and the ending starts by itself")]
     public bool isLastLevel;
@@ -140,6 +146,9 @@ public class LevelSettings : ScriptableObject
 
     [Tooltip("Seconds the power stays out after a bombing. 5 in the design")]
     [Min(0f)] public float secondsWithoutPower = 5f;
+
+    /// <summary>The name of the day, for the journal and for its end.</summary>
+    public string Title => title != "" ? title : caption;
 
     /// <summary>The tiles where he can pray: his mattress, and the hiding places if the level allows it.</summary>
     public List<Vector2Int> PrayerTiles()

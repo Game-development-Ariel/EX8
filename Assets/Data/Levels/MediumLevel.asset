@@ -16,10 +16,10 @@ MonoBehaviour:
   sceneName: LevelMedium
   caption: Day 140.
   layout: {fileID: 11400000, guid: 9f0e61615be0642c4b5067df53ad94d5, type: 2}
-  cameraConeAngle: 30
-  cameraSweepAngle: 90
-  cameraSweepSeconds: 12
-  cameraRange: 9
+  cameraConeAngle: 36.7
+  cameraSweepAngle: 85.9
+  cameraSweepSeconds: 8.976
+  cameraRange: 7
   openingThought: "Day 140. I am weaker. But I have a plan:\ntwo cables and a bulb, and then the sandbags."
   endThought: "Day 140. Three meters. The light holds. Enough for today."
   nextScene: LevelHard

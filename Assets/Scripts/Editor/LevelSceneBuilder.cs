@@ -126,6 +126,7 @@ public static class LevelSceneBuilder
         GameObject hero = HeroBuilder.Build(start, cellDoor - start, out Transform head);
         GameObject mattress = BuildMattress(level, tunnel.transform, hero.transform);
         MarkStillThings(tunnel.transform);
+        AirDustBuilder.Build(layout, tunnel.transform, MeshesFolder + level.sceneName + "Dust.asset");
         BuildDoors(layout);
 
         // The guards and the cameras see with the same eyes. A hero on his mattress is where he should be, so none of them catches him there.
@@ -137,9 +138,9 @@ public static class LevelSceneBuilder
         {
             foreach (Vector2Int wallTile in layout.FindAll(camera))
             {
-                GuardVision cameraEyes = CameraBuilder.Build(layout, wallTile, cameraNumber, level, head);
-                Light cameraLight = cameraEyes.GetComponentInChildren<Light>();
-                AddPowerCut(cameraEyes.gameObject, cameraLight, cameraLight.transform.Find(CameraBuilder.BeamName), cameraEyes, cameraEyes.GetComponent<CameraSweep>());
+                CameraEyes cameraEyes = CameraBuilder.Build(layout, wallTile, cameraNumber, level, head);
+                // Without power it looks nowhere and sees nothing. Its beam is gone too.
+                AddPowerCut(cameraEyes.gameObject, null, cameraEyes.GetComponentInChildren<MeshFilter>().transform, cameraEyes, cameraEyes.GetComponent<CameraSweep>());
                 eyes.Add(cameraEyes);
                 cameraNumber++;
             }
@@ -188,6 +189,7 @@ public static class LevelSceneBuilder
             SetupTools.SetField(danger, "wallWatch", wallWatch);
         }
         ConnectLastCatch(game, built.Round, eyes);
+        CatchReportBuilder.Build(level, game, built);
         // A guard who hears him dig is a danger too: the screen edges and the heartbeat show it.
         SetupTools.SetField(danger, "hearing", built.Hearing);
         PlayerFreeze freeze = hero.GetComponent<PlayerFreeze>();

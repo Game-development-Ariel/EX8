@@ -7,6 +7,13 @@ public class PictureLook
     // The simulation divides the light by 0.6 before it squeezes it, which is this many stops (the base-2 logarithm of 1 / 0.6).
     private const float SimulationExposure = 0.737f;
 
+    // How a glow and the dark corners look when a look doesn't say something else.
+    // Bloom: only what is brighter than 1, a full white, glows, and the glow spreads over this part of its way to the widest one.
+    private const float UsualBloomThreshold = 1f;
+    private const float UsualBloomScatter = 0.72f;
+    // Vignette: how softly the corners get dark, from 0 (a hard edge) to 1.
+    private const float UsualVignetteSmoothness = 0.45f;
+
     /// <summary>The look of the opening, the tutorial and the ending: a bit faded and warm, with grain and dark corners, like an old film.</summary>
     public static readonly PictureLook Film = new PictureLook
     {
@@ -34,11 +41,11 @@ public class PictureLook
     public string Path { get; private set; }
 
     // Only things brighter than the threshold glow. The bulbs' glass, the water and the flashlight's lens are above it.
-    public float BloomThreshold { get; private set; } = 1f;
+    public float BloomThreshold { get; private set; } = UsualBloomThreshold;
     public float BloomIntensity { get; private set; }
-    public float BloomScatter { get; private set; } = 0.72f;
+    public float BloomScatter { get; private set; } = UsualBloomScatter;
     public float VignetteIntensity { get; private set; }
-    public float VignetteSmoothness { get; private set; } = 0.45f;
+    public float VignetteSmoothness { get; private set; } = UsualVignetteSmoothness;
     public float GrainIntensity { get; private set; }
 
     /// <summary>In stops: +1 is twice as bright.</summary>

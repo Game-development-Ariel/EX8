@@ -6,15 +6,12 @@ public class HomeTask : LevelTask
     [SerializeField] private HomeCell cell;
     [SerializeField] private HiddenWay way;
 
-    [Tooltip("What has to be done before going home counts")]
-    [SerializeField] private LevelTask after;
-
     private bool isHome;
 
     public override bool IsDone => isHome;
 
     private void Update()
     {
-        isHome |= after.IsDone && cell.HeroIsInside && way.IsCovered;
+        isHome |= IsOpen && cell.HeroIsInside && way.IsCovered;
     }
 }

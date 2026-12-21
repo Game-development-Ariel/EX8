@@ -157,7 +157,7 @@ public static class GuardBuilder
             .transform.localRotation = Quaternion.Euler(AlongTheLight, 0f, 0f);
 
         GameObject beam = SetupTools.Child(flashlight.transform, "Beam");
-        beam.AddComponent<MeshFilter>().sharedMesh = BeamMesh(BeamMeshPath, FlashlightAngle, BeamLength);
+        beam.AddComponent<MeshFilter>().sharedMesh = BeamMesh(BeamMeshPath, FlashlightAngle, BeamLength, BeamAlphaAtStart, 0f);
         beam.AddComponent<MeshRenderer>().sharedMaterial = GameAssets.Additive("Beam", null, FlashlightColor);
 
         PropBuilder.Shape(flashlight.transform, "Lens", PrimitiveType.Sphere, Vector3.zero, Vector3.one * LensSize, GameAssets.Glowing("Lens", LensColor));
@@ -166,11 +166,11 @@ public static class GuardBuilder
 
     /// <summary>
     /// A cone along +Z, as wide as a spot light of this angle and this long, saved as an asset at the path.
-    /// The color of every corner carries the brightness: the corners at the tip are a little bright and the corners
-    /// at the wide end are fully see-through. The guards' flashlights and the security cameras both use it.
+    /// The color of every corner carries the brightness: atTip and atEnd are how much is seen, from 0 to 1, at the tip and at the wide end.
+    /// The guards' flashlights and the security cameras both use it.
     /// If the asset is already there, its shape is replaced in place, so every guard already built with it keeps it.
     /// </summary>
-    public static Mesh BeamMesh(string path, float angle, float length)
+    public static Mesh BeamMesh(string path, float angle, float length, float atTip, float atEnd)
     {
         Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
         bool isNew = mesh == null;
@@ -187,8 +187,8 @@ public static class GuardBuilder
         var vertices = new List<Vector3>();
         var colors = new List<Color>();
         var triangles = new List<int>();
-        var bright = new Color(1f, 1f, 1f, BeamAlphaAtStart);
-        var clear = new Color(1f, 1f, 1f, 0f);
+        var bright = new Color(1f, 1f, 1f, atTip);
+        var dim = new Color(1f, 1f, 1f, atEnd);
 
         for (int i = 0; i < BeamSides; i++)
         {
@@ -198,7 +198,7 @@ public static class GuardBuilder
             vertices.Add(Vector3.zero);
             vertices.Add(new Vector3(Mathf.Cos(angleA) * radius, Mathf.Sin(angleA) * radius, length));
             vertices.Add(new Vector3(Mathf.Cos(angleB) * radius, Mathf.Sin(angleB) * radius, length));
-            colors.AddRange(new[] { bright, clear, clear });
+            colors.AddRange(new[] { bright, dim, dim });
             // The three corners that were just added: the eye, and the two on the far circle.
             for (int corner = first; corner < vertices.Count; corner++)
             {

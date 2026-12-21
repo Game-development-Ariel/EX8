@@ -98,7 +98,7 @@ public class Interactor : MonoBehaviour
     {
         if (Current != null)
         {
-            Current.Release();
+            Current.Leave();
         }
         Current = null;
     }
@@ -121,10 +121,12 @@ public class Interactor : MonoBehaviour
                 continue;
             }
 
+            Vector3 toStand = thing.StandPlace - head.position;
+            toStand.y = 0f;
             Vector3 toThing = thing.transform.position - head.position;
             toThing.y = 0f; // Only the distance along the floor counts.
             float distance = toThing.magnitude;
-            if (distance > thing.Reach)
+            if (toStand.magnitude > thing.Reach)
             {
                 continue;
             }

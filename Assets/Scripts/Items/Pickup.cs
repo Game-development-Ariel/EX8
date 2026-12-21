@@ -21,10 +21,13 @@ public class Pickup : MonoBehaviour
     public ItemKind Kind => kind;
 
     /// <summary>True while the thing lies in its place, and the hero can take it.</summary>
-    public bool IsInItsPlace => interactable.enabled;
+    public bool IsInItsPlace { get; private set; } = true;
 
     /// <summary>True for food that he finished. What is not food is never eaten.</summary>
     public bool IsEaten => TryGetComponent(out Meal meal) && meal.MouthfulsLeft <= 0;
+
+    /// <summary>True for food or water with something left in it.</summary>
+    public bool HasFood => TryGetComponent(out Meal meal) && meal.MouthfulsLeft > 0;
 
     private void Awake()
     {
@@ -43,13 +46,23 @@ public class Pickup : MonoBehaviour
 
     private void Take()
     {
+        IsInItsPlace = false;
         shape.SetActive(false);
         carrier.Take(this);
+    }
+
+    /// <summary>It is not in the tunnel when the day begins: he already has it at home from the day before.</summary>
+    public void LeaveItsPlace()
+    {
+        IsInItsPlace = false;
+        shape.SetActive(false);
+        interactable.enabled = false;
     }
 
     /// <summary>The hero was caught with it: it is back in its place, and can be taken again.</summary>
     public void PutBack()
     {
+        IsInItsPlace = true;
         shape.SetActive(true);
         interactable.enabled = true;
     }

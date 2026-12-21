@@ -1,43 +1,20 @@
-using System;
 using UnityEngine;
 
 /// <summary>
-/// A task that is done while he has the things it asks for. When a guard takes them from him they are back in their places,
-/// and the task is open again.
+/// A task that is done when he took one thing: bread, water, a spade. When a guard takes it from him, the task has to be done again.
+/// While he carries the thing, the journal says so.
 /// </summary>
 public class TakeTask : LevelTask
 {
-    [SerializeField] private Pickup[] things = new Pickup[0];
+    [Tooltip("The thing to take")]
+    [SerializeField] private Pickup thing;
+
     [SerializeField] private Carrier carrier;
 
-    [Tooltip("Written between the two numbers of the progress, like the word in \"1 of 2\"")]
-    [SerializeField] private string wordBetweenNumbers = " of ";
+    [Tooltip("Written after the title in the journal while the thing is on him")]
+    [SerializeField] private string noteWhileCarried = " (on me, to bring to the cell)";
 
-    [Tooltip("Written while what he took is still in his hands")]
-    [SerializeField] private string noteWhileCarrying = "in my hands, to bring to the cell";
+    public override bool IsDone => !thing.IsInItsPlace;
 
-    public override bool IsDone => Array.TrueForAll(things, thing => !thing.IsInItsPlace);
-
-    /// <summary>The next thing that still lies in its place.</summary>
-    public override Transform Place
-    {
-        get
-        {
-            Pickup next = Array.Find(things, thing => thing.IsInItsPlace);
-            return next != null ? next.transform : base.Place;
-        }
-    }
-
-    public override string Progress
-    {
-        get
-        {
-            if (Array.Exists(things, carrier.Has))
-            {
-                return noteWhileCarrying;
-            }
-            int taken = Array.FindAll(things, thing => !thing.IsInItsPlace).Length;
-            return things.Length > 1 ? taken + wordBetweenNumbers + things.Length : "";
-        }
-    }
+    public override string Note => carrier.Has(thing) ? noteWhileCarried : "";
 }

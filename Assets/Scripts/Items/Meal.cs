@@ -1,8 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Bread or water the hero can eat or drink, on the same object as its Pickup. He tastes a few mouthfuls, and the rest stays:
-/// the task still counts it. It remembers the mouthfuls that were taken, so losing it and taking it again doesn't feed him twice.
+/// Bread or water the hero can eat or drink, on the same object as its Pickup. It remembers the mouthfuls that were taken, so losing it and taking it again doesn't feed him twice.
 /// </summary>
 [RequireComponent(typeof(Pickup))]
 public class Meal : MonoBehaviour
@@ -39,6 +38,12 @@ public class Meal : MonoBehaviour
     public int Mouthfuls => mouthfuls;
     public int MouthfulsTaken { get; private set; }
     public int MouthfulsLeft => mouthfuls - MouthfulsTaken;
+
+    /// <summary>Part of it was already eaten the day before.</summary>
+    public void LeaveOnly(int mouthfulsLeft)
+    {
+        MouthfulsTaken = mouthfuls - mouthfulsLeft;
+    }
 
     /// <summary>One mouthful. Returns how much it fills him.</summary>
     public float TakeMouthful()

@@ -34,15 +34,16 @@ public static class MenuBuilder
     private const string Keys =
         "MOUSE      look around\n" +
         "W A S D    walk\n" +
-        "E          use what is in front of you. Hold it to dig or to pray\n" +
-        "SHIFT      stand still and listen for the guards\n" +
-        "R          eat or drink what you carry, or what you hid under the mattress\n" +
+        "E          use what is in front of you. Hold it for work, like digging or praying\n" +
+        "Q          hide the opening in the wall with the blanket, or push it aside\n" +
+        "R          eat or drink what you carry. In your cell: what is in the box\n" +
+        "J          your journal: what to do, and why\n" +
         "F          your lamp, on and off (from day 140)\n" +
         "ENTER      skip the opening, and go on after a day\n" +
         "ESC        pause\n\n" +
-        "Do the tasks of the day, and come back to the mattress.\n" +
+        "Do the tasks in your journal, and keep food in the box in your cell.\n" +
         "Stay out of the light of the guards and the cameras.\n" +
-        "On the mattress you are safe. You can pray there, and in the hiding places with the sign.\n" +
+        "Come back before they look into the cell, and hide the opening. You can pray on the mattress.\n" +
         "In your tunnel you need the lamp to dig. When steps come close: stop, light out, wait.\n" +
         "Hope keeps you moving. Do not let it run out.";
 

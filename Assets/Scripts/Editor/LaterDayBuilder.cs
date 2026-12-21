@@ -81,10 +81,12 @@ public static class LaterDayBuilder
         }
         if (parts.Count > 0)
         {
-            tasks.Add(BuildBench(things, taskParent, game, layout, built, parts, quietPlaces[0]));
-            tasks.Add(BuildSandbags(things, taskParent, layout, digSite));
+            LevelTask lamp = BuildBench(things, taskParent, game, layout, built, parts, quietPlaces[0]);
+            SetupTools.SetArray(lamp, "after", tasks.GetRange(tasks.Count - parts.Count, parts.Count).ToArray());
+            tasks.Add(lamp);
+            tasks.Add(BuildSandbags(things, taskParent, layout, digSite, lamp));
         }
-        tasks.AddRange(DigTasks(level, things, taskParent, digSite, metersToDig, built));
+        tasks.AddRange(DigTasks(level, things, taskParent, digSite, metersToDig, built, tasks));
         tasks.Add(FoodTask(taskParent, food, built));
         if (level.canWriteOnSandbag)
         {
@@ -162,6 +164,8 @@ public static class LaterDayBuilder
         UseTask task = LevelGameBuilder.AddTask<UseTask>(taskParent, title, thought, hope, reason, isOptional, thing.transform);
         SetupTools.SetText(task, "hint", why);
         SetupTools.SetField(task, "thing", thing);
+        // The words next to the key are the words of the journal.
+        SetupTools.SetText(thing, "prompt", title);
         return task;
     }
 
@@ -195,7 +199,8 @@ public static class LaterDayBuilder
     {
         TakeTask task = LevelGameBuilder.AddTask<TakeTask>(taskParent, thing.title, thing.thought, 0, "", false, pickup.transform);
         SetupTools.SetText(task, "hint", thing.why);
-        SetupTools.SetArray(task, "things", new Object[] { pickup });
+        SetupTools.SetField(task, "thing", pickup);
+        SetupTools.SetText(pickup.GetComponent<Interactable>(), "prompt", thing.title);
         SetupTools.SetField(task, "carrier", carrier);
         return task;
     }
@@ -219,19 +224,19 @@ public static class LaterDayBuilder
             "My hands remember how. The first light here that is mine.\nF lights it, and the battery lasts a minute.", HopeFromLamp, "my own light", false);
     }
 
-    private static LevelTask BuildSandbags(Transform things, Transform taskParent, LevelLayout layout, DigSite digSite)
+    private static LevelTask BuildSandbags(Transform things, Transform taskParent, LevelLayout layout, DigSite digSite, LevelTask lamp)
     {
         Interactable move = WorkPlace(things, layout, "Sandbags to Use", SandbagsStand, "move the sandbags", MoveSandbagsSeconds);
-        SetupTools.SetFlag(move, "isLocked", true);
-        SetupTools.SetText(move, "promptWhileLocked", "too dark to dig. First I need a light: two cables and a bulb");
-        SetupTools.SetField(move.gameObject.AddComponent<UsableAfterEvent>(), "gameEvent", GameAssets.LampBuilt);
         SetupTools.SetField(digSite, "opensWhenUsed", move);
-        return UseTaskOf(taskParent, move, "Move the sandbags", "the sand there is soft. Behind them I can dig",
+        LevelTask task = UseTaskOf(taskParent, move, "Move the sandbags", "the sand there is soft. Behind them I can dig",
             "Behind the bags, a small hole.\nSomeone started to dig here before me.", 0, "", false);
+        // Without a light there is no digging.
+        WayTasksBuilder.OpenAfter(task, move, lamp);
+        return task;
     }
 
     /// <summary>The digging, and what comes after it: going home on day 140, and the root and the sky on the last night.</summary>
-    private static List<LevelTask> DigTasks(LevelSettings level, Transform things, Transform taskParent, DigSite digSite, int metersToDig, LevelGame built)
+    private static List<LevelTask> DigTasks(LevelSettings level, Transform things, Transform taskParent, DigSite digSite, int metersToDig, LevelGame built, List<Object> before)
     {
         LaterDayPlan plan = level.laterDay;
         LevelLayout layout = level.layout;
@@ -240,6 +245,8 @@ public static class LaterDayBuilder
         SetupTools.SetText(dig, "hint", plan.digWhy);
         SetupTools.SetField(dig, "digSite", digSite);
         SetupTools.SetNumber(dig, "meters", metersToDig);
+        // On day 140 the digging waits for the sandbags. On the last night it is the first task.
+        SetupTools.SetArray(dig, "after", before.GetRange(Mathf.Max(0, before.Count - 1), Mathf.Min(1, before.Count)).ToArray());
         var tasks = new List<LevelTask> { dig };
         if (plan.endsAtHome)
         {
@@ -247,7 +254,7 @@ public static class LaterDayBuilder
             SetupTools.SetText(home, "hint", "a guard who looks in has to see an ordinary cell");
             SetupTools.SetField(home, "cell", built.Cell);
             SetupTools.SetField(home, "way", built.Way);
-            SetupTools.SetField(home, "after", dig);
+            SetupTools.SetArray(home, "after", new Object[] { dig });
             tasks.Add(home);
             return tasks;
         }
@@ -255,25 +262,26 @@ public static class LaterDayBuilder
         RootTask root = LevelGameBuilder.AddTask<RootTask>(taskParent, "Break the root", "I feel cold air.", 0, "", false, Spot(things, layout, "Root to Break", rootTile));
         SetupTools.SetText(root, "hint", "the last meter");
         SetupTools.SetField(root, "digSite", digSite);
+        SetupTools.SetArray(root, "after", new Object[] { dig });
         tasks.Add(root);
         Vector2Int outTile = layout.FindAll(LevelLayout.WayOut)[0];
         ReachTask reach = LevelGameBuilder.AddTask<ReachTask>(taskParent, "Get out", "", 0, "", false, Spot(things, layout, "The Sky", outTile));
         SetupTools.SetText(reach, "hint", "the sky");
         SetupTools.SetField(reach, "hero", built.Hero);
-        SetupTools.SetField(reach, "after", root);
+        SetupTools.SetArray(reach, "after", new Object[] { root });
         tasks.Add(reach);
         return tasks;
     }
 
     private static LevelTask FoodTask(Transform taskParent, List<Pickup> food, LevelGame built)
     {
-        StashTask task = LevelGameBuilder.AddTask<StashTask>(taskParent, "Food for the box",
+        KeepFoodTask task = LevelGameBuilder.AddTask<KeepFoodTask>(taskParent, "Food for the box",
             "Bread and water, in the box. It has to last.", HopeFromFood, "food and water", true, built.Stash.transform);
         SetupTools.SetText(task, "hint", "bread in the storeroom. There was water once on the guards' table, or in the corner of the hall");
-        SetupTools.SetText(task, "noteWhileCarrying", " in my hands: into the box in the cell");
-        SetupTools.SetField(task, "stash", built.Stash);
+        SetupTools.SetArray(task, "food", food.ToArray());
         SetupTools.SetField(task, "carrier", built.Carrier);
-        LevelGameBuilder.SetNeeds(task, food, (ItemKind.Food, 1), (ItemKind.Water, 1));
+        SetupTools.SetField(task, "stash", built.Stash);
+        SetupTools.SetField(task, "box", built.Stash.GetComponent<Interactable>());
         return task;
     }
 

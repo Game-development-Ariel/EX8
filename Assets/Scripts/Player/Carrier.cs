@@ -32,7 +32,7 @@ public class Carrier : MonoBehaviour
         return count;
     }
 
-    /// <summary>True while this thing is in his hands.</summary>
+    /// <summary>True while this thing is on him.</summary>
     public bool Has(Pickup pickup)
     {
         return carried.Contains(pickup);
@@ -40,6 +40,9 @@ public class Carrier : MonoBehaviour
 
     /// <summary>Raised when what he carries changes, so the HUD can follow.</summary>
     public event Action Changed;
+
+    /// <summary>Raised with every thing that a guard took from him.</summary>
+    public event Action<Pickup> Taken;
 
     private void OnEnable()
     {
@@ -76,11 +79,25 @@ public class Carrier : MonoBehaviour
         return given;
     }
 
+    /// <summary>He finished it on the way, and nothing is left of it.</summary>
+    public void Remove(Pickup pickup)
+    {
+        if (carried.Remove(pickup))
+        {
+            Changed?.Invoke();
+        }
+    }
+
     private void LoseEverything()
     {
         foreach (Pickup pickup in carried)
         {
-            pickup.PutBack();
+            // Food that he finished in this moment is gone, and nobody can put it back.
+            if (!pickup.IsEaten)
+            {
+                pickup.PutBack();
+                Taken?.Invoke(pickup);
+            }
         }
         carried.Clear();
         Changed?.Invoke();

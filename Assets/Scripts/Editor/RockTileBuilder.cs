@@ -34,6 +34,13 @@ public class RockTileBuilder
     private const float CeilingMoves = 1.6f;
     private const float WallMovesAlongZ = 0.8f;
 
+    // ---- the wave that bends the rock: how fast it changes along x, y and z, in radians for a meter. The numbers are the map simulation's.
+    // The big wave is one across the tunnel times one that climbs. The small one is faster, and this many times lower.
+    private static readonly Vector3 BigWaveAcross = new Vector3(2.1f, 0f, -1.3f);
+    private static readonly Vector3 BigWaveUp = new Vector3(0f, -1.9f, -2.7f);
+    private static readonly Vector3 SmallWave = new Vector3(5.3f, 4.1f, 3.7f);
+    private const float SmallWaveHeight = 0.5f;
+
     private readonly LevelLayout layout;
     private readonly HashSet<Vector2Int> rock;
 
@@ -131,10 +138,7 @@ public class RockTileBuilder
     /// </summary>
     private static float Wave(Vector3 place)
     {
-        const float SmallWave = 0.5f;
-        var bigAcross = new Vector3(2.1f, 0f, -1.3f);
-        var bigUp = new Vector3(0f, -1.9f, -2.7f);
-        var small = new Vector3(5.3f, 4.1f, 3.7f);
-        return Mathf.Sin(Vector3.Dot(place, bigAcross)) * Mathf.Cos(Vector3.Dot(place, bigUp)) + SmallWave * Mathf.Sin(Vector3.Dot(place, small));
+        float big = Mathf.Sin(Vector3.Dot(place, BigWaveAcross)) * Mathf.Cos(Vector3.Dot(place, BigWaveUp));
+        return big + SmallWaveHeight * Mathf.Sin(Vector3.Dot(place, SmallWave));
     }
 }
