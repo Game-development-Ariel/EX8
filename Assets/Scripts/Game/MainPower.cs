@@ -13,7 +13,11 @@ public class MainPower : MonoBehaviour
     [SerializeField] private GameEvent powerOut;
     [SerializeField] private GameEvent powerBack;
 
+    [Tooltip("Raised when he pulled the switch all the way down. Its sound listens to it")]
+    [SerializeField] private GameEvent leverPulled;
+
     private bool isBlasted;
+    private bool leverWasDown;
 
     /// <summary>True from the moment he pulled the switch down until a guard lifted it.</summary>
     public bool LeverIsDown => lever != null && lever.IsDown;
@@ -34,6 +38,11 @@ public class MainPower : MonoBehaviour
 
     private void Update()
     {
+        if (LeverIsDown && !leverWasDown)
+        {
+            leverPulled.Raise();
+        }
+        leverWasDown = LeverIsDown;
         bool isOutNow = LeverIsDown || isBlasted;
         if (isOutNow != IsOut)
         {

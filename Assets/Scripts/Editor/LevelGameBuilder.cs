@@ -411,6 +411,7 @@ public static class LevelGameBuilder
         MainPower power = game.AddComponent<MainPower>();
         SetupTools.SetField(power, "powerOut", GameAssets.PowerOut);
         SetupTools.SetField(power, "powerBack", GameAssets.PowerBack);
+        SetupTools.SetField(power, "leverPulled", GameAssets.LeverPulled);
         return power;
     }
 

@@ -148,7 +148,7 @@
 | [GuardVision](Assets/Scripts/Guard/GuardVision.cs) | רואה רק את מה שבתוך אור הפנס (מרחק, זווית, ו-Linecast שבודק שאין קיר באמצע), וממלא את החשיפה. מחפש את כל הגוף: ראש, חזה וברכיים, ומספיק שאחד מהם באור ([הבדיקה](Assets/Scripts/Guard/GuardVision.cs#L90)). רואה רק עד 70% מטווח האור, כי הקצה של האור חלש מכדי לראות בו מישהו |
 | [GuardSight](Assets/Scripts/Guard/GuardSight.cs) | החשבון של העיניים, בלי אובייקטים של יוניטי כדי שאפשר לבדוק אותו: האם מקום בתוך החרוט של הפנס, ואיך החשיפה מתמלאת ומתרוקנת |
 | [DangerMeter](Assets/Scripts/Game/DangerMeter.cs) | הסכנה כרגע, מ-0 עד 1: החשיפה הגבוהה ביותר מכל השומרים והמצלמות |
-| [DangerVignette](Assets/Scripts/UI/DangerVignette.cs), [Heartbeat](Assets/Scripts/Audio/Heartbeat.cs) | שולי המסך מתכהים והדופק מתגבר לפי הסכנה |
+| [DangerVignette](Assets/Scripts/UI/DangerVignette.cs), [Heartbeat](Assets/Scripts/Audio/Heartbeat.cs) | שולי המסך מתכהים, ובשלב הלימוד הדופק מתגבר לפי הסכנה |
 
 ### העולם, החוקים והשאר
 
@@ -176,7 +176,7 @@
 | מחלקה | מה היא בונה |
 |---|---|
 | [SceneBuilder](Assets/Scripts/Editor/SceneBuilder.cs) | את כל הסצנה של שלב הלימוד: מבקש את החלקים משאר הבונים ומחבר אותם |
-| [LevelSceneBuilder](Assets/Scripts/Editor/LevelSceneBuilder.cs) | את הסצנה של כל רמה מהנכס שלה ([הבנייה](Assets/Scripts/Editor/LevelSceneBuilder.cs#L72)). לפני הבנייה [בודק את המפה](Assets/Scripts/Editor/LevelSceneBuilder.cs#L40) וכותב כל בעיה |
+| [LevelSceneBuilder](Assets/Scripts/Editor/LevelSceneBuilder.cs) | את הסצנה של כל רמה מהנכס שלה ([הבנייה](Assets/Scripts/Editor/LevelSceneBuilder.cs#L76)). לפני הבנייה [בודק את המפה](Assets/Scripts/Editor/LevelSceneBuilder.cs#L44) וכותב כל בעיה |
 | [LevelDefaults](Assets/Scripts/Editor/LevelDefaults.cs) | את הערכים הראשונים של נכסי הרמות: [המפות מהחזון](Assets/Scripts/Editor/LevelDefaults.cs#L59), [המסלולים](Assets/Scripts/Editor/LevelDefaults.cs#L141) מהטקסט שמתחת לכל מפה, ו[התפאורה](Assets/Scripts/Editor/LevelDefaults.cs#L210) מנושא 8. רץ רק כשנכס חסר |
 | [LevelPropBuilder](Assets/Scripts/Editor/LevelPropBuilder.cs) | את החפצים של הרמות: [מסתורים](Assets/Scripts/Editor/LevelPropBuilder.cs#L353), [שקי חול](Assets/Scripts/Editor/LevelPropBuilder.cs#L389), [הריסות](Assets/Scripts/Editor/LevelPropBuilder.cs#L513), [אדמה שעוד לא נחפרה](Assets/Scripts/Editor/DigPropBuilder.cs#L149), ו[התפאורה של כל אזור](Assets/Scripts/Editor/LevelPropBuilder.cs#L220) |
 | [CameraBuilder](Assets/Scripts/Editor/CameraBuilder.cs), [HeroBuilder](Assets/Scripts/Editor/HeroBuilder.cs) | את מצלמת האבטחה (גוף, עדשה, חרוט אור וזמזום), ואת הגיבור שמשותף לכל הסצנות |
@@ -365,10 +365,15 @@ flowchart LR
 | [BreakingPoint](Assets/Scripts/Game/BreakingPoint.cs) | נקודת השבירה של יום 140 |
 | [CellCheck](Assets/Scripts/Guard/CellCheck.cs) | בדיקת התא ברמה הקשה: אזהרה, ואז מי שלא על המזרן נתפס |
 | [TaskList](Assets/Scripts/UI/TaskList.cs), [TaskMarker](Assets/Scripts/UI/TaskMarker.cs), [InteractionPrompt](Assets/Scripts/UI/InteractionPrompt.cs), [HopeReason](Assets/Scripts/UI/HopeReason.cs), [BatteryBar](Assets/Scripts/UI/BatteryBar.cs), [ListenMarkers](Assets/Scripts/UI/ListenMarkers.cs) | המסך: רשימת המשימות, הסמן למשימה הבאה, הכיתוב "E ..." עם פס ההחזקה, הסיבה לשינוי בתקווה, מצב המנורה (דולקת, כבויה או ריקה, וכמה שניות נשארו בסוללה), וסימני השומרים בזמן הקשבה |
-| [DiggingSound](Assets/Scripts/Audio/DiggingSound.cs), [SoundSet](Assets/Scripts/Audio/SoundSet.cs) | הצלילים של החפירה, אחד לכל דבר שקורה: גירוד הכף בכל מכה, עפר שנופל, הכף על השורש, אבן, המכות שמשחררות אותה, מטר שנופל, ונשימה כל כמה מכות. SoundSet בוחר בכל פעם הקלטה אחרת מהקבוצה, ומשנה מעט את הגובה ואת העוצמה |
+| [HeroEars](Assets/Scripts/Audio/HeroEars.cs), [MusicLayers](Assets/Scripts/Audio/MusicLayers.cs), [MusicMix](Assets/Scripts/Audio/MusicMix.cs) | המוזיקה של הרמות: שכבות שמתחילות יחד ולא נעצרות (מנהרה, שומר קרוב, מרדף, תפילה, נשימה בייאוש), ורק העוצמה שלהן משתנה. HeroEars אוסף מה קורה עכשיו, ו-MusicMix הוא החוקים, בלי אובייקטים של Unity, ולכן יש לו בדיקות |
+| [HeartBeats](Assets/Scripts/Audio/HeartBeats.cs), [HeartRules](Assets/Scripts/Audio/HeartRules.cs), [ChaseSting](Assets/Scripts/Audio/ChaseSting.cs), [CameraHum](Assets/Scripts/Audio/CameraHum.cs) | הדופק ברמות (כל פעימה היא צליל אחד, 56 עד 148 בדקה), המכה ברגע שמתחיל מרדף, וזמזום המצלמה |
+| [GuardStepSounds](Assets/Scripts/Audio/GuardStepSounds.cs), [SoundFalloff](Assets/Scripts/Audio/SoundFalloff.cs) | צעדי השומרים ברמות: לפי המרחק, חזק יותר בריצה, ועמום כשיש קיר באמצע |
+| [StrokeSounds](Assets/Scripts/Audio/StrokeSounds.cs), [StrokeRhythm](Assets/Scripts/Audio/StrokeRhythm.cs), [WallWorkSound](Assets/Scripts/Audio/WallWorkSound.cs), [DiggingSound](Assets/Scripts/Audio/DiggingSound.cs) | העבודה של הידיים, על האבנים בתא ובחפירה: צליל אחד לכל מכה, ומדי כמה מכות עפר שנופל או נשימה, אף פעם לא שניהם |
+| [MealSounds](Assets/Scripts/Audio/MealSounds.cs), [FindingSounds](Assets/Scripts/Audio/FindingSounds.cs), [JournalRustle](Assets/Scripts/Audio/JournalRustle.cs), [SoundSetOnEvent](Assets/Scripts/Audio/SoundSetOnEvent.cs) | אכילה ושתייה, מה שלוקחים ומוצאים, דפי היומן, וצליל אחד לכל אירוע |
+| [SoundSet](Assets/Scripts/Audio/SoundSet.cs), [Voices](Assets/Scripts/Audio/Voices.cs) | SoundSet בוחר בכל פעם הקלטה אחרת מהקבוצה ומשנה מעט את הגובה. Voices הם כמה מקורות שמתחלפים, כדי שצליל חדש לא יחתוך את הקודם |
 | [EndingFilm](Assets/Scripts/Ending/EndingFilm.cs), [DayCounter](Assets/Scripts/Ending/DayCounter.cs), [StarSky](Assets/Scripts/Ending/StarSky.cs), [EndingHands](Assets/Scripts/Ending/EndingHands.cs), [TallyWall](Assets/Scripts/Ending/TallyWall.cs), [EndingLine](Assets/Scripts/Ending/EndingLine.cs), [Sunrise](Assets/Scripts/Ending/Sunrise.cs) | הסוף: לוח הזמנים של הסצנה, המונה עד 738 (מאיץ ואז מאט), הכוכבים, הידיים, קיר הסימנים, שורות הטקסט והזריחה |
 
-בצד העורך: [LevelGameBuilder](Assets/Scripts/Editor/LevelGameBuilder.cs) בונה את המשחק של רמה מעל המפה (חפצים, משימות, חפירה, חוקים) לפי הדגלים ב-LevelSettings, [DigBuilder](Assets/Scripts/Editor/DigBuilder.cs) בונה את החפירה עצמה (האדמה, האבנים, הכף, הבד, האוזניים של השומרים, היד והצלילים) מהצורות של [DigPropBuilder](Assets/Scripts/Editor/DigPropBuilder.cs), [HudBuilder](Assets/Scripts/Editor/HudBuilder.cs) בונה את המסך, ו-[EndingBuilder](Assets/Scripts/Editor/EndingBuilder.cs) את סצנת הסוף. הערכים של כל רמה נמצאים ב-[LevelDefaults](Assets/Scripts/Editor/LevelDefaults.cs), ואפשר לשנות אותם בנכס של הרמה בלי קוד.
+בצד העורך: [LevelGameBuilder](Assets/Scripts/Editor/LevelGameBuilder.cs) בונה את המשחק של רמה מעל המפה (חפצים, משימות, חפירה, חוקים) לפי הדגלים ב-LevelSettings, [DigBuilder](Assets/Scripts/Editor/DigBuilder.cs) בונה את החפירה עצמה (האדמה, האבנים, הכף, הבד, האוזניים של השומרים והיד) מהצורות של [DigPropBuilder](Assets/Scripts/Editor/DigPropBuilder.cs), [HudBuilder](Assets/Scripts/Editor/HudBuilder.cs) בונה את המסך, [LevelSoundBuilder](Assets/Scripts/Editor/LevelSoundBuilder.cs) את כל הסאונד של הרמה, ו-[EndingBuilder](Assets/Scripts/Editor/EndingBuilder.cs) את סצנת הסוף. הערכים של כל רמה נמצאים ב-[LevelDefaults](Assets/Scripts/Editor/LevelDefaults.cs), ואפשר לשנות אותם בנכס של הרמה בלי קוד.
 
 ### הבדלים מהחזון במספרים
 
@@ -468,6 +473,7 @@ flowchart LR
 | [OpeningLookTests](Assets/Tests/EditMode/OpeningLookTests.cs) | המראה של הסרט מתקרב ליעד בלי לעבור אותו, לשני הכיוונים |
 | [GuardSightTests](Assets/Tests/EditMode/GuardSightTests.cs) | מה בתוך החרוט של הפנס (קרוב, רחוק מדי, בצד, מאחור), ולמה בודקים את כל הגוף (הראש יכול להיות מעל החרוט כשהחזה בתוכו), והחשיפה: מתמלאת מהר יותר מקרוב, מתרוקנת, ונשארת בין 0 ל-1 |
 | [ScreenEdgeTests](Assets/Tests/EditMode/ScreenEdgeTests.cs) | הסמן: נשאר על היעד כשהוא בשדה הראייה, נדחף לשוליים כשהוא בצד או מאחור, והחץ פונה לכיוון הנכון |
+| [MusicMixTests](Assets/Tests/EditMode/MusicMixTests.cs), [HeartRulesTests](Assets/Tests/EditMode/HeartRulesTests.cs), [StepAndStrokeSoundTests](Assets/Tests/EditMode/StepAndStrokeSoundTests.cs) | הסאונד של הרמות: העוצמה של כל שכבת מוזיקה בכל מצב, הדופק, ההחלשה עם המרחק, והקצב של מכות הידיים |
 | [WavesTests](Assets/Tests/EditMode/WavesTests.cs) | קצב המוזיקה, גלי הסינוס, הפיזור על רשימה, הרעש, והמעבר על רשימה שחוזרת (כולל רשימה ריקה) |
 | [GuardRouteTests](Assets/Tests/EditMode/GuardRouteTests.cs) | מסלול סביב טבעת תקין, קטע דרך סלע או באלכסון הוא בעיה (גם הקטע שחוזר להתחלה), ואילו משבצות השומר דורך עליהן |
 | [LevelZonesTests](Assets/Tests/EditMode/LevelZonesTests.cs) | התא והמסדרון נבדלים בדלת, חפץ שייך לאזור שסביבו, אין חפצים בפתח, במעבר צר או בדרך של שומר, הפיזור השווה, ושכבות האדמה |
@@ -559,7 +565,17 @@ Unity -batchmode -projectPath <התיקייה> -runTests -testPlatform PlayMode 
 
 ## קרדיטים
 
-צלילי החפירה (`DigScrape`, `DigFall`, `DigClink`, `DigKnock`, `DigThud`, `DigBreath`, `DigRoot`, `DigRootCrack`), הצעדים של השומרים (`GuardStep`) וצליל הפיצוץ הרחוק (`Rumble.wav`), והביס והלגימה (`Bite.wav`, `Gulp.wav`) נוצרו בקוד, מרעש מסונן, בלי הקלטות. לכל צליל חפירה יש כמה גרסאות, כדי שהעבודה לא תישמע כמו לולאה.
+צלילי החפירה (`DigScrape`, `DigFall`, `DigClink`, `DigKnock`, `DigThud`, `DigBreath`, `DigRoot`, `DigRootCrack`), הצעדים של השומרים (`GuardStep`) וצליל הפיצוץ הרחוק (`Rumble.wav`) נוצרו בקוד, מרעש מסונן, בלי הקלטות. גם צלצול המפתחות (`KeysJingle`), ידית החשמל (`LeverClunk`) ורשרוש הדפים (`PageRustle`) נוצרו בקוד. לכל צליל חפירה יש כמה גרסאות, כדי שהעבודה לא תישמע כמו לולאה.
+
+הצלילים של הרמות נמצאים ב-`Assets/Resources/Audio/Level`, והם הצלילים של סימולציית המפה. ההד של המנהרה וההחלשה מאחורי קיר כבר בתוך הקבצים, כי בדפדפן Unity לא יכול להוסיף אותם תוך כדי משחק: `GuardStepWall` הוא `GuardStep` דרך קיר, `Crawl` הוא `DigFall` לאט, `Carve` הוא `DigKnock` לאט ועם יותר הד, ו-`Muffled` הוא אותה מוזיקה מרחוק.
+
+המוזיקה של הרמות (`MusicTunnel`, `MusicHunted`, `MusicChase`, `MusicPrayer`) והמכה כשמתחיל מרדף (`Seen`) נוצרו בקוד עם Claude.
+
+הקלטות ברישיון CC0 (שימוש חופשי, בלי חובת קרדיט):
+
+- הנגיסות (`Crunch`): [7 Eating Crunches](https://opengameart.org/content/7-eating-crunches) של StarNinjas.
+- הבליעות ופתיחת הבקבוק (`Swallow`, `BottleOpen`): [Liquid Bottle Drink Set](https://opengameart.org/content/liquid-bottle-drink-set) של qubodup.
+- הנגיעה בארגז (`CrateTouch`): [Impact Sounds](https://kenney.nl/assets/impact-sounds) של Kenney.
 
 צליל המכות כשנתפסים (`Beating.wav`) נבנה משני צלילים חינמיים של [Mixkit](https://mixkit.co/free-sound-effects/punch/), ברישיון Mixkit (בלי חובת קרדיט): "Strong punches to the body" ו-"Body cutting impact".
 

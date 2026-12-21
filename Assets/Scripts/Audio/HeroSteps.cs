@@ -1,6 +1,9 @@
 using UnityEngine;
 
-/// <summary>Plays a soft step sound every time the hero's foot lands (see HeadBob).</summary>
+/// <summary>
+/// Plays a soft step sound every time the hero's foot lands (see HeadBob). In a level where he can crawl,
+/// his hands on the earth have a sound of their own.
+/// </summary>
 [RequireComponent(typeof(AudioSource))]
 public class HeroSteps : MonoBehaviour
 {
@@ -12,6 +15,13 @@ public class HeroSteps : MonoBehaviour
     [Tooltip("The volume of a step, from 0 (silent) to 1 (full)")]
     [Range(0f, 1f)]
     [SerializeField] private float volume = 0.3f;
+
+    [Tooltip("The same for a hand on the ground while he crawls. Empty where nobody crawls")]
+    [SerializeField] private AudioClip[] crawls = new AudioClip[0];
+
+    [Tooltip("The volume of a hand on the ground, from 0 (silent) to 1 (full)")]
+    [Range(0f, 1f)]
+    [SerializeField] private float crawlVolume = 0.07f;
 
     private AudioSource source;
 
@@ -32,10 +42,22 @@ public class HeroSteps : MonoBehaviour
 
     private void PlayStep()
     {
-        if (steps.Length == 0)
+        if (headBob.IsLow && crawls.Length > 0)
         {
-            return; // No step sounds were given: the steps are silent.
+            PlayOneOf(crawls, crawlVolume);
         }
-        source.PlayOneShot(steps[Random.Range(0, steps.Length)], volume);
+        else
+        {
+            PlayOneOf(steps, volume);
+        }
+    }
+
+    private void PlayOneOf(AudioClip[] clips, float loudness)
+    {
+        if (clips.Length == 0)
+        {
+            return; // No sounds were given: the steps are silent.
+        }
+        source.PlayOneShot(clips[Random.Range(0, clips.Length)], loudness);
     }
 }

@@ -65,6 +65,10 @@ public static class SceneBuilder
         var materials = new[] { GameAssets.EarthFloor, GameAssets.ConcreteWall };
         GameObject tunnel = TunnelBuilder.Build(layout, TunnelMeshesPath, tile => materials);
         LevelPropBuilder.MapProps(layout, tunnel.transform);
+        foreach (LightFlicker bulb in tunnel.GetComponentsInChildren<LightFlicker>())
+        {
+            PropBuilder.AddHum(bulb.gameObject);
+        }
 
         GameObject hero = BuildHero(layout, out Transform head);
         GameObject mattress = BuildMattress(layout, tunnel.transform);
