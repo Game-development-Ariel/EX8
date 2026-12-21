@@ -37,8 +37,8 @@ public class VerseWall : MonoBehaviour
     private const float FlatEnough = 0.3f;
 
     // Two things closer than this, along the wall and in height, cover each other.
-    private const float PictureWidth = 1.1f;
-    private const float RowHeight = 0.6f;
+    private const float PictureWidth = 0.5f;
+    private const float RowHeight = 0.5f;
 
     // He looks at a wall when it is this much in front of him: the cosine of about 45 degrees.
     private const float LooksAtIt = 0.7f;
@@ -48,15 +48,21 @@ public class VerseWall : MonoBehaviour
     private const string ShineProperty = "_Shine";
     private static readonly VerseLetters.Layer[] Cut =
     {
-        new VerseLetters.Layer(new Vector2(-0.012f, 0.014f), new Color(0.04f, 0.02f, 0.01f, 0.95f)),
-        new VerseLetters.Layer(new Vector2(0.009f, -0.011f), new Color(0.9f, 0.75f, 0.55f, 0.35f)),
-        new VerseLetters.Layer(Vector2.zero, new Color(0.94f, 0.65f, 0.27f, 1f)),
+        new VerseLetters.Layer(new Vector2(-0.01f, 0.012f), new Color(0.004f, 0.002f, 0.001f, 0.95f)),
+        new VerseLetters.Layer(new Vector2(0.008f, -0.01f), new Color(1f, 0.76f, 0.46f, 0.4f)),
+        new VerseLetters.Layer(Vector2.zero, new Color(0.87f, 0.38f, 0.06f, 1f)),
     };
-    private const float ShineWhenNew = 2.2f;
-    private const float ShineLater = 0.85f;
+    private const float Shine = 0.82f;
+    private const float ShineMoves = 0.14f;
+    private const float ShineSpeed = 1.3f;
+    private const float ShineBetweenVerses = 2f;
+    private const float ShineWhenNew = 1.1f;
     private const float SecondsToCool = 2.2f;
-    private const float LightInFront = 0.35f;
-    private const float LightIntensity = 0.5f;
+    // The light, and the place where the verse holds him, are this far in front of the wall, in meters.
+    private const float LightInFront = 0.25f;
+    private const float LightIntensity = 0.41f;
+    private const float LightMoves = 0.09f;
+    private const float LightSpeed = 1.4f;
     private const float LightSeenWithin = 7f;
 
     private readonly List<Carved> carved = new List<Carved>();
@@ -70,6 +76,7 @@ public class VerseWall : MonoBehaviour
 
         // Letters are read from the side their object's -Z points to.
         public Quaternion Rotation => Quaternion.LookRotation(Into);
+        public Vector3 InFront => Middle - Into * LightInFront;
     }
 
     private class Carved
@@ -98,17 +105,18 @@ public class VerseWall : MonoBehaviour
 
     private void Update()
     {
-        foreach (Carved verse in carved)
+        for (int i = 0; i < carved.Count; i++)
         {
-            float cooled = Mathf.Clamp01((Time.unscaledTime - verse.Since) / SecondsToCool);
-            verse.Letters.SetShine(ShineProperty, Mathf.Lerp(ShineWhenNew, ShineLater, cooled));
+            float hot = 1f - Mathf.Clamp01((Time.unscaledTime - carved[i].Since) / SecondsToCool);
+            float shine = Shine + ShineMoves * Mathf.Sin(Time.unscaledTime * ShineSpeed + i * ShineBetweenVerses);
+            carved[i].Letters.SetShine(ShineProperty, shine + ShineWhenNew * hot);
         }
         Carved closest = Closest(out float distance);
         glow.enabled = closest != null && distance < LightSeenWithin;
         if (glow.enabled)
         {
-            glow.transform.position = closest.Place.Middle - closest.Place.Into * LightInFront;
-            glow.intensity = LightIntensity;
+            glow.transform.position = closest.Place.InFront;
+            glow.intensity = LightIntensity + LightMoves * Mathf.Sin(Time.unscaledTime * LightSpeed);
         }
     }
 
@@ -118,7 +126,7 @@ public class VerseWall : MonoBehaviour
         distance = float.PositiveInfinity;
         foreach (Carved verse in carved)
         {
-            float away = AlongTheFloor(verse.Place.Middle - hero.position);
+            float away = AlongTheFloor(verse.Place.InFront - hero.position);
             if (away < distance)
             {
                 distance = away;
@@ -129,6 +137,13 @@ public class VerseWall : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- finding a place
+
+    /// <summary>How far he sees in this direction, in meters, until the rock or a thing. Never more than farthest.</summary>
+    public float FreeWay(Vector3 from, Vector3 direction, float farthest)
+    {
+        float free = Mathf.Min(farthest, rock.Distance(from, direction, farthest));
+        return Physics.Raycast(from, direction, out RaycastHit hit, free, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? hit.distance : free;
+    }
 
     /// <summary>A free place for a verse of this shape on a wall near him: first on the wall he looks at. Null when no wall is near.</summary>
     public Place FindPlace(float aspect)
@@ -189,7 +204,9 @@ public class VerseWall : MonoBehaviour
         foreach (float check in FlatChecks)
         {
             float there = rock.Distance(from + side * check, into, FarWall);
-            if (Mathf.Abs(there - distance) > FlatEnough || IsSomethingInTheWay(from + side * check, into, distance))
+            // In front of him the wall may bend: the letters bend with it.
+            bool isFlat = Mathf.Approximately(aside, 0f) || Mathf.Abs(there - distance) <= FlatEnough;
+            if (!isFlat || IsSomethingInTheWay(from + side * check, into, distance))
             {
                 return false;
             }

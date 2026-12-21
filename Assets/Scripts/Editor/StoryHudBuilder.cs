@@ -16,9 +16,9 @@ public static class StoryHudBuilder
     private static readonly Color TextColor = new Color(0.945f, 0.906f, 0.847f);
     private static readonly Color WarningColor = new Color(1f, 0.541f, 0.439f);
     private static readonly Color GoodColor = new Color(0.714f, 0.878f, 0.478f);
-    private static readonly Color BoxColor = new Color(0.047f, 0.039f, 0.035f, 0.8f);
-    private static readonly Color NoteBoxColor = new Color(0.047f, 0.039f, 0.035f, 0.867f);
-    private static readonly Color EndColor = new Color(0.047f, 0.039f, 0.035f, 0.949f);
+    private static readonly Color BoxColor = BrowserColor.Dark(0.047f, 0.039f, 0.035f, 0.8f);
+    private static readonly Color NoteBoxColor = BrowserColor.Dark(0.047f, 0.039f, 0.035f, 0.867f);
+    private static readonly Color EndColor = BrowserColor.Dark(0.047f, 0.039f, 0.035f, 0.949f);
     private static readonly Color BarBackColor = new Color(0.227f, 0.18f, 0.145f);
     private static readonly Color HopeColor = new Color(0.965f, 0.886f, 0.478f);
     private static readonly Color FoodColor = new Color(0.788f, 0.541f, 0.29f);
@@ -28,7 +28,7 @@ public static class StoryHudBuilder
     private static readonly Color ButtonTextColor = new Color(0.102f, 0.059f, 0.02f);
     private static readonly Color KeysColor = new Color(0.804f, 0.741f, 0.651f);
     // The soft shadow of the hint, so it is read on a bright wall.
-    private static readonly Color HintShadowColor = new Color(0f, 0f, 0f, 0.75f);
+    private static readonly Color HintShadowColor = BrowserColor.Dark(0f, 0f, 0f, 0.75f);
     private static readonly Vector2 HintShadowDistance = new Vector2(1.5f, -1.5f);
 
     // ---- the corners and the middle of the screen
@@ -38,6 +38,9 @@ public static class StoryHudBuilder
     private static readonly Vector2 TopRight = Vector2.one;
     private static readonly Vector2 BottomMiddle = new Vector2(0.5f, 0f);
     private static readonly Vector2 Middle = new Vector2(0.5f, 0.5f);
+
+    // The space from line to line, as a part of the font's own.
+    private const float LineSpacing = 1.22f;
 
     // ---- sizes of letters, in pixels of the reference screen
     private const int NormalSize = 21;
@@ -58,7 +61,6 @@ public static class StoryHudBuilder
     private const float BodyWidth = 307f;
     private const int BodySide = 19;
     private const int BodyTop = 13;
-    private const float BodyLine = 1.15f;
     private const float StatusBarHeight = 11f;
     private const float AboveBar = 5f;
     private const float BetweenRows = 11f;
@@ -73,11 +75,11 @@ public static class StoryHudBuilder
     private static readonly Vector2 NoteSpace = new Vector2(48f, 24f);
     private const float NoteFade = 0.3f;
 
-    // ---- the line of keys. The simulation has it under its window, and here it is in the corner.
+    // ---- the line of keys. The simulation has it under its window, and here it is under the boxes.
     private const string Keys = "E  use     Q  blanket     R  eat     J  journal     ESC  pause";
     private const string KeysWithLamp = "E  use     F  lamp     Q  blanket     R  eat     J  journal     ESC  pause";
-    private static readonly Vector2 KeysPlace = new Vector2(-19f, 24f);
-    private static readonly Vector2 KeysSize = new Vector2(700f, 27f);
+    private static readonly Vector2 KeysPlace = new Vector2(-19f, 1f);
+    private static readonly Vector2 KeysSize = new Vector2(700f, 23f);
 
     private const int MostArrows = 4;
 
@@ -242,9 +244,7 @@ public static class StoryHudBuilder
 
     private static Text BodyText(Transform parent, string name)
     {
-        Text text = NewText(parent, name, BodySize, TextAnchor.MiddleLeft, FontStyle.Normal);
-        text.lineSpacing = BodyLine;
-        return text;
+        return NewText(parent, name, BodySize, TextAnchor.MiddleLeft, FontStyle.Normal);
     }
 
     // ---------------------------------------------------------------- the keys and the arrows
@@ -331,6 +331,7 @@ public static class StoryHudBuilder
         Text text = HudBuilder.AddText(parent, name, Middle, Vector2.zero, Vector2.zero, ScreenFont, size, alignment);
         text.color = TextColor;
         text.fontStyle = style;
+        text.lineSpacing = LineSpacing;
         return text;
     }
 

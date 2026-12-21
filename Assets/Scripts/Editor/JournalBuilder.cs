@@ -15,13 +15,15 @@ public static class JournalBuilder
     private static readonly string[] Books = { "JournalDay23", "JournalDay140", "JournalDay738" };
 
     // The colors, sizes and places are the ones of the map simulation (index.html). Its window has 1440 pixels, and the reference screen 1920.
-    private static readonly Color SheetColor = new Color(0f, 0f, 0f, 0.72f);
+    private static readonly Color SheetColor = BrowserColor.Dark(0f, 0f, 0f, 0.72f);
     private static readonly Color InkColor = new Color(0.2f, 0.129f, 0.059f);
     private static readonly Color WhyColor = new Color(0.353f, 0.239f, 0.125f);
     private static readonly Color BoxColor = new Color(0.29f, 0.184f, 0.086f);
     private static readonly Color DoneInkColor = new Color(0.482f, 0.373f, 0.247f);
     private static readonly Color MarkColor = new Color(0.427f, 0.165f, 0.094f);
-    private static readonly Color StrikeColor = new Color(0.427f, 0.165f, 0.094f, 0.75f);
+    private static readonly Color StrikeColor = BrowserColor.Dark(0.427f, 0.165f, 0.094f, 0.75f);
+    // How much of the ink is seen in a task that is for later.
+    private const float LaterInk = 0.62f;
     private static readonly Color CloseHintColor = new Color(0.91f, 0.824f, 0.675f);
 
     private static readonly Vector2 BookSize = new Vector2(1413f, 880f);
@@ -130,6 +132,7 @@ public static class JournalBuilder
         SetupTools.SetArray(entry, "strikes", strikes);
         SetupTools.SetColor(entry, "normalColor", InkColor);
         SetupTools.SetColor(entry, "doneColor", DoneInkColor);
+        SetupTools.SetNumber(entry, "laterInk", BrowserColor.Cover(LaterInk));
         return entry;
     }
 

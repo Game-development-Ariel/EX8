@@ -10,11 +10,15 @@ using UnityEngine;
 [RequireComponent(typeof(MeshRenderer))]
 public class VerseLetters : MonoBehaviour
 {
-    // The size in which the letters are drawn, in pixels. The source under the verse is smaller.
-    private const int LetterPixels = 96;
-    private const int SourcePixels = 44;
-    // The height of a line, as a part of the size of its letters.
-    private const float LineHeight = 1.2f;
+    // The sheet of the verse, in the pixels of the map simulation: the letters, the smaller source under them, the lines, and the empty edge.
+    private const int LetterPixels = 150;
+    private const int SourcePixels = 62;
+    private const float RowPixels = 176f;
+    private const float EdgePixels = 60f;
+    private const float SourceRowPixels = 90f;
+    private const float SourceMiddlePixels = 44f;
+    // The middle of the letters is this part of their size above the line they stand on.
+    private const float MiddleOfLetters = 0.3f;
     private const float Half = 0.5f;
     private const int Corners = 4;
     private const FontStyle Style = FontStyle.Bold;
@@ -22,10 +26,17 @@ public class VerseLetters : MonoBehaviour
     // How much of the writing is the source line, compared to a line of the verse.
     private const float SourcePartOfWriting = 0.6f;
     // How long one letter takes to appear, and how long it stays hot after it, as parts of the whole writing.
+    private const float AppearBefore = 0.02f;
     private const float AppearPart = 0.07f;
-    private const float HotPart = 0.2f;
+    private const float HotFrom = 0.04f;
+    private const float HotPart = 0.16f;
     // The writing goes a little past the last letter, so it also cools down.
-    private const float PastTheEnd = 1.2f;
+    private const float PastTheEnd = 1.232f;
+    // The light in the letters moves a little, in a wave along the lines.
+    private const float LeastLive = 0.9f;
+    private const float LiveSpeed = 2.3f;
+    private const float WaveAlongLine = 9f;
+    private const float WaveBetweenLines = 2f;
 
     /// <summary>One look of the letters: they can be drawn a few times, a little aside, like the dark and the light edge of a cut in stone.</summary>
     public readonly struct Layer
@@ -47,6 +58,8 @@ public class VerseLetters : MonoBehaviour
         public Rect Place;
         // When it is written: 0 is the first letter of the verse and 1 is the last one of the source.
         public float Turn;
+        // Its place in the wave of the light.
+        public float Wave;
     }
 
     private readonly List<Letter> letters = new List<Letter>();
@@ -90,8 +103,8 @@ public class VerseLetters : MonoBehaviour
         Font.textureRebuilt += FollowTheFont;
     }
 
-    /// <summary>Shows the verse up to this part of the writing, from 0 to 1. The place where it is written now is hot. fade makes all of it weaker.</summary>
-    public void Write(float part, Color hot = default, float fade = 1f)
+    /// <summary>Shows the verse up to this part of the writing, from 0 to 1. The place where it is written now is hot. fade makes all of it weaker, and seconds moves the light in it.</summary>
+    public void Write(float part, Color hot = default, float fade = 1f, float seconds = 0f)
     {
         colors.Clear();
         foreach (Layer layer in layers)
@@ -99,9 +112,10 @@ public class VerseLetters : MonoBehaviour
             foreach (Letter letter in letters)
             {
                 float since = part * PastTheEnd - letter.Turn;
-                float seen = Mathf.SmoothStep(0f, 1f, since / AppearPart);
-                float heat = part < 1f ? seen * (1f - Mathf.SmoothStep(0f, 1f, since / HotPart)) : 0f;
-                Color color = Color.Lerp(layer.Color, hot, heat);
+                float seen = Mathf.SmoothStep(0f, 1f, (since + AppearBefore) / AppearPart);
+                float heat = part < 1f ? seen * (1f - Mathf.SmoothStep(0f, 1f, (since - HotFrom) / HotPart)) : 0f;
+                float live = LeastLive + (1f - LeastLive) * Mathf.Sin(seconds * LiveSpeed + letter.Wave);
+                Color color = Color.Lerp(layer.Color, hot, heat) * live;
                 color.a = layer.Color.a * seen * fade;
                 for (int corner = 0; corner < Corners; corner++)
                 {
@@ -144,9 +158,8 @@ public class VerseLetters : MonoBehaviour
         List<string> lines = verse.Lines();
         LineCount = lines.Count;
         lines.Add(verse.source);
-        float height = LineHeight * (LetterPixels * LineCount + SourcePixels);
-        float top = height * Half;
-        float widest = 0f;
+        float height = RowPixels * LineCount + SourceRowPixels + EdgePixels;
+        Aspect = (WidestOf(lines) + EdgePixels + EdgePixels) / height;
         float parts = LineCount + SourcePartOfWriting;
         letters.Clear();
         for (int i = 0; i < lines.Count; i++)
@@ -157,24 +170,35 @@ public class VerseLetters : MonoBehaviour
             string line = HebrewLine.ForScreen(lines[i]);
             font.RequestCharactersInTexture(line, pixels, Style);
             float width = WidthOf(line, pixels);
-            widest = Mathf.Max(widest, width);
             float x = -width * Half;
-            float bottom = top - pixels;
+            float fromTop = EdgePixels * Half + (isSource ? RowPixels * LineCount + SourceMiddlePixels : RowPixels * (i + Half));
+            float bottom = height * Half - fromTop - MiddleOfLetters * pixels;
             foreach (char sign in line)
             {
                 font.GetCharacterInfo(sign, out CharacterInfo info, pixels, Style);
                 if (!char.IsWhiteSpace(sign))
                 {
                     // Hebrew is written from the right, so the letter at the right end of a line is its first.
-                    float partOfLine = Half - (x + info.advance * Half) / width;
+                    float partOfLine = Half - (x + info.advance * Half) / (height * Aspect);
                     var place = Rect.MinMaxRect((x + info.minX) / height, (bottom + info.minY) / height, (x + info.maxX) / height, (bottom + info.maxY) / height);
-                    letters.Add(new Letter { Sign = sign, Pixels = pixels, Place = place, Turn = (i + partOfLine * (isSource ? SourcePartOfWriting : 1f)) / parts });
+                    letters.Add(new Letter { Sign = sign, Pixels = pixels, Place = place, Turn = (i + partOfLine) / parts, Wave = i * WaveBetweenLines - partOfLine * WaveAlongLine });
                 }
                 x += info.advance;
             }
-            top -= pixels * LineHeight;
         }
-        Aspect = widest / height;
+    }
+
+    private float WidestOf(List<string> lines)
+    {
+        float widest = 0f;
+        for (int i = 0; i < lines.Count; i++)
+        {
+            int pixels = i == LineCount ? SourcePixels : LetterPixels;
+            string line = HebrewLine.ForScreen(lines[i]);
+            font.RequestCharactersInTexture(line, pixels, Style);
+            widest = Mathf.Max(widest, WidthOf(line, pixels));
+        }
+        return widest;
     }
 
     private float WidthOf(string line, int pixels)

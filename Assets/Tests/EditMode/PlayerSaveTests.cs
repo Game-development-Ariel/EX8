@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -39,6 +40,25 @@ public class PlayerSaveTests
         save.Stage(Easy).catches++;
         Assert.AreEqual(2, save.Stage(Easy).catches);
         Assert.AreEqual(1, save.stages.Count);
+    }
+
+    [Test]
+    public void TheFoodInTheBoxWaitsForItsDayAndTheLastOneCounts()
+    {
+        const string Medium = "LevelMedium";
+        var save = new PlayerSave();
+        Assert.IsEmpty(save.FoodFor(Medium));
+        save.KeepFoodFor(Medium, new List<KeptMeal> { new KeptMeal { mouthfulsLeft = 5 }, new KeptMeal { isWater = true, mouthfulsLeft = 2 } });
+        save.KeepFoodFor(Medium, new List<KeptMeal> { new KeptMeal { isWater = true, mouthfulsLeft = 3 } });
+
+        PlayerSave back = JsonUtility.FromJson<PlayerSave>(JsonUtility.ToJson(save));
+        List<KeptMeal> food = back.FoodFor(Medium);
+        Assert.AreEqual(1, food.Count);
+        Assert.IsTrue(food[0].isWater);
+        Assert.AreEqual(3, food[0].mouthfulsLeft);
+
+        save.KeepFoodFor(Medium, new List<KeptMeal>());
+        Assert.IsEmpty(save.FoodFor(Medium), "The box was empty.");
     }
 
     [Test]

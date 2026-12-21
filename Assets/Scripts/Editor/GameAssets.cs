@@ -69,7 +69,6 @@ public static class GameAssets
     private const string DestinationBlendProperty = "_DstBlend";
     private const string DepthWriteProperty = "_ZWrite";
     private const string CullProperty = "_Cull";
-    private const string KeepsShineProperty = "_BlendModePreserveSpecular";
     private const string DepthTestProperty = "_ZTest";
     // The walls, the floors and the things: the light of the map simulation.
     private const string SurfaceShader = "Tunnel/Worn Surface";
@@ -511,19 +510,17 @@ public static class GameAssets
     }
 
     /// <summary>
-    /// A material for old blood and other soft marks on a wall: the lights light it up, and its edges fade into the wall.
+    /// A material for old blood and other soft marks on a wall: it is seen without the lights, as in the map simulation, and its edges fade into the wall.
     /// </summary>
     public static Material SoftDecal(string name, string texturePath, Color tint)
     {
-        Material material = Material(name, LitShader, tint);
+        Material material = Material(name, UnlitShader, tint);
         material.mainTexture = SetupTools.Load<Texture2D>(texturePath);
         // The same settings the Inspector makes when Surface Type is Transparent and Blending Mode is Alpha.
         material.SetFloat(SurfaceTypeProperty, TransparentSurface);
         material.SetFloat(SourceBlendProperty, (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
         material.SetFloat(DestinationBlendProperty, (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
         material.SetFloat(DepthWriteProperty, SwitchedOff);
-        // A shine that stays where the picture is empty would show the whole sheet on the wall.
-        material.SetFloat(KeepsShineProperty, SwitchedOff);
         material.EnableKeyword(TransparentKeyword);
         material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
         return material;

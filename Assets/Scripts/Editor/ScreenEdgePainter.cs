@@ -34,7 +34,7 @@ public static class ScreenEdgePainter
     public static Sprite SeenEdges => Picture(SeenName, SeenAt);
 
     /// <summary>The dark that closes in from the sides.</summary>
-    public static Sprite HopeDark => Picture(DarkName, DarkAt);
+    public static Sprite HopeDark => Picture(DarkName, (x, y) => BrowserColor.Cover(DarkAt(x, y)));
 
     // x and y go from -1 to 1, and 0 is the middle of the screen.
     private static float SeenAt(float x, float y)

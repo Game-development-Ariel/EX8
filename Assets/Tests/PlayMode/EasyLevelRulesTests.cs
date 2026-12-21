@@ -107,6 +107,7 @@ public class EasyLevelRulesTests
         Meal[] meals = Object.FindObjectsByType<Meal>(FindObjectsSortMode.None);
         Assert.AreEqual(2, meals.Length, "Bread and water.");
         Assert.IsNull(eating.Next, "He has nothing yet.");
+        yield return FeelTheWind();
 
         float before = hunger.Part;
         foreach (Meal meal in meals)
@@ -136,7 +137,8 @@ public class EasyLevelRulesTests
             }
         }
         Assert.IsNull(eating.Next, "He ate it all.");
-        Assert.AreEqual(meals.Length, stash.Things.Count, "The task still counts it.");
+        Assert.IsEmpty(stash.Things, "What he finished is gone.");
+        Assert.IsTrue(Object.FindAnyObjectByType<KeepFoodTask>().IsDone, "The task still counts it.");
     }
 
     [UnityTest]
@@ -150,6 +152,7 @@ public class EasyLevelRulesTests
         {
             eyes.enabled = false;
         }
+        yield return FeelTheWind();
         // Far from the mattress, so the food stays in his hands. A body that is on would pull him back.
         CharacterController body = eating.GetComponent<CharacterController>();
         body.enabled = false;
@@ -165,11 +168,20 @@ public class EasyLevelRulesTests
             yield return Press(input, Key.R);
             yield return new WaitForSeconds(SecondsOfAMeal);
         }
-        Assert.AreEqual(1, carrier.Count, "The rest stays in his hands.");
+        Assert.AreEqual(0, carrier.Count, "What he finished is gone.");
         GameFiles.Event(GameFiles.PlayerCaught).Raise();
         yield return null;
-        Assert.IsTrue(meal.GetComponent<Pickup>().IsInItsPlace);
-        Assert.AreEqual(0, meal.MouthfulsLeft, "Taking it again after a catch doesn't feed him twice.");
+        Assert.IsFalse(meal.GetComponent<Pickup>().IsInItsPlace);
+        Assert.IsFalse(meal.GetComponent<Interactable>().enabled);
+        Assert.AreEqual(0, meal.MouthfulsLeft, "A catch doesn't bring back what he ate.");
+    }
+
+    /// <summary>Until he knows about the hollow in the wall, nothing in the tunnel is offered to him.</summary>
+    private static IEnumerator FeelTheWind()
+    {
+        new TestActions().FinishNextTask();
+        yield return null;
+        yield return null;
     }
 
     private static IEnumerator Press(FakeInput input, Key key)

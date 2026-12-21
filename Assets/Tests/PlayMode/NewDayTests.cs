@@ -25,6 +25,7 @@ public class NewDayTests
     private const float CameraLimitSeconds = 60f;
     // Longer than the two holds of the blanket take.
     private const float BlanketSeconds = 2f;
+    private const float NextToTheBlanket = 1f;
     private const float StandingEyes = 1.3f;
     private const float CrawlingEyes = 0.95f;
     private const float InFrontOfGuard = 2.5f;
@@ -99,20 +100,15 @@ public class NewDayTests
     {
         BlindEveryone();
         Interactable stones = GameObject.Find("Stones to Move").GetComponent<Interactable>();
-        Assert.IsTrue(stones.IsLocked, "Bare hands don't move the stones.");
+        Assert.IsFalse(stones.enabled, "Bare hands don't move the stones.");
         Transform eyes = walker.Hero.GetComponentInChildren<Camera>().transform;
-        TakeTheSpade();
-        yield return null;
-        yield return null;
-        Assert.IsFalse(stones.IsLocked);
-
-        // The wind comes first: it is what tells him that there is something behind the stones.
-        yield return walker.Use(GameObject.Find("Wind").GetComponent<Interactable>());
+        yield return DoTheTasksUntil(stones);
         yield return walker.Use(stones);
         Assert.IsEmpty(walker.Problem);
         Assert.IsTrue(walker.Way.IsOpen);
         Assert.IsTrue(walker.Way.LeavesSign);
 
+        yield return walker.WalkTo(walker.Way.SignPlace, NextToTheBlanket);
         yield return walker.Hold(Key.Q, BlanketSeconds);
         Assert.IsTrue(walker.Way.IsCovered, "Q hangs the blanket from the cell.");
         Assert.IsFalse(walker.Way.LeavesSign);
@@ -201,11 +197,9 @@ public class NewDayTests
     public IEnumerator AHoleWithoutABlanketIsFoundAndClosed()
     {
         BlindEveryone();
-        TakeTheSpade();
-        yield return null;
-        yield return null;
-        yield return walker.Use(GameObject.Find("Wind").GetComponent<Interactable>());
-        yield return walker.Use(GameObject.Find("Stones to Move").GetComponent<Interactable>());
+        Interactable stones = GameObject.Find("Stones to Move").GetComponent<Interactable>();
+        yield return DoTheTasksUntil(stones);
+        yield return walker.Use(stones);
         Assert.IsTrue(walker.Way.LeavesSign);
 
         team.Guards[1].enabled = true;
@@ -232,6 +226,49 @@ public class NewDayTests
         }
     }
 
+    [UnityTest]
+    [Timeout(TestLimitMilliseconds)]
+    public IEnumerator NothingIsOfferedBeforeTheWindAndACatchTakesTheSpadeBack()
+    {
+        BlindEveryone();
+        LevelTask spade = Task<TakeTask>(ItemKind.Spade);
+        Interactable thing = spade.Place.GetComponent<Interactable>();
+        Assert.IsFalse(thing.enabled, "He doesn't know yet what it is for.");
+        Assert.IsFalse(spade.IsOpen);
+
+        yield return DoTheTasksUntil(thing);
+        // In the cell what he brought is already safe, so he takes it where it is.
+        PutHero(layout.TileCenter(MiddleOfTheHall));
+        thing.Hold(1f);
+        yield return null;
+        Assert.IsTrue(spade.IsDone);
+        Assert.IsNotEmpty(spade.Note, "The journal says that it is on him.");
+
+        GameFiles.Event(GameFiles.PlayerCaught).Raise();
+        yield return null;
+        yield return null;
+        Assert.IsFalse(spade.IsDone, "They took it from him.");
+        Assert.IsTrue(spade.IsOpen);
+        Assert.IsTrue(thing.enabled, "He can take it again.");
+        yield return null;
+        StringAssert.Contains("The guard took what I brought", GameObject.Find("Thought").GetComponentInChildren<UnityEngine.UI.Text>().text, "The message says what was lost.");
+    }
+
+    [UnityTest]
+    [Timeout(TestLimitMilliseconds)]
+    public IEnumerator WhatIsLeftInTheBoxWaitsForTheNextDay()
+    {
+        BlindEveryone();
+        Interactable stones = GameObject.Find("Stones to Move").GetComponent<Interactable>();
+        yield return DoTheTasksUntil(stones);
+        GameFiles.Event(GameFiles.LevelWon).Raise();
+        yield return null;
+
+        var kept = PlayerSession.Current.Save.FoodFor(GameFiles.Level(GameFiles.Medium).sceneName);
+        Assert.AreEqual(2, kept.Count, "Bread and water.");
+        StringAssert.Contains("bread and water", GameObject.Find("End of the Day/Words").GetComponent<UnityEngine.UI.Text>().text);
+    }
+
     // ---------------------------------------------------------------- helpers
 
     /// <summary>The guards and the cameras are turned off, for a test that is not about them.</summary>
@@ -250,16 +287,22 @@ public class NewDayTests
         Object.FindAnyObjectByType<WallWatch>().enabled = false;
     }
 
-    private static void TakeTheSpade()
+    /// <summary>Does the tasks from where he stands, until this thing can be used.</summary>
+    private IEnumerator DoTheTasksUntil(Interactable thing)
     {
-        foreach (Pickup pickup in Object.FindObjectsByType<Pickup>(FindObjectsSortMode.None))
+        var actions = new TestActions();
+        for (int i = 0; i < walker.Tasks.Tasks.Length && !thing.enabled; i++)
         {
-            if (pickup.Kind == ItemKind.Spade)
-            {
-                Interactable thing = pickup.GetComponent<Interactable>();
-                thing.Hold(Mathf.Max(thing.HoldSeconds, 1f));
-            }
+            actions.FinishNextTask();
+            yield return null;
+            yield return null;
         }
+        Assert.IsTrue(thing.enabled, $"{thing.name} is not open. The next task is {walker.Tasks.NextTask.Title}.");
+    }
+
+    private LevelTask Task<T>(ItemKind kind) where T : LevelTask
+    {
+        return System.Array.Find(walker.Tasks.Tasks, task => task is T && task.Place.TryGetComponent(out Pickup pickup) && pickup.Kind == kind);
     }
 
     /// <summary>The guard turns to the middle of the hall, and the hero stands in front of him.</summary>

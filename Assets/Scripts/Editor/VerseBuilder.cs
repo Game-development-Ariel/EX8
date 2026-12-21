@@ -47,6 +47,11 @@ public static class VerseBuilder
         SetupTools.SetField(sight, "veil", veil.GetComponent<MeshRenderer>());
         SetupTools.SetField(sight, "glow", Glow(verses.transform, "Light of the Letters", AirLightRange));
         SetupTools.SetField(sight, "verseCarved", GameAssets.VerseCarved);
+        WallMarks marks = tunnel.GetComponentInChildren<WallMarks>();
+        if (marks != null)
+        {
+            SetupTools.SetField(marks, "verses", sight);
+        }
         return sight;
     }
 
