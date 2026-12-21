@@ -173,7 +173,7 @@
     $('size').textContent = `${world.tiles} משבצות · ${guards.length} שומרים`;
     $('days').hidden = !isNew; $('play').hidden = !isNew;
     noteLeft = 0; shown = null; $('tips').hidden = !isNew;
-    sendToCell(); view(isTop); if (story && !isTop) { playing = { x: player.x, z: player.z, yaw: player.yaw }; note(opening(), 9); } window.simReady = true;
+    sight.days.visible = isNew; if (isNew) sight.count(world, DEAD_END); sendToCell(); view(isTop); if (story && !isTop) { playing = { x: player.x, z: player.z, yaw: player.yaw }; note(opening(), 9); } window.simReady = true;
   }
   const sendToCell = () => { Object.assign(player, { x: map.start[0] * TILE, z: map.start[1] * TILE, yaw: 1.57, pitch: 0, safe: 3, eye: EYE }); };
   // A room button is a tour: nobody catches him and the story waits. The play button goes back to where he was.

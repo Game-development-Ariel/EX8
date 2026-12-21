@@ -67,8 +67,8 @@ function nextVerse() {
  */
 class VerseSight {
   constructor(scene, camera, calm) {
-    Object.assign(this, { scene, camera, calm, now: null, carved: [], said: [], stones: new THREE.Group(), light: new THREE.PointLight(0xffc27a, 0, 6, 1.6) });
-    scene.add(this.stones, this.light);
+    Object.assign(this, { scene, camera, calm, now: null, carved: [], said: [], counted: [], days: new THREE.Group(), stones: new THREE.Group(), light: new THREE.PointLight(0xffc27a, 0, 6, 1.6) });
+    scene.add(this.stones, this.days, this.light);
   }
   get active() { return !!this.now; }
 
@@ -127,6 +127,7 @@ class VerseSight {
   }
 
   // ---- the wall
+  meet(world) { this.solid = []; world.group.traverse(o => { if (o.isMesh && o.parent !== world.caps && !o.material.transparent) this.solid.push(o); }); }
   hit(from, dir, far) { this.ray ??= new THREE.Raycaster(); this.ray.set(from, dir); this.ray.far = far; return this.ray.intersectObjects(this.solid, false)[0]?.distance ?? Infinity; }
   /** The wall he looks at, or the closest one when that is far, and a free place on it. Null when there is no wall near. */
   wall(player, d) {
@@ -137,19 +138,44 @@ class VerseSight {
     for (const { v, far } of all) for (const off of [0, -1.4, 1.4]) for (const h of CUT_HEIGHTS) {
       const n = v.clone().negate(), side = new THREE.Vector3(n.z, 0, -n.x), at = eye.clone().addScaledVector(v, far).addScaledVector(side, off); at.y = h;
       if (this.carved.some(o => Math.hypot(o.at.x - at.x, o.at.z - at.z) < CUT_WIDE && Math.abs(o.at.y - h) < .5)) continue;
+      if (this.counted.some(o => Math.hypot(o.x - at.x, o.z - at.z) < .5 && Math.abs(o.y - h) < .5)) continue;   // never over the marks of the days
       if (off && [-.55, 0, .55].some(k => Math.abs(this.hit(eye.clone().addScaledVector(side, off + k), v, FAR_WALL) - far) > .3)) continue;
       return { n, side, at, wide, tall, reach: far, v };
     }
     const old = this.carved.find(o => Math.hypot(o.at.x - eye.x, o.at.z - eye.z) < FAR_WALL); if (!old) return null; this.drop(old); return this.wall(player, d);   // no place is left: the oldest one here makes place
   }
   drop(o) { this.stones.remove(o.mesh); o.mesh.geometry.dispose(); o.mesh.material.map.dispose(); o.mesh.material.dispose(); this.carved.splice(this.carved.indexOf(o), 1); }
-  /** The letters lie on the rock itself, also where it is not flat. */
-  carve(verse, w) {
-    const d = VerseSight.cut(verse), NX = 14, NY = 4, geo = new THREE.PlaneGeometry(w.wide, w.tall, NX, NY), a = geo.attributes.position, p = new THREE.Vector3(), back = new THREE.Vector3();
+  /** A sheet that lies on the rock itself, also where it is not flat. */
+  onRock(w, NX, NY) {
+    const geo = new THREE.PlaneGeometry(w.wide, w.tall, NX, NY), a = geo.attributes.position, p = new THREE.Vector3(), back = new THREE.Vector3();
     for (let i = 0; i < a.count; i++) {
       p.copy(w.at).addScaledVector(w.side, a.getX(i)); p.y += a.getY(i); back.copy(p).addScaledVector(w.v, -Math.min(.5, w.reach * .8)); const k = this.hit(back, w.v, 1.2) - Math.min(.5, w.reach * .8), deep = Math.abs(k) < .32 ? k : 0;
       p.addScaledVector(w.v, deep - .012); a.setXYZ(i, p.x, p.y, p.z);
     }
+    return geo;
+  }
+  /** Those who were here before counted their days on the three walls of the dead end: four lines and one across, again and again. */
+  count(world, [tx, ty]) {
+    for (const o of this.days.children.slice()) { this.days.remove(o); o.geometry.dispose(); o.material.map.dispose(); o.material.dispose(); } this.counted = []; this.meet(world);
+    const eye = new THREE.Vector3(tx * TILE, 1.45, ty * TILE);
+    [[1, 0], [0, -1], [0, 1]].forEach(([x, z], i) => {
+      const v = new THREE.Vector3(x, 0, z), reach = this.hit(eye, v, FAR_WALL); if (reach > 1.3) return; const n = v.clone().negate(), at = eye.clone().addScaledVector(v, reach); at.y = COUNT_HEIGHT;
+      const map = new THREE.CanvasTexture(VerseSight.tally(i + 3)); map.encoding = THREE.sRGBEncoding;
+      const m = new THREE.Mesh(this.onRock({ at, v, side: new THREE.Vector3(n.z, 0, -n.x), wide: 1.3, tall: .78, reach }, 10, 6), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, clippingPlanes: [CUT], polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.frustumCulled = false; this.days.add(m); this.counted.push(at);
+    });
+  }
+  /** Lines that were scratched with a stone: every one is a little different, dark inside and light on one edge. */
+  static tally(seed) {
+    const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = 1040; c.height = 624; q.lineCap = 'round'; const r = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; }; for (let i = 0; i < 9; i++) r(0, 1);
+    const scratch = (x1, y1, x2, y2, w) => { const bx = (x1 + x2) / 2 + r(-5, 5), by = (y1 + y2) / 2 + r(-4, 4); for (const [dx, color, k] of [[3.5, 'rgba(255,226,186,.6)', 1], [0, 'rgba(38,20,9,.88)', 1.05], [-1, 'rgba(18,9,4,.75)', .45]]) { q.strokeStyle = color; q.lineWidth = w * k; q.beginPath(); q.moveTo(x1 + dx, y1 + dx * .6); q.quadraticCurveTo(bx + dx, by + dx * .6, x2 + dx, y2 + dx * .6); q.stroke(); } };
+    for (let row = 0; row < 3; row++) for (let k = 0; k < 6; k++) {
+      if (row === 2 && k > 3) break; const x = c.width - 60 - k * 163 - r(0, 18), y = 34 + row * 148 + r(-9, 9), tall = r(92, 112), lines = row === 2 && k === 3 ? 3 : 4;   // from right to left. The last group was never finished
+      for (let i = 0; i < lines; i++) scratch(x - i * 25 + r(-4, 4), y + r(-7, 7), x - i * 25 + r(-7, 7), y + tall + r(-9, 9), r(6, 9)); if (lines === 4) scratch(x + 18, y + tall * r(.68, .85), x - 96, y + tall * r(.12, .3), r(6, 9));
+    }
+    return c;
+  }
+  carve(verse, w) {
+    const d = VerseSight.cut(verse), geo = this.onRock(w, 14, 4);
     const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: d.map, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: true, clippingPlanes: [CUT], polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); mesh.frustumCulled = false;
     this.stones.add(mesh); const o = { at: w.at.clone().addScaledVector(w.n, .25), mesh, verse }; this.carved.push(o); return o;
   }
@@ -161,7 +187,7 @@ class VerseSight {
   show(verse, player, world, { stays = true, all = false, then } = {}) {
     if (this.now) this.end();
     const { camera } = this, d = VerseSight.burning(verse), g = new THREE.Group(), letters = this.letters(d), dust = this.calm ? null : this.dust(d);
-    this.solid = []; world.group.traverse(o => { if (o.isMesh && o.parent !== world.caps && !o.material.transparent) this.solid.push(o); });
+    this.meet(world);
     const look = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), wide = Math.min(2.5, 2.4 * camera.aspect, .95 * d.aspect), tall = wide / d.aspect, corner = new THREE.Vector3(); let near = 1;
     for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) { corner.set(x * wide / 2, y * tall / 2, -FLOATS_AT).applyQuaternion(camera.quaternion); const far = corner.length(); near = Math.min(near, (this.hit(camera.position, corner.normalize(), far + .2) - .08) / far); }
     near = Math.max(.12, near); g.add(letters); if (dust) g.add(dust); letters.renderOrder = 21; if (dust) dust.renderOrder = 20;
@@ -191,6 +217,7 @@ class VerseSight {
   step(dt, clock, player) {
     const shine = .82 + .18 * Math.sin(clock * 1.4), near = this.carved.map(o => [Math.hypot(o.at.x - player.x, o.at.z - player.z), o]).sort((a, b) => a[0] - b[0])[0];
     this.carved.forEach((o, i) => { o.hot = Math.max(0, (o.hot ?? 0) - dt / 2.2); o.mesh.material.color.setScalar((this.calm ? .9 : .82 + .14 * Math.sin(clock * 1.3 + i * 2)) + o.hot * 1.1); });
+    for (const o of this.days.children) { o.material.color.setScalar(.3 + .6 * UNI.uPow.value); o.material.opacity = this.now ? .22 : 1; }   // the marks step back while a verse is in the air
     const n = this.now;
     if (!n) { this.light.intensity = near && near[0] < 7 ? .5 * (this.calm ? 1 : shine) : 0; this.light.distance = 3.2; if (near) this.light.position.copy(near[1].at); return; }
     n.t += dt; const smooth = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, k = Math.min(1, n.t / n.writes), out = (n.t - n.writes - n.reads) / n.leaves, e = smooth(out), u = n.letters.material.uniforms;
@@ -211,5 +238,5 @@ class VerseSight {
   }
 }
 const FLOATS_AT = 2.2;                         // meters from his eyes. Closer when a wall is closer, and then also smaller
-const FAR_WALL = 4.5, CUT_WIDE = 1.25, CUT_TALL = .56, CUT_HEIGHTS = [1.62, 1.02];
+const FAR_WALL = 4.5, CUT_WIDE = 1.25, CUT_TALL = .56, CUT_HEIGHTS = [1.62, 1.02], COUNT_HEIGHT = 1.55;
 const VERSE_HOLDS = 1.8;                       // meters: this close to a verse in the stone the hope does not fall
