@@ -39,7 +39,7 @@ public static class MealBuilder
         built.Eating = hero.AddComponent<Eating>();
         SetupTools.SetField(built.Eating, "carrier", built.Carrier);
         SetupTools.SetField(built.Eating, "stash", stash);
-        SetupTools.SetField(built.Eating, "mattress", stash.GetComponent<Mattress>());
+        SetupTools.SetField(built.Eating, "stashPlace", stash.GetComponent<HeroPlace>());
         SetupTools.SetField(built.Eating, "hand", hand);
 
         Transform bread = InHand(head, "Bread in Hand", FistOnBread);

@@ -19,7 +19,10 @@ public class Sunrise : MonoBehaviour
     [Tooltip("How strong the light of the horizon is at the end, from 0 to 1")]
     [SerializeField] private float strongestHorizonLight = 0.55f;
 
+    [Tooltip("The color of the sky before the sun rises")]
     [SerializeField] private Color nightColor = new Color(0.03f, 0.04f, 0.11f);
+
+    [Tooltip("The color of the sky at the end of the sunrise")]
     [SerializeField] private Color sunriseColor = new Color(0.74f, 0.43f, 0.27f);
 
     [Tooltip("Seconds the night color takes to cover what was on the screen")]

@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// Walks the hero through the 3D tunnel, seen through his eyes.
-/// W and S go where he faces and A and D go sideways. Gravity keeps him on the floor.
+/// W and S (and the up and down arrows) go where he faces, and A and D go sideways. Gravity keeps him on the floor.
 /// The movement goes through a CharacterController, so walls stop him and he slides along them.
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
@@ -12,7 +12,7 @@ public class FirstPersonMovement : MonoBehaviour
     // A small push down while standing on the floor keeps the controller touching it, so IsGrounded stays true.
     private const float StickToFloorSpeed = -1f;
 
-    // The design's "speed floor": however many things slow him down, he keeps at least half his walking speed.
+    // The design's "speed floor": little hope and rubble together leave him at least half his walking speed. Crawling is not part of it.
     private const float SlowestSpeedPart = 0.5f;
 
     /// <summary>Slower than this, in meters per second, someone counts as standing. The guard's step sounds use it too.</summary>
@@ -28,11 +28,11 @@ public class FirstPersonMovement : MonoBehaviour
     [Tooltip("Walking speed, in meters per second. The hero is weak, so he is slow")]
     [SerializeField] private float walkSpeed = 2.6f;
 
-    [Tooltip("How fast he reaches his walking speed and how fast he stops, in meters per second every second")]
-    [SerializeField] private float acceleration = 14f;
-
     [Tooltip("How fast falling speeds up, in meters per second every second")]
     [SerializeField] private float gravity = 9.81f;
+
+    [Tooltip("His hands. While they work he stands in his place")]
+    [SerializeField] private Interactor[] hands = new Interactor[0];
 
     [Tooltip("The movement direction. WASD, arrows and the left gamepad stick by default")]
     [SerializeField]
@@ -40,7 +40,6 @@ public class FirstPersonMovement : MonoBehaviour
 
     private CharacterController controller;
     private float fallSpeed;
-    private Vector3 walkVelocity;
 
     /// <summary>How fast the hero moves across the floor right now, in meters per second. The head bob reads it.</summary>
     public float Speed => new Vector2(controller.velocity.x, controller.velocity.z).magnitude;
@@ -53,11 +52,20 @@ public class FirstPersonMovement : MonoBehaviour
     // The part of his speed that his hope leaves him (see HopeSpeed). 1 until someone sets it.
     private float hopeSpeedPart = 1f;
 
+    // The part of his speed that is left when he crawls. 1 while he stands.
+    private float crawlSpeedPart = 1f;
+
     /// <summary>
-    /// The part of the walking speed he has right now: 1 normally, less on slow ground and with little hope.
-    /// The two slow him together, but never below the slowest part: he can always get away.
+    /// The part of the walking speed he has right now: 1 normally, less on slow ground, with little hope and while he crawls.
+    /// Hope and slow ground never leave him less than the slowest part: he can always get away.
     /// </summary>
-    public float SpeedPart => Mathf.Max(SlowestSpeedPart, (slowGroundCount > 0 ? slowGroundPart : 1f) * hopeSpeedPart);
+    public float SpeedPart => Mathf.Max(SlowestSpeedPart, (slowGroundCount > 0 ? slowGroundPart : 1f) * hopeSpeedPart) * crawlSpeedPart;
+
+    /// <summary>Sets the part of his speed that is left while he crawls. 1 when he stands up.</summary>
+    public void SetCrawlSpeed(float part)
+    {
+        crawlSpeedPart = part;
+    }
 
     /// <summary>Sets the part of his speed that his hope leaves him, from 0 to 1.</summary>
     public void SetHopeSpeed(float part)
@@ -110,9 +118,7 @@ public class FirstPersonMovement : MonoBehaviour
                 .With(Right, DefaultKeys.Right);
             moveAction.AddCompositeBinding(FourKeysAsDirection)
                 .With(Up, DefaultKeys.ArrowUp)
-                .With(Down, DefaultKeys.ArrowDown)
-                .With(Left, DefaultKeys.ArrowLeft)
-                .With(Right, DefaultKeys.ArrowRight);
+                .With(Down, DefaultKeys.ArrowDown);
             moveAction.AddBinding(DefaultKeys.PadMove);
         }
     }
@@ -126,17 +132,26 @@ public class FirstPersonMovement : MonoBehaviour
     private void OnDisable()
     {
         moveAction.Disable();
-        walkVelocity = Vector3.zero;
+    }
+
+    private bool HandsAreBusy()
+    {
+        foreach (Interactor hand in hands)
+        {
+            if (hand.IsWorking)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void Update()
     {
-        Vector2 input = Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>(), 1f);
+        Vector2 input = HandsAreBusy() ? Vector2.zero : Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>(), 1f);
 
         // The input is in the hero's own directions: Y is forward and X is to his right.
-        Vector3 wanted = (transform.forward * input.y + transform.right * input.x) * (walkSpeed * SpeedPart);
-        // The speed changes a little every frame toward what the keys ask, so starting and stopping are soft.
-        walkVelocity = Vector3.MoveTowards(walkVelocity, wanted, acceleration * Time.deltaTime);
+        Vector3 walkVelocity = (transform.forward * input.y + transform.right * input.x) * (walkSpeed * SpeedPart);
 
         if (controller.isGrounded)
         {

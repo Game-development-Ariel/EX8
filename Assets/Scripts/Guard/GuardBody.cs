@@ -29,6 +29,20 @@ public class GuardBody : MonoBehaviour
     [Tooltip("How fast the limbs return to rest when he stops, in degrees per second")]
     [SerializeField] private float returnSpeed = 120f;
 
+    [Header("Sitting")]
+    [Tooltip("How far his body goes down when he sits, in meters")]
+    [SerializeField] private float sitDrop = 0.45f;
+
+    [Tooltip("How far his legs turn forward when he sits, in degrees")]
+    [SerializeField] private float sitLegTurn = 80f;
+
+    [Tooltip("Seconds to sit down or to get up")]
+    [SerializeField] private float sitSeconds = 0.8f;
+
+    private bool wantsToSit;
+    private float sitting; // From 0 (stands) to 1 (sits).
+    private float hipHeight;
+
     private Vector3 lastPosition;
     private float stridePart; // How far into the current pair of steps he is, from 0 to 1.
     private float swing;      // From -1 to 1: where the limbs are in their swing.
@@ -38,6 +52,13 @@ public class GuardBody : MonoBehaviour
     {
         lastPosition = transform.position;
         upperBodyRestHeight = upperBody.localPosition.y;
+        hipHeight = leftLeg.localPosition.y;
+    }
+
+    /// <summary>Sits him down, or gets him up. It takes a moment.</summary>
+    public void Sit(bool sits)
+    {
+        wantsToSit = sits;
     }
 
     private void Update()
@@ -56,13 +77,23 @@ public class GuardBody : MonoBehaviour
         }
 
         // The legs swing opposite to each other, and the free arm swings with the opposite leg.
-        leftLeg.localRotation = Quaternion.Euler(swing * legSwing, 0f, 0f);
-        rightLeg.localRotation = Quaternion.Euler(-swing * legSwing, 0f, 0f);
+        sitting = Mathf.MoveTowards(sitting, wantsToSit ? 1f : 0f, Time.deltaTime / sitSeconds);
+        // A negative turn around the hip brings a leg forward.
+        float forward = -sitLegTurn * sitting;
+        leftLeg.localRotation = Quaternion.Euler(forward + swing * legSwing, 0f, 0f);
+        rightLeg.localRotation = Quaternion.Euler(forward - swing * legSwing, 0f, 0f);
+        SetHeight(leftLeg, hipHeight - sitDrop * sitting);
+        SetHeight(rightLeg, hipHeight - sitDrop * sitting);
         freeArm.localRotation = Quaternion.Euler(-swing * armSwing, 0f, 0f);
 
         // The body is highest when the legs pass each other, twice in every pair of steps.
-        Vector3 position = upperBody.localPosition;
-        position.y = upperBodyRestHeight + (1f - Mathf.Abs(swing)) * bobHeight;
-        upperBody.localPosition = position;
+        SetHeight(upperBody, upperBodyRestHeight - sitDrop * sitting + (1f - Mathf.Abs(swing)) * bobHeight);
+    }
+
+    private static void SetHeight(Transform part, float height)
+    {
+        Vector3 position = part.localPosition;
+        position.y = height;
+        part.localPosition = position;
     }
 }

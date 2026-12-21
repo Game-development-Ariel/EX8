@@ -6,6 +6,7 @@ public class Heartbeat : MonoBehaviour
 {
     [SerializeField] private DangerMeter danger;
 
+    [Tooltip("The volume of the heartbeat at full danger, from 0 (silent) to 1 (full)")]
     [Range(0f, 1f)]
     [SerializeField] private float loudestVolume = 0.9f;
 

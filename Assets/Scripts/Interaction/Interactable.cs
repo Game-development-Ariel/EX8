@@ -85,6 +85,13 @@ public class Interactable : MonoBehaviour
         IsBeingHeld = false;
     }
 
+    /// <summary>What was done so far is lost: a guard put the stones back.</summary>
+    public void Forget()
+    {
+        Progress = 0f;
+        IsBeingHeld = false;
+    }
+
     /// <summary>What was missing is here: from now on the thing can be used.</summary>
     public void Unlock()
     {

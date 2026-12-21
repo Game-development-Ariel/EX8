@@ -19,7 +19,13 @@ public class Interactor : MonoBehaviour
     [Tooltip("Every thing in the scene that can be used. The scene builder fills the list. A thing that is turned off is skipped")]
     [SerializeField] private Interactable[] things = new Interactable[0];
 
-    [Tooltip("The action key. E by default")]
+    [Tooltip("The key of these hands, the way the Input System names it")]
+    [SerializeField] private string key = DefaultKeys.Action;
+
+    [Tooltip("The same on a gamepad")]
+    [SerializeField] private string padButton = DefaultKeys.PadAction;
+
+    [Tooltip("The action key. The two names above, when nothing else was chosen here")]
     [SerializeField] private InputAction useAction = new InputAction(type: InputActionType.Button);
 
     // A thing that needs one press is used only on a new press, so one long press doesn't use two things in a row.
@@ -28,12 +34,15 @@ public class Interactor : MonoBehaviour
     /// <summary>The thing the hero can use right now, or null.</summary>
     public Interactable Current { get; private set; }
 
+    /// <summary>True while he holds the key on work that takes time, like moving stones or praying. He stands still then.</summary>
+    public bool IsWorking => Current != null && Current.IsBeingHeld && Current.HoldSeconds > 0f;
+
     private void Awake()
     {
         if (useAction.bindings.Count == 0)
         {
-            useAction.AddBinding(DefaultKeys.Action);
-            useAction.AddBinding(DefaultKeys.PadAction);
+            useAction.AddBinding(key);
+            useAction.AddBinding(padButton);
         }
     }
 

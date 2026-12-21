@@ -13,6 +13,8 @@ public static class TextureFactory
 {
     public const string Folder = "Assets/Textures/Generated/";
     private const int Size = 512;
+    // Keeps a texture sharp when it is seen from the side, like a floor or the wall of a corridor: how many times it is read for every point.
+    private const int SharpFromTheSide = 8;
 
     // How strongly the height differences tilt the normals. Higher looks rougher.
     private const float BumpStrength = 2.5f;
@@ -273,7 +275,8 @@ public static class TextureFactory
         new[] { 0f, 1f, 1f, 1f, 1f, 1f, 1f, 0.5f, 1f, 0.5f, 0.6f, 0f, 0.15f, 0.6f, 0.15f, -0.4f },                          // qof
         new[] { 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 1f, 0f, 1f, 0.85f, 1f, 0.85f, 0.6f, 1f, 0.6f, 1f, 0.5f, 0.65f },            // tet
     };
-    private const int NumbersInLine = 4;
+    private const int NumbersInPoint = 2;               // x and y.
+    private const int NumbersInLine = 2 * NumbersInPoint;
 
     // ---- one scratched line, in pixels
     private const float ScratchHalfWidth = 3f;
@@ -322,7 +325,8 @@ public static class TextureFactory
         AssetDatabase.Refresh();
         foreach (string name in new[] { "Concrete", "Earth", "Metal", "Wood", "Cloth", "Sack", "WhiteSack", "PalestinianFlag", "HamasFlag", "WallMap" })
         {
-            ImportAsNormalMap(Folder + name + "_Normal.png");
+            Import(Folder + name + ".png", TextureImporterType.Default);
+            Import(Folder + name + "_Normal.png", TextureImporterType.NormalMap);
         }
     }
 
@@ -376,12 +380,14 @@ public static class TextureFactory
         UnityEngine.Object.DestroyImmediate(texture);
     }
 
-    private static void ImportAsNormalMap(string path)
+    /// <summary>Sets how a painted texture is read: its kind, and sharp also from the side.</summary>
+    private static void Import(string path, TextureImporterType type)
     {
         var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-        if (importer != null && importer.textureType != TextureImporterType.NormalMap)
+        if (importer != null && (importer.textureType != type || importer.anisoLevel != SharpFromTheSide))
         {
-            importer.textureType = TextureImporterType.NormalMap;
+            importer.textureType = type;
+            importer.anisoLevel = SharpFromTheSide;
             importer.SaveAndReimport();
         }
     }
@@ -588,11 +594,17 @@ public static class TextureFactory
             for (int n = 0; n < letter.Length; n += NumbersInLine)
             {
                 DrawSignLine(pixels,
-                    box + Vector2.Scale(new Vector2(letter[n], letter[n + 1]), LetterSize),
-                    box + Vector2.Scale(new Vector2(letter[n + 2], letter[n + 3]), LetterSize));
+                    box + LetterPoint(letter, n),
+                    box + LetterPoint(letter, n + NumbersInPoint));
             }
         }
         Save("PrayerSign.png", pixels);
+    }
+
+    /// <summary>A point of a letter, from the corner of its box. Its x is at the given place in the list, and its y is right after it.</summary>
+    private static Vector2 LetterPoint(float[] letter, int place)
+    {
+        return Vector2.Scale(new Vector2(letter[place], letter[place + 1]), LetterSize);
     }
 
     private static Vector2 StarCorner(float firstCorner, int corner)

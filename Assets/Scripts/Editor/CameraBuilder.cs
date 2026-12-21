@@ -37,7 +37,7 @@ public static class CameraBuilder
         var camera = new GameObject("Security Camera");
         camera.transform.SetPositionAndRotation(
             layout.TileCenter(wallTile) + toOpen * (layout.tileSize * Proportions.Half + OutFromWall) + Vector3.up * MountHeight,
-            Quaternion.LookRotation(toOpen));
+            Quaternion.LookRotation(toOpen) * Quaternion.Euler(0f, level.cameraTurn, 0f));
 
         PropBuilder.Shape(camera.transform, "Bracket", PrimitiveType.Cube, Vector3.back * (OutFromWall * Proportions.Half), BracketSize, PropBuilder.Metal);
         // The head tilts down to the floor. The sweep turns the whole camera around the up axis, and the tilt stays.

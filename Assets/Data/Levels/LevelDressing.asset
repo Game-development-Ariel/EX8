@@ -14,14 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: LightInTheTunnel::LevelDressing
   zones:
   - zone: 0
-    floorTint: {r: 0.78, g: 0.74, b: 0.7, a: 1}
+    floor: 1
+    floorTint: {r: 0.866, g: 0.845, b: 0.814, a: 1}
+    wallTint: {r: 0.866, g: 0.845, b: 0.814, a: 1}
     props:
     - kind: 17
       count: 1
     - kind: 18
       count: 1
   - zone: 1
-    floorTint: {r: 0.95, g: 0.9, b: 0.85, a: 1}
+    floor: 0
+    floorTint: {r: 0.89, g: 0.862, b: 0.823, a: 1}
+    wallTint: {r: 0.89, g: 0.862, b: 0.823, a: 1}
     props:
     - kind: 0
       count: 4
@@ -30,7 +34,9 @@ MonoBehaviour:
     - kind: 4
       count: 2
   - zone: 2
-    floorTint: {r: 1, g: 0.86, b: 0.7, a: 1}
+    floor: 1
+    floorTint: {r: 0.926, g: 0.888, b: 0.823, a: 1}
+    wallTint: {r: 0.926, g: 0.888, b: 0.823, a: 1}
     props:
     - kind: 1
       count: 1
@@ -55,7 +61,9 @@ MonoBehaviour:
     - kind: 5
       count: 1
   - zone: 3
-    floorTint: {r: 0.92, g: 0.85, b: 0.68, a: 1}
+    floor: 1
+    floorTint: {r: 0.868, g: 0.878, b: 0.857, a: 1}
+    wallTint: {r: 0.868, g: 0.878, b: 0.857, a: 1}
     props:
     - kind: 0
       count: 1
@@ -66,7 +74,9 @@ MonoBehaviour:
     - kind: 16
       count: 2
   - zone: 4
-    floorTint: {r: 0.7, g: 0.76, b: 0.82, a: 1}
+    floor: 2
+    floorTint: {r: 0.784, g: 0.825, b: 0.809, a: 1}
+    wallTint: {r: 0.784, g: 0.825, b: 0.809, a: 1}
     props:
     - kind: 2
       count: 1
@@ -74,6 +84,34 @@ MonoBehaviour:
       count: 3
   - zone: 5
     floorTint: {r: 0.85, g: 0.75, b: 0.55, a: 1}
+    props: []
+  - zone: 6
+    floor: 1
+    floorTint: {r: 0.829, g: 0.849, b: 0.866, a: 1}
+    wallTint: {r: 0.829, g: 0.849, b: 0.866, a: 1}
+    props:
+    - kind: 0
+      count: 4
+    - kind: 14
+      count: 3
+    - kind: 16
+      count: 2
+    - kind: 3
+      count: 3
+    - kind: 4
+      count: 2
+  - zone: 7
+    floorTint: {r: 0.896, g: 0.838, b: 0.766, a: 1}
+    props:
+    - kind: 2
+      count: 1
+  - zone: 8
+    floorTint: {r: 0.868, g: 0.805, b: 0.737, a: 1}
+    props: []
+  - zone: 9
+    floor: 1
+    floorTint: {r: 0.821, g: 0.843, b: 0.855, a: 1}
+    wallTint: {r: 0.821, g: 0.843, b: 0.855, a: 1}
     props: []
   earthLayers:
   - {r: 0.85, g: 0.75, b: 0.55, a: 1}

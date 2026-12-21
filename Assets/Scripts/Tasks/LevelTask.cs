@@ -36,7 +36,7 @@ public abstract class LevelTask : MonoBehaviour
     public string Title => title;
     public string Hint => hint;
     public string ThoughtWhenDone => thoughtWhenDone;
-    public int HopeWhenDone => hopeWhenDone;
+    public virtual int HopeWhenDone => hopeWhenDone;
     public string HopeReason => hopeReason;
     public bool IsOptional => isOptional;
     public GameEvent RaisedWhenDone => raisedWhenDone;

@@ -3,42 +3,20 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Builds the guard: a dark figure without a face, made of simple shapes, with a flashlight whose beam is seen in the air.
-/// The legs and one arm hang from pivots (the hip and the shoulder) so GuardBody can swing them.
+/// Builds the guard: his body and clothes (GuardBodyBuilder), a flashlight whose beam is seen in the air, his eyes and his steps.
 /// Sizes are in meters.
 /// </summary>
 public static class GuardBuilder
 {
     private const string BeamMeshPath = "Assets/Meshes/FlashlightBeam.asset";
 
-    private static readonly Color ClothColor = new Color(0.07f, 0.08f, 0.07f);
-    private static readonly Color VestColor = new Color(0.045f, 0.05f, 0.045f);
-    private static readonly Color HeadColor = new Color(0.05f, 0.05f, 0.05f);
-
-    private const float HipHeight = 0.9f;
-    private const float ShoulderHeight = 0.55f; // Above the hip.
-    private const float ShoulderWidth = 0.24f;
-    private const float HipWidth = 0.11f;
-    private static readonly Vector3 TorsoScale = new Vector3(0.36f, 0.34f, 0.24f);
-    private static readonly Vector3 VestScale = new Vector3(0.5f, 0.3f, 0.27f);
-    private static readonly Vector3 ShouldersScale = new Vector3(0.58f, 0.11f, 0.2f);
-    private static readonly Vector3 FootScale = new Vector3(0.11f, 0.07f, 0.27f);
-    // The vest sits a little above the middle of the torso, and a foot points this far forward of the leg.
-    private const float VestAboveTorsoMiddle = 0.02f;
-    private const float FootForward = 0.07f;
-    // The rifle hangs across his back, from the left hip up to the right shoulder.
-    private static readonly Vector3 RifleScale = new Vector3(0.05f, 0.95f, 0.07f);
-    private static readonly Vector3 RiflePlace = new Vector3(0f, 0.35f, -0.17f);
-    private const float RifleLean = 35f;
-    private static readonly Vector3 LimbScale = new Vector3(0.16f, 0.45f, 0.16f);
-    private static readonly Vector3 ArmScale = new Vector3(0.1f, 0.3f, 0.1f);
-    private const float HeadSize = 0.23f;
-    private const float HeadHeight = 0.82f;     // Above the hip.
-
-    // The arm with the flashlight is held forward, and the flashlight points a little down from it.
-    private const float FlashlightArmAngle = -65f;
-    private static readonly Vector3 FlashlightPlace = new Vector3(ShoulderWidth, HipHeight + 0.38f, 0.5f);
+    // The flashlight is in his right fist, in front of him, and points a little down.
+    private static readonly Vector3 FlashlightPlace = new Vector3(0.25f, 1.2f, 0.5f);
+    private static readonly Color FlashlightBodyColor = new Color(0.09f, 0.094f, 0.1f);
+    private static readonly Vector3 FlashlightBodyScale = new Vector3(0.045f, 0.09f, 0.045f);
     private const float FlashlightTiltDown = 7f;
+    // A cylinder stands up. This turn, in degrees, lays it down along the light.
+    private const float AlongTheLight = 90f;
     private static readonly Color FlashlightColor = new Color(1f, 0.93f, 0.78f);
     private const float FlashlightRange = 10f;
     private const float FlashlightAngle = 56f;
@@ -77,14 +55,9 @@ public static class GuardBuilder
             seconds[i] = route.stops[i].seconds;
         }
 
-        var guard = new GameObject(name);
         // He starts at the first point of his route and walks to the second.
-        guard.transform.position = layout.TileCenter(route.stops[0].tile);
-        CapsuleCollider body = guard.AddComponent<CapsuleCollider>();
-        body.height = BodyHeight;
-        body.radius = BodyRadius;
-        body.center = Vector3.up * (BodyHeight * Proportions.Half);
-        GuardWalk walk = guard.AddComponent<GuardWalk>();
+        GuardVision vision = BuildGuard(name, layout.TileCenter(route.stops[0].tile), heroHead, out _);
+        GuardWalk walk = vision.gameObject.AddComponent<GuardWalk>();
         SetupTools.SetArray(walk, "route", points);
         SetupTools.SetField(walk, "startWalking", GameAssets.OpeningFinished);
         var walkFields = new SerializedObject(walk);
@@ -96,9 +69,49 @@ public static class GuardBuilder
             stand.GetArrayElementAtIndex(i).floatValue = seconds[i];
         }
         walkFields.ApplyModifiedPropertiesWithoutUndo();
+        return vision;
+    }
 
-        BuildBody(guard);
-        Light flashlight = BuildFlashlight(guard.transform);
+    /// <summary>
+    /// Builds one guard who thinks for himself: a character of the level's plan. The team, which connects him to the other guards
+    /// and to the hero, is given later by GuardTeamBuilder.
+    /// </summary>
+    public static GuardVision BuildThinking(LevelLayout layout, GuardPlan plan, int characterNumber, Transform heroHead)
+    {
+        GuardCharacter character = plan.characters[characterNumber];
+        GuardVision vision = BuildGuard(character.name, layout.TileCenter(character.startTile), heroHead, out Light flashlight);
+        SetupTools.SetFlag(vision, "catchesByItself", false);
+        SetupTools.SetNumber(vision, "sightPartOfRange", plan.sightPartOfRange);
+        SetupTools.SetNumber(vision, "secondsToNoticeNear", plan.secondsToBeSureNear);
+        SetupTools.SetNumber(vision, "secondsToNoticeFar", plan.secondsToBeSureFar);
+        SetupTools.SetNumber(vision, "secondsToForget", plan.secondsToForget);
+
+        GameObject guard = vision.gameObject;
+        Transform headPivot = guard.transform.Find(GuardBodyBuilder.UpperBodyName).Find(GuardBodyBuilder.HeadName);
+        SetupTools.SetArray(guard.AddComponent<GuardMotor>(), "turnsWithHead", new Object[] { headPivot, flashlight.transform });
+        GuardBrain brain = guard.AddComponent<GuardBrain>();
+        SetupTools.SetField(brain, "plan", plan);
+        SetupTools.SetNumber(brain, "characterNumber", characterNumber);
+        SetupTools.SetField(brain, "body", guard.GetComponent<GuardBody>());
+        SetupTools.SetField(brain, "flashlight", flashlight.gameObject);
+        SetupTools.SetField(brain, "startWalking", GameAssets.OpeningFinished);
+        SetupTools.SetField(brain, "playerCaught", GameAssets.PlayerCaught);
+        SetupTools.SetField(brain, "heroRecovered", GameAssets.HeroRecovered);
+        return vision;
+    }
+
+    /// <summary>What every guard has: a body, a flashlight, eyes that see what it lights, and the sound of his boots.</summary>
+    private static GuardVision BuildGuard(string name, Vector3 place, Transform heroHead, out Light flashlight)
+    {
+        var guard = new GameObject(name);
+        guard.transform.position = place;
+        CapsuleCollider body = guard.AddComponent<CapsuleCollider>();
+        body.height = BodyHeight;
+        body.radius = BodyRadius;
+        body.center = Vector3.up * (BodyHeight * Proportions.Half);
+
+        GuardBodyBuilder.Build(guard);
+        flashlight = BuildFlashlight(guard.transform);
 
         GuardVision vision = guard.AddComponent<GuardVision>();
         SetupTools.SetField(vision, "target", heroHead);
@@ -126,48 +139,6 @@ public static class GuardBuilder
         return vision;
     }
 
-    private static void BuildBody(GameObject guard)
-    {
-        Material cloth = GameAssets.Plain("GuardCloth", ClothColor);
-        Material vest = GameAssets.Plain("GuardVest", VestColor);
-
-        Transform upper = SetupTools.Child(guard.transform, "Upper Body").transform;
-        upper.localPosition = Vector3.up * HipHeight;
-        // A capsule primitive is 2 units tall, so its Y scale is half its height, and its middle is that far above the hip.
-        PropBuilder.Shape(upper, "Torso", PrimitiveType.Capsule, Vector3.up * TorsoScale.y, TorsoScale, cloth);
-        PropBuilder.Shape(upper, "Vest", PrimitiveType.Cube, Vector3.up * (TorsoScale.y + VestAboveTorsoMiddle), VestScale, vest);
-        PropBuilder.Shape(upper, "Shoulders", PrimitiveType.Cube, Vector3.up * ShoulderHeight, ShouldersScale, cloth);
-        PropBuilder.Shape(upper, "Rifle", PrimitiveType.Cube, RiflePlace, RifleScale, vest).transform.localRotation = Quaternion.Euler(0f, 0f, RifleLean);
-        PropBuilder.Shape(upper, "Head", PrimitiveType.Sphere, Vector3.up * HeadHeight, Vector3.one * HeadSize, GameAssets.Plain("GuardHead", HeadColor));
-
-        Transform freeArm = Limb(upper, "Free Arm", new Vector3(-ShoulderWidth, ShoulderHeight, 0f), ArmScale, cloth);
-        Transform flashlightArm = Limb(upper, "Flashlight Arm", new Vector3(ShoulderWidth, ShoulderHeight, 0f), ArmScale, cloth);
-        flashlightArm.localRotation = Quaternion.Euler(FlashlightArmAngle, 0f, 0f);
-
-        Transform leftLeg = Limb(guard.transform, "Left Leg", new Vector3(-HipWidth, HipHeight, 0f), LimbScale, cloth);
-        Transform rightLeg = Limb(guard.transform, "Right Leg", new Vector3(HipWidth, HipHeight, 0f), LimbScale, cloth);
-        foreach (Transform leg in new[] { leftLeg, rightLeg })
-        {
-            // The foot is at the bottom of the leg (a capsule of Y scale s is 2s long) and points forward.
-            PropBuilder.Shape(leg, "Foot", PrimitiveType.Cube, new Vector3(0f, -LimbScale.y * Proportions.CylinderHeight + FootScale.y * Proportions.Half, FootForward), FootScale, vest);
-        }
-
-        GuardBody body = guard.AddComponent<GuardBody>();
-        SetupTools.SetField(body, "leftLeg", leftLeg);
-        SetupTools.SetField(body, "rightLeg", rightLeg);
-        SetupTools.SetField(body, "freeArm", freeArm);
-        SetupTools.SetField(body, "upperBody", upper);
-    }
-
-    /// <summary>A limb that hangs from a pivot: the pivot is at the joint, and the capsule's middle is half its length below it.</summary>
-    private static Transform Limb(Transform parent, string name, Vector3 joint, Vector3 scale, Material material)
-    {
-        Transform pivot = SetupTools.Child(parent, name).transform;
-        pivot.localPosition = joint;
-        PropBuilder.Shape(pivot, "Shape", PrimitiveType.Capsule, Vector3.down * scale.y, scale, material);
-        return pivot;
-    }
-
     private static Light BuildFlashlight(Transform guard)
     {
         Light flashlight = SetupTools.Child(guard, "Flashlight").AddComponent<Light>();
@@ -180,6 +151,10 @@ public static class GuardBuilder
         flashlight.innerSpotAngle = FlashlightAngle * BrightPartOfFlashlight;
         flashlight.intensity = FlashlightIntensity;
         flashlight.shadows = LightShadows.Soft;
+
+        // The tube is behind the light, and lies along it.
+        PropBuilder.Shape(flashlight.transform, "Tube", PrimitiveType.Cylinder, Vector3.back * FlashlightBodyScale.y, FlashlightBodyScale, GameAssets.Plain("Flashlight", FlashlightBodyColor))
+            .transform.localRotation = Quaternion.Euler(AlongTheLight, 0f, 0f);
 
         GameObject beam = SetupTools.Child(flashlight.transform, "Beam");
         beam.AddComponent<MeshFilter>().sharedMesh = BeamMesh(BeamMeshPath, FlashlightAngle, BeamLength);

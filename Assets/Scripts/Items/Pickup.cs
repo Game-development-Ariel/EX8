@@ -23,6 +23,9 @@ public class Pickup : MonoBehaviour
     /// <summary>True while the thing lies in its place, and the hero can take it.</summary>
     public bool IsInItsPlace => interactable.enabled;
 
+    /// <summary>True for food that he finished. What is not food is never eaten.</summary>
+    public bool IsEaten => TryGetComponent(out Meal meal) && meal.MouthfulsLeft <= 0;
+
     private void Awake()
     {
         interactable = GetComponent<Interactable>();

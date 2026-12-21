@@ -33,8 +33,10 @@ public class PauseMenu : MonoBehaviour
     [Tooltip("Opens and closes the window. Escape and P by default")]
     [SerializeField] private InputAction pauseAction = new InputAction(type: InputActionType.Button);
 
-    private bool isOpen;
     private bool mouseWasCaught;
+
+    /// <summary>True while the window is open.</summary>
+    public bool IsOpen { get; private set; }
 
     private void Awake()
     {
@@ -87,11 +89,11 @@ public class PauseMenu : MonoBehaviour
         {
             return;
         }
-        if (isOpen && pauseAction.WasPressedThisFrame())
+        if (IsOpen && pauseAction.WasPressedThisFrame())
         {
             Close();
         }
-        else if (!isOpen && (pauseAction.WasPressedThisFrame() || mouseJustFreed))
+        else if (!IsOpen && (pauseAction.WasPressedThisFrame() || mouseJustFreed))
         {
             Open();
         }
@@ -99,10 +101,9 @@ public class PauseMenu : MonoBehaviour
 
     private void Open()
     {
-        isOpen = true;
+        IsOpen = true;
         window.SetActive(true);
-        // With a time scale of 0 nothing that uses Time.deltaTime moves: the guard, the film, the hero.
-        Time.timeScale = 0f;
+        GameTime.Stop(this);
         AudioListener.pause = true;
         Cursor.lockState = CursorLockMode.None;
         EventSystem.current.SetSelectedGameObject(resumeButton.gameObject);
@@ -110,7 +111,7 @@ public class PauseMenu : MonoBehaviour
 
     private void Close()
     {
-        isOpen = false;
+        IsOpen = false;
         window.SetActive(false);
         StartTimeAgain();
         // The click or key that closed the window is a user action, so the browser lets the game catch the mouse again.
@@ -138,9 +139,9 @@ public class PauseMenu : MonoBehaviour
         SceneManager.LoadScene(sceneIndex);
     }
 
-    private static void StartTimeAgain()
+    private void StartTimeAgain()
     {
-        Time.timeScale = 1f;
+        GameTime.Go(this);
         AudioListener.pause = false;
     }
 }

@@ -21,6 +21,7 @@ public class GameSettings : MonoBehaviour
     [SerializeField] private Volume pictureLook;
 
     [Header("The values before the player changes anything")]
+    [Tooltip("The volume of the whole game, from 0 (silent) to 1 (full)")]
     [Range(0f, 1f)]
     [SerializeField] private float defaultVolume = 0.8f;
 

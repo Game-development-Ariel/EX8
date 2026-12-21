@@ -61,6 +61,15 @@ public class Carrier : MonoBehaviour
         return given;
     }
 
+    /// <summary>Hands over only the things of one kind, and keeps the rest in his hands.</summary>
+    public List<Pickup> Give(ItemKind kind)
+    {
+        List<Pickup> given = carried.FindAll(pickup => pickup.Kind == kind);
+        carried.RemoveAll(pickup => pickup.Kind == kind);
+        Changed?.Invoke();
+        return given;
+    }
+
     private void LoseEverything()
     {
         foreach (Pickup pickup in carried)

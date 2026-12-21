@@ -20,6 +20,8 @@ public class MeshParts
     private readonly List<Vector3> vertices = new List<Vector3>();
     private readonly List<Vector3> normals = new List<Vector3>();
     private readonly List<Vector2> uvs = new List<Vector2>();
+    // The shade of every corner: white is full light.
+    private readonly List<Color> shades = new List<Color>();
     private readonly List<int>[] triangles;
     private readonly float metersPerTexture;
 
@@ -47,6 +49,7 @@ public class MeshParts
     {
         int first = vertices.Count;
         vertices.AddRange(new[] { a, b, c, d });
+        shades.AddRange(new[] { Color.white, Color.white, Color.white, Color.white });
         normals.AddRange(new[] { normalA, normalB, normalC, normalD });
         uvs.AddRange(new[] { uvA / metersPerTexture, uvB / metersPerTexture, uvC / metersPerTexture, uvD / metersPerTexture });
 
@@ -59,11 +62,49 @@ public class MeshParts
         }
     }
 
+    /// <summary>
+    /// A surface made of many small pieces, from the corner "start" along the two directions. shadeAt gives the shade of every corner of the net
+    /// (0 is black and 1 is full light), and move puts the corner in its final place, so the surface doesn't have to be flat.
+    /// </summary>
+    public void AddNet(int material, Vector3 start, Vector3 along, Vector3 across, Vector3 facing, int alongPieces, int acrossPieces,
+        System.Func<Vector3, float> shadeAt, System.Func<Vector3, Vector3> move)
+    {
+        int first = vertices.Count;
+        for (int j = 0; j <= acrossPieces; j++)
+        {
+            for (int i = 0; i <= alongPieces; i++)
+            {
+                Vector3 place = start + along * ((float)i / alongPieces) + across * ((float)j / acrossPieces);
+                float shade = shadeAt(place);
+                vertices.Add(move(place));
+                normals.Add(facing);
+                uvs.Add(FlatUv(place, facing) / metersPerTexture);
+                shades.Add(new Color(shade, shade, shade));
+            }
+        }
+        // As in AddQuad: a piece is seen from the side where its corners go clockwise.
+        int[] order = Vector3.Dot(Vector3.Cross(along, across), facing) > 0f ? FourCorners : FourCornersTurned;
+        for (int j = 0; j < acrossPieces; j++)
+        {
+            for (int i = 0; i < alongPieces; i++)
+            {
+                int here = first + j * (alongPieces + 1) + i;
+                int above = here + alongPieces + 1;
+                var piece = new[] { here, here + 1, above + 1, above };
+                foreach (int corner in order)
+                {
+                    triangles[material].Add(piece[corner]);
+                }
+            }
+        }
+    }
+
     /// <summary>A flat three-cornered piece, seen from the "facing" side.</summary>
     public void AddTriangle(int material, Vector3 a, Vector3 b, Vector3 c, Vector3 facing)
     {
         int first = vertices.Count;
         vertices.AddRange(new[] { a, b, c });
+        shades.AddRange(new[] { Color.white, Color.white, Color.white });
         normals.AddRange(new[] { facing, facing, facing });
         uvs.AddRange(new[] { FlatUv(a, facing) / metersPerTexture, FlatUv(b, facing) / metersPerTexture, FlatUv(c, facing) / metersPerTexture });
 
@@ -94,6 +135,7 @@ public class MeshParts
         mesh.SetVertices(vertices);
         mesh.SetNormals(normals);
         mesh.SetUVs(0, uvs);
+        mesh.SetColors(shades);
         mesh.subMeshCount = triangles.Length;
         for (int i = 0; i < triangles.Length; i++)
         {

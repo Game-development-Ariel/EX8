@@ -41,8 +41,8 @@ public class GuardVision : MonoBehaviour
     [SerializeField] private HidingPlaces hidingPlaces;
     [SerializeField] private GameEvent heroAwake;
 
-    [Tooltip("The hero's mattress in a level. A hero on his mattress is where a prisoner should be, so he is not caught there. Empty in the tutorial")]
-    [SerializeField] private Mattress safePlace;
+    [Tooltip("Where the hero is as he should be: on his mattress, or anywhere in his cell. There he is not caught. Empty in the tutorial")]
+    [SerializeField] private HeroPlace safePlace;
 
     [Tooltip("Seconds in the light, at the far end of the flashlight, until the guard is sure he sees the hero")]
     [SerializeField] private float secondsToNoticeFar = 0.5f;
@@ -56,7 +56,19 @@ public class GuardVision : MonoBehaviour
     [Tooltip("Seconds after a catch in which the guard sees nothing, so the hero is taken to his cell and is not caught twice")]
     [SerializeField] private float secondsBlindAfterCatch = 3f;
 
+    [Tooltip("True when being sure is a catch. False for a guard who thinks, and for a camera that calls him: they read Exposure")]
+    [SerializeField] private bool catchesByItself = true;
+
     private float secondsLeftBlind;
+
+    /// <summary>True in a frame in which he sees or feels the hero, also when the hero is where he should be.</summary>
+    public bool SeesHero { get; private set; }
+
+    /// <summary>True when a place is in his light, and nothing stands between them.</summary>
+    public bool SeesPlace(Vector3 place)
+    {
+        return isActiveAndEnabled && CanSee(place, flashlight.range * sightPartOfRange);
+    }
 
     /// <summary>How sure the guard is that he sees the hero, from 0 (nothing) to 1 (caught).</summary>
     public float Exposure { get; private set; }
@@ -76,6 +88,7 @@ public class GuardVision : MonoBehaviour
         playerCaught.Unsubscribe(LookAway);
         // Eyes that are turned off (a camera with no power) forget what they started to see.
         Exposure = 0f;
+        SeesHero = false;
     }
 
     private void StartLooking()
@@ -95,15 +108,16 @@ public class GuardVision : MonoBehaviour
         if (secondsLeftBlind > 0f)
         {
             secondsLeftBlind -= Time.deltaTime;
+            SeesHero = false;
             return;
         }
         // Until the hero is awake nothing is seen, and farPart only counts while he is seen.
-        bool isSafe = safePlace != null && safePlace.HeroIsOnIt;
-        bool isNoticed = ClosestSeenPart(out float farPart) || Feels(out farPart);
-        bool seen = isNoticed && heroIsAwake && !isSafe;
+        bool isSafe = safePlace != null && safePlace.HeroIsThere;
+        SeesHero = ClosestSeenPart(out float farPart) || Feels(out farPart);
+        bool seen = SeesHero && heroIsAwake && !isSafe;
         Exposure = GuardSight.NextExposure(Exposure, seen, farPart, secondsToNoticeNear, secondsToNoticeFar, secondsToForget, Time.deltaTime);
 
-        if (Exposure >= 1f)
+        if (Exposure >= 1f && catchesByItself)
         {
             if (lastCatch != null)
             {

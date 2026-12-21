@@ -10,6 +10,10 @@ public enum Zone
     Storeroom,
     ElectricalRoom,
     DugTunnel,
+    Hall,
+    CollapsedPart,
+    Shaft,
+    Junction,
 }
 
 /// <summary>Where a thing of the dressing stands on its tile.</summary>
@@ -52,6 +56,22 @@ public static class LevelZones
     }
 
     /// <summary>
+    /// The tiles that were dug in the earth and have no concrete: the part that fell in, the shaft, the tunnel he digs, and every niche.
+    /// </summary>
+    public static HashSet<Vector2Int> Rock(LevelLayout layout)
+    {
+        var rock = new HashSet<Vector2Int>();
+        foreach (KeyValuePair<Vector2Int, Zone> entry in Map(layout))
+        {
+            if (entry.Value == Zone.CollapsedPart || entry.Value == Zone.Shaft || entry.Value == Zone.DugTunnel || layout.IsNiche(entry.Key))
+            {
+                rock.Add(entry.Key);
+            }
+        }
+        return rock;
+    }
+
+    /// <summary>
     /// The area of one tile. A floor letter says it directly. A tile with a thing on it (water, a hiding place) belongs to
     /// the area of the first floor next to it, so the water in the storeroom is in the storeroom.
     /// </summary>
@@ -88,6 +108,19 @@ public static class LevelZones
                 return true;
             case LevelLayout.ElectricalRoomFloor:
                 zone = Zone.ElectricalRoom;
+                return true;
+            case LevelLayout.HallFloor:
+                zone = Zone.Hall;
+                return true;
+            case LevelLayout.CollapsedFloor:
+                zone = Zone.CollapsedPart;
+                return true;
+            case LevelLayout.ShaftFloor:
+            case LevelLayout.Stones:
+                zone = Zone.Shaft;
+                return true;
+            case LevelLayout.JunctionFloor:
+                zone = Zone.Junction;
                 return true;
             case LevelLayout.Floor:
                 zone = inCell ? Zone.Cell : Zone.Corridor;
@@ -136,7 +169,8 @@ public static class LevelZones
     public static bool IsPlainFloor(char symbol)
     {
         return symbol == LevelLayout.Floor || symbol == LevelLayout.GuardRoomFloor
-            || symbol == LevelLayout.StoreroomFloor || symbol == LevelLayout.ElectricalRoomFloor;
+            || symbol == LevelLayout.StoreroomFloor || symbol == LevelLayout.ElectricalRoomFloor
+            || symbol == LevelLayout.HallFloor || symbol == LevelLayout.CollapsedFloor || symbol == LevelLayout.JunctionFloor;
     }
 
     /// <summary>A doorway is a tile next to a door, or next to a floor tile of another area: people pass there.</summary>

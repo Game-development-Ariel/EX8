@@ -25,14 +25,18 @@ public static class LevelPropBuilder
     // ---- hiding places and sandbags
     private static readonly Vector3 HidingCrateSize = new Vector3(0.62f, 0.85f, 0.55f);
     private const int HidingCrateStack = 2; // Two crates on each other are taller than the hero's eyes.
-    public static readonly Vector3 SandbagSize = new Vector3(0.6f, 0.22f, 0.36f);
-    private const int SandbagRows = 5;
+    public static readonly Vector3 SandbagSize = new Vector3(0.64f, 0.25f, 0.42f);
+    private const int SandbagRows = 6;
+    // The bags are soft: each lies a little into the one below it. This is from one row to the next, and from one bag to the next in a row.
+    private const float SandbagRowHeight = 0.19f;
+    private const float SandbagStep = 0.56f;
+    // Every second row is moved to the side, like bricks.
+    private const float SandbagShift = 0.2f;
+    private const float LowestSandbag = 0.11f;
     private const string SandbagName = "Sandbag";
     private const int SandbagsInRow = 2;
     // When the hero has already dug behind the sandbags, he pulled them to one side, and the pile is this deep.
     private const float PulledAsidePileDepth = 0.45f;
-    // The whole pile is moved back by the bag's length divided by this (a quarter of a bag), so the shifted rows stay in the middle.
-    private const float PartOfBagThePileMovesBack = 4f;
     private const float SignLightDistance = 0.6f; // How far in front of the wall the light of a prayer sign is.
 
     // ---- rubble
@@ -150,7 +154,7 @@ public static class LevelPropBuilder
                 switch (layout.SymbolAt(column, row))
                 {
                     case LevelLayout.Bulb:
-                        PropBuilder.Bulb(props, place, layout.wallHeight);
+                        PropBuilder.Bulb(props, place, layout.HeightAt(new Vector2Int(column, row)));
                         break;
                     case LevelLayout.Bucket:
                         PropBuilder.Bucket(props, place);
@@ -161,8 +165,9 @@ public static class LevelPropBuilder
                 }
 
                 Vector3 corridor = TunnelBuilder.CorridorDirection(layout, column, row);
-                // The tunnel he digs with his hands has no pipes: nobody built it.
-                if (corridor != Vector3.zero && !layout.IsDigTile(new Vector2Int(column, row)))
+                // The tunnel he digs with his hands and the low shaft have no pipes: nobody built them.
+                bool isBuilt = !layout.IsDigTile(new Vector2Int(column, row)) && !IsShaft(layout.SymbolAt(column, row));
+                if (corridor != Vector3.zero && isBuilt)
                 {
                     PropBuilder.PipeAndCable(props, layout, place, corridor);
                 }
@@ -170,12 +175,18 @@ public static class LevelPropBuilder
         }
     }
 
+    private static bool IsShaft(char symbol)
+    {
+        return symbol == LevelLayout.ShaftFloor || symbol == LevelLayout.Stones;
+    }
+
     /// <summary>
     /// The things the levels' maps mark with a symbol that never move or change. The things the hero uses (food, water,
     /// cables, sandbags, the earth he digs) are built by LevelGameBuilder, and the doors, the mattress and the cameras
-    /// by the level's builder.
+    /// by the level's builder. hasTallyWalls: the tally marks are built by MarksBuilder. hasScenery: the chairs, the tables and the crates
+    /// are built by SceneryBuilder.
     /// </summary>
-    public static void SymbolProps(LevelLayout layout, Transform tunnel)
+    public static void SymbolProps(LevelLayout layout, Transform tunnel, bool hasTallyWalls, bool hasScenery)
     {
         Transform props = SetupTools.Child(tunnel, "Level Things").transform;
         for (int row = 0; row < layout.RowCount; row++)
@@ -188,21 +199,27 @@ public static class LevelPropBuilder
                     case LevelLayout.Hiding:
                         HidingPlace(props, layout, tile);
                         break;
-                    case LevelLayout.TallyMarks:
+                    case LevelLayout.TallyMarks when !hasTallyWalls:
                         PropBuilder.TallyMarksOnWall(props, layout, tile);
                         break;
                     case LevelLayout.BrokenLamp:
                         BrokenLamp(props, layout, tile);
                         break;
-                    case LevelLayout.GuardSeat:
+                    case LevelLayout.GuardSeat when !hasScenery:
                         PlasticChair(Anchor(props, "Guard's Chair", layout, tile), false);
+                        break;
+                    case LevelLayout.Crates when !hasScenery:
+                        ShaftPropBuilder.CratePile(props, layout, tile);
+                        break;
+                    case LevelLayout.LowTable when !hasScenery:
+                        ShaftPropBuilder.LowTable(props, layout, tile);
                         break;
                     case LevelLayout.Rubble:
                         Rubble(props, layout, tile);
                         break;
                     case LevelLayout.WayOut:
                         PropBuilder.Glow(props, NightAirColor, NightAirRange, NightAirIntensity).transform.position =
-                            layout.TileCenter(tile) + Vector3.up * layout.wallHeight;
+                            layout.TileCenter(tile) + Vector3.up * layout.HeightAt(tile);
                         break;
                 }
             }
@@ -211,11 +228,12 @@ public static class LevelPropBuilder
 
     /// <summary>
     /// Spreads the things of every area over its tiles, as the dressing lists them. Floor things never stand on the
-    /// tiles in guardsWay, so a guard never walks through a chair.
+    /// tiles in guardsWay, so a guard never walks through a chair. Returns the tiles that the floor things took.
     /// </summary>
-    public static void Dress(LevelLayout layout, LevelDressing dressing, HashSet<Vector2Int> guardsWay, Transform tunnel)
+    public static List<Vector2Int> Dress(LevelLayout layout, LevelDressing dressing, HashSet<Vector2Int> guardsWay, Transform tunnel)
     {
         Transform parent = SetupTools.Child(tunnel, "Dressing").transform;
+        var taken = new List<Vector2Int>();
         Dictionary<Vector2Int, Zone> zones = LevelZones.Map(layout);
         foreach (ZoneDressing zone in dressing.zones)
         {
@@ -248,8 +266,13 @@ public static class LevelPropBuilder
                 {
                     Build(things[i], parent, layout, spots[i]);
                 }
+                if (place == PropPlace.Floor)
+                {
+                    taken.AddRange(spots);
+                }
             }
         }
+        return taken;
     }
 
     private static void Build(PropKind kind, Transform parent, LevelLayout layout, Vector2Int tile)
@@ -258,7 +281,7 @@ public static class LevelPropBuilder
         switch (kind)
         {
             case PropKind.HangingBulb:
-                PropBuilder.Bulb(parent, ceiling, layout.wallHeight, false);
+                PropBuilder.Bulb(parent, ceiling, layout.HeightAt(tile), false);
                 break;
             case PropKind.StrongLamp:
                 StrongLamp(parent, layout, tile);
@@ -388,26 +411,21 @@ public static class LevelPropBuilder
     {
         Transform anchor = Anchor(parent, pulledAside ? "Sandbags Pulled Aside" : "Sandbags", layout, tile);
         float depth = pulledAside ? PulledAsidePileDepth : layout.tileSize - WallGap * Proportions.BothSides;
-        int bagsDeep = Mathf.Max(1, Mathf.RoundToInt(depth / SandbagSize.z));
         for (int row = 0; row < SandbagRows; row++)
         {
             for (int along = 0; along < SandbagsInRow; along++)
             {
-                for (int deep = 0; deep < bagsDeep; deep++)
-                {
-                    // Every second row is shifted by half a bag, like bricks.
-                    float shift = row % Proportions.EvenAndOdd == 0 ? 0f : SandbagSize.x * Proportions.Half;
-                    float x = (along - (SandbagsInRow - 1) * Proportions.Half) * SandbagSize.x + shift - SandbagSize.x / PartOfBagThePileMovesBack;
-                    var place = new Vector3(x, SandbagSize.y * (row + Proportions.Half), SandbagSize.z * (deep + Proportions.Half));
-                    PropBuilder.Shape(anchor, SandbagName, PrimitiveType.Cube, place, SandbagSize, Sack);
-                }
+                float shift = row % Proportions.EvenAndOdd == 0 ? 0f : SandbagShift;
+                float x = (along - (SandbagsInRow - 1) * Proportions.Half) * SandbagStep + shift;
+                var place = new Vector3(x, LowestSandbag + row * SandbagRowHeight, depth * Proportions.Half);
+                PropBuilder.Shape(anchor, SandbagName, PrimitiveType.Sphere, place, SandbagSize, Sack);
             }
         }
         // One box blocks the way and the guards' eyes, instead of a collider on every bag.
         GameObject block = SetupTools.Child(anchor, "Block");
-        block.transform.localPosition = new Vector3(0f, SandbagSize.y * SandbagRows * Proportions.Half, depth * Proportions.Half);
+        block.transform.localPosition = new Vector3(0f, SandbagRowHeight * SandbagRows * Proportions.Half, depth * Proportions.Half);
         BoxCollider box = block.AddComponent<BoxCollider>();
-        box.size = new Vector3(layout.tileSize, SandbagSize.y * SandbagRows, depth);
+        box.size = new Vector3(layout.tileSize, SandbagRowHeight * SandbagRows, depth);
         block.layer = LayerMask.NameToLayer(GameAssets.WallsLayer);
         return anchor.gameObject;
     }
@@ -429,7 +447,7 @@ public static class LevelPropBuilder
     /// <summary>The white sandbag the hero writes on, on top of a pile (see WhiteSandbagBuilder).</summary>
     public static GameObject WhiteSandbag(Transform pile)
     {
-        var place = new Vector3(0f, SandbagSize.y * (SandbagRows + Proportions.Half), SandbagSize.z * Proportions.Half);
+        var place = new Vector3(0f, LowestSandbag + SandbagRows * SandbagRowHeight, SandbagSize.z * Proportions.Half);
         return WhiteSandbagBuilder.Build(pile, place, SandbagSize);
     }
 
@@ -492,7 +510,7 @@ public static class LevelPropBuilder
     private static Transform LampFixture(Transform parent, string name, LevelLayout layout, Vector2Int tile)
     {
         Transform lamp = SetupTools.Child(parent, name).transform;
-        lamp.position = layout.TileCenter(tile) + Vector3.up * (layout.wallHeight - LampDrop);
+        lamp.position = layout.TileCenter(tile) + Vector3.up * (layout.HeightAt(tile) - LampDrop);
         PropBuilder.Shape(lamp, "Wire", PrimitiveType.Cylinder, Vector3.up * (LampDrop * Proportions.Half),
             new Vector3(LampWireThickness, LampDrop * Proportions.Half, LampWireThickness), PropBuilder.CableBlack);
         PropBuilder.Shape(lamp, "Shade", PrimitiveType.Cylinder, Vector3.zero, LampShadeSize, GameAssets.Plain("LampShade", LampShadeColor));

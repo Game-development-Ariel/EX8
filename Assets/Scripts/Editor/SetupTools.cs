@@ -152,6 +152,21 @@ public static class SetupTools
         }
     }
 
+    /// <summary>Sets a private [SerializeField] array of vectors.</summary>
+    public static void SetVectors(Object target, string field, Vector3[] values)
+    {
+        SerializedProperty property = Property(target, field);
+        if (property != null)
+        {
+            property.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+            {
+                property.GetArrayElementAtIndex(i).vector3Value = values[i];
+            }
+            property.serializedObject.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
     /// <summary>A new object that is a child of the parent (or a root object when the parent is null).</summary>
     public static GameObject Child(Transform parent, string name)
     {

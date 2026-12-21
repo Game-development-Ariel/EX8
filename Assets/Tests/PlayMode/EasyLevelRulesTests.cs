@@ -99,7 +99,7 @@ public class EasyLevelRulesTests
     }
 
     [UnityTest]
-    public IEnumerator HeKeepsTheFoodUnderTheMattressAndEatsOnlyWithTheKey()
+    public IEnumerator HeKeepsTheFoodInTheBoxAndEatsOnlyWithTheKey()
     {
         Hunger hunger = Object.FindAnyObjectByType<Hunger>();
         Eating eating = Object.FindAnyObjectByType<Eating>();
@@ -108,12 +108,15 @@ public class EasyLevelRulesTests
         Assert.AreEqual(2, meals.Length, "Bread and water.");
         Assert.IsNull(eating.Next, "He has nothing yet.");
 
-        // He is on the mattress, so what he takes is hidden at once.
         float before = hunger.Part;
         foreach (Meal meal in meals)
         {
             meal.GetComponent<Interactable>().Hold(1f);
         }
+        yield return null;
+        Assert.IsEmpty(stash.Things, "The box doesn't fill by itself.");
+        new TestActions().PutHeroAt(stash.transform.position);
+        stash.GetComponent<Interactable>().Hold(1f);
         yield return new WaitForSeconds(SecondsOfAMeal);
         Assert.AreEqual(meals.Length, stash.Things.Count);
         Assert.LessOrEqual(hunger.Part, before, "Taking and hiding doesn't feed him.");

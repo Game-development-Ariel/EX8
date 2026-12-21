@@ -48,23 +48,28 @@ public static class DiscoveryBuilder
         }
     }
 
-    /// <summary>The verse he learns when he looks at the tally marks. Nothing is built in a level without one.</summary>
-    public static void AddVerse(LevelSettings level, GameObject marks, Prayer prayer)
+    /// <summary>The verse he sees when he looks at the tally marks. Nothing is built in a level without one.</summary>
+    public static void AddVerse(LevelSettings level, GameObject marks, Prayer prayer, VerseSight verses)
     {
-        if (string.IsNullOrEmpty(level.verseAtTheMarks))
+        if (level.verseAtTheMarks.IsEmpty)
         {
             return;
         }
         VerseOnTheWall verse = marks.AddComponent<VerseOnTheWall>();
         SetupTools.SetField(verse, "prayer", prayer);
-        SetupTools.SetText(verse, "verse", level.verseAtTheMarks);
+        SetupTools.SetField(verse, "verses", verses);
+        var fields = new SerializedObject(verse);
+        SerializedProperty words = fields.FindProperty("verse");
+        words.FindPropertyRelative("text").stringValue = level.verseAtTheMarks.text;
+        words.FindPropertyRelative("source").stringValue = level.verseAtTheMarks.source;
+        fields.ApplyModifiedPropertiesWithoutUndo();
     }
 
     /// <summary>
     /// Lets the guards feel the hero when he stands close to them, except in the hiding places of the map.
     /// Nothing changes in a level where the distance is 0.
     /// </summary>
-    public static void LetGuardsFeel(LevelSettings level, GameObject game, GuardWalk[] guards)
+    public static void LetGuardsFeel(LevelSettings level, GameObject game, GuardVision[] guards)
     {
         if (level.guardsFeelWithinMeters <= 0f)
         {
@@ -81,9 +86,8 @@ public static class DiscoveryBuilder
         }
         fields.ApplyModifiedPropertiesWithoutUndo();
 
-        foreach (GuardWalk guard in guards)
+        foreach (GuardVision vision in guards)
         {
-            GuardVision vision = guard.GetComponent<GuardVision>();
             SetupTools.SetNumber(vision, "feelsWithinMeters", level.guardsFeelWithinMeters);
             SetupTools.SetField(vision, "hidingPlaces", hiding);
         }

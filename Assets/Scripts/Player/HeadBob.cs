@@ -2,54 +2,64 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// Moves the hero's head up and down a little while he walks, like a real walk, and says when a foot lands.
-/// It sits on the head (the camera). The step sounds listen to StepLanded, so sound and picture stay together.
+/// Moves the hero's head up and down a little while he walks, like a real walk, and says when a foot lands, or a hand when he crawls.
+/// It sits on the head (the camera). The step sounds listen to StepLanded.
 /// </summary>
 public class HeadBob : MonoBehaviour
 {
     [SerializeField] private FirstPersonMovement movement;
 
-    [Tooltip("How far the head moves up and down, in meters")]
-    [SerializeField] private float height = 0.045f;
+    [Tooltip("How far the head moves up and down from its middle, in meters")]
+    [SerializeField] private float height = 0.025f;
+
+    [Tooltip("How many meters he walks until the head is back where it was: up, down and up again")]
+    [SerializeField] private float waveLength = 1.257f;
 
     [Tooltip("How many meters of walking one step is")]
-    [SerializeField] private float stepLength = 0.85f;
+    [SerializeField] private float stepLength = 0.74f;
 
-    [Tooltip("How fast the head returns to rest when the hero stops, in meters per second")]
-    [SerializeField] private float returnSpeed = 0.3f;
+    [Tooltip("How many meters of crawling are between one hand on the floor and the next")]
+    [SerializeField] private float crawlStepLength = 0.55f;
 
-    private float restHeight;
-    private float stepPart; // How far into the current step the hero is, from 0 to 1.
-    private float bob;
+    [Tooltip("With his eyes lower than this, in meters, he crawls")]
+    [SerializeField] private float lowEyes = 0.95f;
 
-    /// <summary>Raised every time a foot lands.</summary>
+    private float sinceLastStep;
+
+    /// <summary>Raised every time a foot lands, or a hand when he crawls.</summary>
     public event Action StepLanded;
+
+    /// <summary>The height of his eyes when he stands still, in meters. Crawling lowers it.</summary>
+    public float RestHeight { get; set; }
+
+    /// <summary>True while his eyes are low: he is on his hands and knees.</summary>
+    public bool IsLow => RestHeight < lowEyes;
+
+    /// <summary>How many meters he walked since the scene started. The head and the hands move by it, so they stop when he stops.</summary>
+    public float Walked { get; private set; }
 
     private void Awake()
     {
-        restHeight = transform.localPosition.y;
+        RestHeight = transform.localPosition.y;
     }
 
     private void Update()
     {
         if (movement.IsWalking)
         {
-            stepPart += movement.Speed * Time.deltaTime / stepLength;
-            if (stepPart >= 1f)
+            float distance = movement.Speed * Time.deltaTime;
+            Walked += distance;
+            sinceLastStep += distance;
+            float length = IsLow ? crawlStepLength : stepLength;
+            if (sinceLastStep >= length)
             {
-                stepPart -= 1f;
+                sinceLastStep %= length;
                 StepLanded?.Invoke();
             }
-            // One full sine wave for every step: the head is lowest when the foot lands.
-            bob = -Mathf.Cos(stepPart * Waves.FullTurn) * height;
-        }
-        else
-        {
-            bob = Mathf.MoveTowards(bob, 0f, returnSpeed * Time.deltaTime);
         }
 
         Vector3 position = transform.localPosition;
-        position.y = restHeight + bob;
+        position.y = RestHeight + Mathf.Sin(Walked / waveLength * Waves.FullTurn) * height;
         transform.localPosition = position;
     }
 }

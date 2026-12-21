@@ -3,16 +3,20 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// What the hero has hidden under his mattress. Whenever he stands on the mattress with things in his hands,
-/// they move here and are safe: a catch can't take them any more. The tasks count what is here.
+/// What the hero has hidden at home: under his mattress, or in the box in his cell. Here the things are safe:
+/// a catch can't take them any more. The tasks count what is here. Under the mattress they are hidden the moment he stands
+/// on it with things in his hands. The box waits until he puts them in.
 /// </summary>
-[RequireComponent(typeof(Mattress))]
+[RequireComponent(typeof(HeroPlace))]
 public class Stash : MonoBehaviour
 {
     [SerializeField] private Carrier carrier;
 
+    [Tooltip("True for the mattress: what he carries is hidden the moment he is there. False for the box, which he fills himself")]
+    [SerializeField] private bool fillsByItself = true;
+
     private readonly List<Pickup> hidden = new List<Pickup>();
-    private Mattress mattress;
+    private HeroPlace place;
 
     /// <summary>The things that are hidden here. He can eat from the food without losing it for the task.</summary>
     public IReadOnlyList<Pickup> Things => hidden;
@@ -22,7 +26,12 @@ public class Stash : MonoBehaviour
 
     private void Awake()
     {
-        mattress = GetComponent<Mattress>();
+        place = GetComponent<HeroPlace>();
+    }
+
+    public bool Has(Pickup thing)
+    {
+        return hidden.Contains(thing);
     }
 
     public int Count(ItemKind kind)
@@ -37,10 +46,32 @@ public class Stash : MonoBehaviour
 
     private void Update()
     {
-        if (carrier.Count > 0 && mattress.HeroIsOnIt)
+        if (fillsByItself && carrier.Count > 0 && place.HeroIsThere)
         {
-            hidden.AddRange(carrier.GiveEverything());
-            Changed?.Invoke();
+            PutIn(carrier.GiveEverything());
         }
+    }
+
+    /// <summary>Hides these things here. From now on a catch can't take them.</summary>
+    public void PutIn(IEnumerable<Pickup> things)
+    {
+        hidden.AddRange(things);
+        Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// The guards searched the cell and found these things. Each one that is still here, and that he did not eat,
+    /// goes back to its place in the tunnel.
+    /// </summary>
+    public void Lose(IEnumerable<Pickup> things)
+    {
+        foreach (Pickup thing in things)
+        {
+            if (!thing.IsEaten && hidden.Remove(thing))
+            {
+                thing.PutBack();
+            }
+        }
+        Changed?.Invoke();
     }
 }

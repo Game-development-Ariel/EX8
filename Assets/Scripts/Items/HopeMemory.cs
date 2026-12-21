@@ -23,6 +23,7 @@ public class HopeMemory : MonoBehaviour
     [Tooltip("The short reason shown next to the hope bar")]
     [SerializeField] private string reason = "a memory of home";
 
+    [Tooltip("Seconds the memory stays on the screen")]
     [SerializeField] private float memorySeconds = 9f;
 
     [Tooltip("Raised when it is found. The sound listens to it")]

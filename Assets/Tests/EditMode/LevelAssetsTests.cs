@@ -45,11 +45,22 @@ public class LevelAssetsTests
     {
         foreach (LevelLayout layout in AllLayouts())
         {
-            Assert.IsNotEmpty(layout.guards, layout.name);
             foreach (GuardRoute route in layout.guards)
             {
                 Assert.IsEmpty(route.Problems(layout), layout.name + ": " + string.Join(" ", route.Problems(layout)));
             }
+        }
+    }
+
+    [Test]
+    public void EveryLevelHasGuardsAndOnlyOfOneKind()
+    {
+        foreach (string path in LevelPaths)
+        {
+            LevelSettings level = AssetDatabase.LoadAssetAtPath<LevelSettings>(path);
+            bool hasRoutes = level.layout.guards.Count > 0;
+
+            Assert.AreNotEqual(hasRoutes, level.guardPlan != null, level.name + ": either routes on the map or a plan.");
         }
     }
 
@@ -63,7 +74,8 @@ public class LevelAssetsTests
             LevelSettings level = AssetDatabase.LoadAssetAtPath<LevelSettings>(path);
             LevelLayout layout = level.layout;
             int cameras = layout.FindAll(LevelLayout.CameraOne).Count + layout.FindAll(LevelLayout.CameraTwo).Count;
-            int eyes = layout.guards.Count + cameras;
+            int guards = level.guardPlan != null ? level.guardPlan.characters.Count : layout.guards.Count;
+            int eyes = guards + cameras;
 
             Assert.Greater(eyes, eyesBefore, level.name);
             // The playtest bots showed that a wider cone on the medium level closes the junction, so it may stay the same.
@@ -118,26 +130,19 @@ public class LevelAssetsTests
         }
     }
 
-    // One tile in the middle of each way between the junction and the storeroom of the easy level, as (column, row).
-    private static readonly Vector2Int WestPassage = new Vector2Int(11, 6);
-    private static readonly Vector2Int MiddlePassage = new Vector2Int(16, 5);
-    private static readonly Vector2Int EastPassage = new Vector2Int(20, 5);
-    private static readonly Vector2Int Shaft = new Vector2Int(8, 7);
-
     [Test]
-    public void OnTheEasyLevelEachOfTheFourWaysLeadsToTheFoodByItself()
+    public void OnTheEasyLevelTheFoodHasMoreThanOneWay()
     {
         LevelLayout layout = AssetDatabase.LoadAssetAtPath<LevelSettings>(LevelPaths[0]).layout;
-        var ways = new[] { WestPassage, MiddlePassage, EastPassage, Shaft };
         Vector2Int food = layout.FindAll(LevelLayout.Food)[0];
-        foreach (Vector2Int open in ways)
-        {
-            Dictionary<Vector2Int, int> steps = layout.StepsFrom(layout.HeroStartTile(),
-                tile => layout.IsWalkable(tile) && (tile == open || System.Array.IndexOf(ways, tile) < 0));
+        Vector2Int door = layout.FindAll(LevelLayout.Door)[0];
+        Dictionary<Vector2Int, int> steps = layout.StepsFrom(door, layout.IsWalkable);
+        Assert.IsTrue(steps.ContainsKey(food));
 
-            Assert.IsTrue(steps.ContainsKey(food), "Only through " + open);
+        // No single tile of the hall closes the way.
+        foreach (Vector2Int closed in layout.FindAll(LevelLayout.HallFloor))
+        {
+            Assert.IsTrue(layout.StepsFrom(door, tile => layout.IsWalkable(tile) && tile != closed).ContainsKey(food), closed.ToString());
         }
-        Assert.IsFalse(layout.StepsFrom(layout.HeroStartTile(),
-            tile => layout.IsWalkable(tile) && System.Array.IndexOf(ways, tile) < 0).ContainsKey(food), "There is a fifth way.");
     }
 }

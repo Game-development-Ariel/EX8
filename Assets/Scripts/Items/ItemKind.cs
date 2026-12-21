@@ -5,4 +5,5 @@ public enum ItemKind
     Water,
     Cable,
     Bulb,
+    Spade,
 }

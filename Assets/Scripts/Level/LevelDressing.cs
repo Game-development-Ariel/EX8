@@ -56,14 +56,27 @@ public class PropCount
     }
 }
 
-/// <summary>The look of one area: the color of its floor and the things in it.</summary>
+/// <summary>What the floor of an area is made of.</summary>
+public enum FloorKind
+{
+    Earth,
+    Concrete,
+    Metal,
+}
+
+/// <summary>The look of one area: its floor, the color of its walls and the things in it.</summary>
 [Serializable]
 public class ZoneDressing
 {
     public Zone zone;
 
-    [Tooltip("Multiplies the earth texture of the floor")]
+    public FloorKind floor;
+
+    [Tooltip("Multiplies the texture of the floor")]
     public Color floorTint = Color.white;
+
+    [Tooltip("Multiplies the concrete of the walls and the ceiling")]
+    public Color wallTint = Color.white;
 
     [Tooltip("The things in this area. The builder spreads them over the area's tiles")]
     public List<PropCount> props = new List<PropCount>();

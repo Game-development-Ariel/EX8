@@ -24,6 +24,7 @@ public class TutorialHint : MonoBehaviour
     [Tooltip("How far the small arrow moves, in pixels of the reference screen")]
     [SerializeField] private float arrowDistance = 10f;
 
+    [Tooltip("How many times in a second the small arrow moves there and back")]
     [SerializeField] private float arrowMovesPerSecond = 1.5f;
 
     private Vector2 arrowHome;

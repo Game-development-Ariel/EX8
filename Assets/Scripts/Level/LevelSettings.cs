@@ -20,6 +20,9 @@ public class LevelSettings : ScriptableObject
 
     public LevelLayout layout;
 
+    [Tooltip("The things and the lamps of the rooms, each in its place. Without it the rooms are dressed by the list of the areas (LevelDressing)")]
+    public SceneryPlan scenery;
+
     [Header("Security cameras")]
     [Tooltip("The width of a camera's cone, in degrees. The design: 45 easy, 60 medium, 75 hard. After the playtest bots: 45, 45, 60")]
     [Range(1f, 179f)] public float cameraConeAngle = 60f;
@@ -33,6 +36,9 @@ public class LevelSettings : ScriptableObject
     [Tooltip("How far a camera sees, in meters")]
     [Min(0.1f)] public float cameraRange = 9f;
 
+    [Tooltip("How far a camera is turned from the straight look off its wall, in degrees. In a corner it looks into the room this way")]
+    [Range(-90f, 90f)] public float cameraTurn;
+
     [Header("The story of the level")]
     [Tooltip("The hero's first thought when he can move. It says what the day asks of him")]
     [TextArea] public string openingThought = "";
@@ -45,6 +51,9 @@ public class LevelSettings : ScriptableObject
 
     [Tooltip("True for the last level: it ends at the way out and not on the mattress, and the ending starts by itself")]
     public bool isLastLevel;
+
+    [Tooltip("True when the day ends where the last task is done, and not back on the mattress")]
+    public bool endsAtTheLastTask;
 
     [Tooltip("True to mark the next task on the screen, and the mattress while he carries something")]
     public bool showsTaskMarker;
@@ -92,6 +101,9 @@ public class LevelSettings : ScriptableObject
     [Min(0f)] public float foodLostPerMinute = 5f;
 
     [Header("Guards")]
+    [Tooltip("The guards who think for themselves. Empty for a level whose guards walk the fixed routes of its map")]
+    public GuardPlan guardPlan;
+
     [Tooltip("Closer than this, in meters, a guard feels the hero in front of him or beside him, also outside his light. 0 turns it off")]
     [Min(0f)] public float guardsFeelWithinMeters;
 
@@ -109,11 +121,11 @@ public class LevelSettings : ScriptableObject
     [Tooltip("Seconds between one prayer and the next. The design: 60, 90, 120")]
     [Min(0f)] public float secondsBetweenPrayers = 60f;
 
-    [Tooltip("The verses of the level, in the order they are said")]
-    [TextArea] public string[] verses = new string[0];
+    [Tooltip("The verse he sees at the tally marks. After it a prayer gives everything again. Empty for none")]
+    public Verse verseAtTheMarks = new Verse();
 
-    [Tooltip("The verse he learns at the tally marks. It makes a prayer give everything again. Empty for none")]
-    [TextArea] public string verseAtTheMarks = "";
+    [Tooltip("True when the marks cover all the walls of their dead end, with the old blood of whoever scratched them")]
+    public bool bloodAtTheMarks;
 
     [Header("Digging and the lamp")]
     [Tooltip("Seconds to dig one meter with light. 6 in the design")]

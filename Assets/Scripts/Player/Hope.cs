@@ -13,6 +13,7 @@ public class Hope : MonoBehaviour
     // Written before a rise of the hope. A fall already has its minus sign.
     private const string PlusSign = "+";
 
+    [Tooltip("The most hope there can be: a full bar")]
     [SerializeField] private int maximum = 100;
 
     [Tooltip("The hope when the hero first opens his eyes in the tunnel: 15 in the design")]

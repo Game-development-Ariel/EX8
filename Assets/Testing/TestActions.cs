@@ -54,7 +54,7 @@ public class TestActions
         tasks = Object.FindAnyObjectByType<LevelTasks>();
         mattress = Object.FindAnyObjectByType<Mattress>();
         digSite = Object.FindAnyObjectByType<DigSite>();
-        GuardWalk guard = Object.FindAnyObjectByType<GuardWalk>();
+        GuardBody guard = Object.FindAnyObjectByType<GuardBody>();
         HasGuard = guard != null;
         // This object is made when the scene opens, before the guard takes his first step: he starts in the guards' room.
         guardsRoom = HasGuard ? guard.transform.position : Vector3.zero;
@@ -150,7 +150,8 @@ public class TestActions
         thing.Hold(LongerThanAnyHold);
     }
 
-    // The place of such a task is always the next thing that was not taken yet. On the mattress everything he carries is hidden.
+    // The place of such a task is always the next thing that was not taken yet, and then the box, when the level has one.
+    // On the mattress of the other levels everything he carries is hidden.
     private void BringHome(LevelTask task)
     {
         for (int i = 0; i < MostThingsInATask; i++)
@@ -159,6 +160,11 @@ public class TestActions
             {
                 Use(pickup.GetComponent<Interactable>());
             }
+        }
+        if (task.Place.GetComponent<FoodBox>() != null)
+        {
+            Use(task.Place.GetComponent<Interactable>());
+            return;
         }
         GoToMattress();
     }
@@ -270,6 +276,8 @@ public class TestActions
         TurnAll<GuardVision>(canCatch);
         TurnAll<GuardHearing>(canCatch);
         TurnAll<CellCheck>(canCatch);
+        TurnAll<GuardBrain>(canCatch);
+        TurnAll<WallWatch>(canCatch);
     }
 
     private static void TurnAll<T>(bool isOn) where T : Behaviour

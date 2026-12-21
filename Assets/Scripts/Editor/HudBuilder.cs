@@ -25,9 +25,8 @@ public static class HudBuilder
     private static readonly Vector2 TopCenter = new Vector2(0.5f, 1f);
     private static readonly Vector2 TopRight = new Vector2(1f, 1f);
 
-    // The lamp's battery is a cold white, and the markers of the guards are pale, so neither looks like hope.
+    // The lamp's battery is a cold white, so it doesn't look like hope.
     private static readonly Color BatteryColor = new Color(0.8f, 0.85f, 0.9f);
-    private static readonly Color GuardMarkerColor = new Color(0.75f, 0.82f, 0.9f, 0.85f);
 
     // How long a level's caption stays, and the thought after being caught, in seconds.
     private const float CaptionSeconds = 4f;
@@ -42,8 +41,9 @@ public static class HudBuilder
     // The font of the verses. The other fonts have no Hebrew letters.
     private const string HebrewFontPath = "Fonts/DavidLibre";
     // The line of keys at the bottom of a level's screen.
-    private const string KeysWithoutLamp = "SHIFT  stand and listen      E  use      ESC  pause";
-    private const string KeysWithLamp = "SHIFT  stand and listen      E  use      F  lamp      ESC  pause";
+    private const string KeysWithoutLamp = "E  use      J  journal      ESC  pause";
+    private const string KeysWithLamp = "E  use      F  lamp      J  journal      ESC  pause";
+    private const string KeysWithBlanket = "E  use      Q  blanket      R  eat      J  journal      ESC  pause";
     private const string BarBackPath = "UI/BarBack";
     private const string BarFillPath = "UI/BarFill";
     private const string ChevronPath = "UI/Chevron";
@@ -71,24 +71,22 @@ public static class HudBuilder
     private static readonly Vector2 BatteryLabelSize = new Vector2(460f, 26f);
     private const int BatteryLabelFontSize = 20;
 
-    // The list of the day's tasks, in the top right corner: clear enough to read at a glance, quieter than the thoughts.
-    private static readonly Vector2 TaskListPosition = new Vector2(-40f, -36f);
-    private static readonly Vector2 TaskListSize = new Vector2(900f, 260f);
-    private const int TaskListFontSize = 26;
-    private const float TaskListLineSpacing = 1.2f;
-    private static readonly Color TaskListColor = new Color(0.9f, 0.87f, 0.8f, 0.85f);
-    private static readonly Color TaskListEdgeColor = new Color(0f, 0f, 0f, 0.7f);
+    // A short line in the top right corner that reminds him of the journal, where the tasks are.
+    private static readonly Vector2 JournalNewsPosition = new Vector2(-40f, -36f);
+    private static readonly Vector2 JournalNewsSize = new Vector2(800f, 40f);
+    private const int JournalNewsFontSize = 26;
+    private const float JournalNewsSeconds = 5f;
+    private const float FirstJournalNewsSeconds = 10f;
 
-    // The word "listening" under the task list, so the two never cover each other on a narrow screen, and the line of keys in the bottom left corner of a level.
-    private static readonly Vector2 ListeningPosition = new Vector2(0f, -310f);
-    private static readonly Vector2 ListeningSize = new Vector2(600f, 36f);
-    private const int ListeningFontSize = 24;
+    // The line of keys in the bottom left corner of a level.
     private static readonly Vector2 KeysLinePosition = new Vector2(40f, 36f);
     private static readonly Vector2 KeysLineSize = new Vector2(900f, 30f);
     private const int KeysLineFontSize = 20;
 
     // The words of the action key above the thoughts, and under them the bar that fills while the key is held.
     private static readonly Vector2 PromptPosition = new Vector2(0f, 330f);
+    private static readonly Vector2 BlanketPromptPosition = new Vector2(0f, 410f);
+    private const string BlanketKey = "Q   ";
     private static readonly Vector2 PromptSize = new Vector2(900f, 70f);
     private static readonly Vector2 PromptWordsPosition = new Vector2(0f, 26f);
     private static readonly Vector2 PromptWordsSize = new Vector2(900f, 40f);
@@ -116,16 +114,15 @@ public static class HudBuilder
 
     // The danger edges are a dark red that starts see-through. DangerVignette raises its alpha.
     private static readonly Color DangerEdgesColor = new Color(0.12f, 0f, 0f, 0f);
+    // In a level the edges are red.
+    private static readonly Color SeenEdgesColor = new Color(0.753f, 0.11f, 0.063f, 0f);
     // Two copies of the dark-edges picture, one over the other, make the edges of the narrow view fully black.
     private const int TunnelEdgeCopies = 2;
 
-    // A marker on the screen: a small arrow, and the distance in numbers under it.
+    // A marker on the screen: a small arrow.
     private static readonly Vector2 MarkerSize = new Vector2(120f, 90f);
     private static readonly Vector2 MarkerArrowPosition = new Vector2(0f, 14f);
     private static readonly Vector2 MarkerArrowSize = new Vector2(46f, 46f);
-    private static readonly Vector2 MarkerDistancePosition = new Vector2(0f, -26f);
-    private static readonly Vector2 MarkerDistanceSize = new Vector2(140f, 34f);
-    private const int MarkerFontSize = 26;
 
     // The black screen between the frozen days: the day's title, and a smaller line under it.
     private static readonly Vector2 DayTitlePosition = new Vector2(0f, 60f);
@@ -155,14 +152,14 @@ public static class HudBuilder
 
         // The order here is the drawing order: what is created later is drawn on top.
         // The eyes' black and the opening cover the game's HUD, and the thoughts are above everything.
-        BuildDangerEdges(hud, danger);
+        BuildDangerEdges(hud, danger, GameAssets.VignetteSprite, DangerEdgesColor);
         BuildTunnelVision(hud, hope);
         BuildHopeBar(hud.transform, hope);
         Text reasonText = AddText(hud.transform, "Hope Reason", TopLeft, HopeReasonPosition, HopeReasonSize, thoughtFont, HopeReasonFontSize, TextAnchor.MiddleLeft);
         reasonText.color = HopeColor;
         ThoughtLine reason = reasonText.gameObject.AddComponent<ThoughtLine>();
         SetupTools.SetField(reason, "text", reasonText);
-        BuildTargetMarker(hud, "Target Marker", director, hero.transform, thoughtFont, HopeColor);
+        BuildTargetMarker(hud, "Target Marker", director, hero.transform);
         GameObject keysBox = BuildKeysBox(hud.transform, thoughtFont, out Text keysText, out RectTransform movingArrow);
         BuildPrompt(hud, hero.GetComponent<Interactor>(), thoughtFont);
         BuildEyes(hud, null);
@@ -203,7 +200,7 @@ public static class HudBuilder
 
     /// <summary>
     /// The HUD of a level: the danger edges, the narrow view of low hope, the hope bar with the reason of every change,
-    /// the lamp's battery, the list of tasks, the markers (the next task, and the guards he hears), the words of the action key,
+    /// the lamp's battery, the journal, the marker of the next task, the words of the action key,
     /// the eyes, the level's caption, the hero's thoughts, and the pause window.
     /// A level has no main menu of its own: the pause window leads back to the tutorial's.
     /// </summary>
@@ -211,8 +208,8 @@ public static class HudBuilder
     {
         GameObject hud = NewCanvas();
         Font font = ThoughtFont;
-        BuildDangerEdges(hud, danger);
-        BuildTunnelVision(hud, built.Hope);
+        BuildHopeDarkness(hud, built.Hope);
+        SetupTools.SetNumber(BuildDangerEdges(hud, danger, ScreenEdgePainter.SeenEdges, SeenEdgesColor), "strongest", 1f);
         BuildHopeBar(hud.transform, built.Hope);
         BuildHopeReason(hud, built.Hope, font);
         BuildBatteryBar(hud, built.Lamp, font);
@@ -220,9 +217,13 @@ public static class HudBuilder
         {
             BuildHungerBar(hud, built.Hunger, built.Eating, font);
         }
-        BuildTaskList(hud, built, font);
+        BuildJournalNews(hud, font);
         BuildMarkers(hud, level, built, font);
         BuildPrompt(hud, built.Hands, font);
+        if (built.BlanketHands != null)
+        {
+            BuildBlanketPrompt(hud, built.BlanketHands, font);
+        }
         BuildEyes(hud, GameAssets.DayLost);
 
         // Created after the eyes, so the caption is drawn over the black while the eyes are still opening.
@@ -249,7 +250,12 @@ public static class HudBuilder
         MenuBuilder.AddEventSystem();
         // Without a raycaster the canvas doesn't know which button of the pause window the mouse is over.
         hud.AddComponent<GraphicRaycaster>();
+        JournalBuilder.Build(hud, level, built, font);
         PauseMenuBuilder.Build(hud, game.GetComponent<GameSettings>(), null, TitleFont, font);
+        PauseMenu pause = hud.GetComponent<PauseMenu>();
+        SetupTools.SetField(hud.GetComponent<JournalView>(), "pause", pause);
+        SetupTools.SetField(built.Verses, "pause", pause);
+        SetupTools.SetField(built.Verses, "screen", hud.AddComponent<CanvasGroup>());
         PutOnTheUILayer(hud);
     }
 
@@ -320,62 +326,42 @@ public static class HudBuilder
         label.color = QuietTextColor;
     }
 
-    /// <summary>The list of the level's tasks at the top right, like the headings of the journal.</summary>
-    private static void BuildTaskList(GameObject hud, LevelGame built, Font font)
+    /// <summary>The line that says when there is something to read in the journal.</summary>
+    private static void BuildJournalNews(GameObject hud, Font font)
     {
-        Text text = AddText(hud.transform, "Tasks", TopRight, TaskListPosition, TaskListSize, font, TaskListFontSize, TextAnchor.UpperLeft);
-        text.color = TaskListColor;
-        text.lineSpacing = TaskListLineSpacing;
-        // A thin dark edge, so the list can be read over a lit wall too.
-        Outline edge = text.gameObject.AddComponent<Outline>();
-        edge.effectColor = TaskListEdgeColor;
-        TaskList list = hud.AddComponent<TaskList>();
-        SetupTools.SetField(list, "tasks", built.Tasks);
-        SetupTools.SetField(list, "round", built.Round);
-        SetupTools.SetField(list, "text", text);
+        Text text = AddText(hud.transform, "Journal News", TopRight, JournalNewsPosition, JournalNewsSize, font, JournalNewsFontSize, TextAnchor.MiddleRight);
+        ThoughtLine news = text.gameObject.AddComponent<ThoughtLine>();
+        SetupTools.SetField(news, "text", text);
+        AddThought(hud, news, GameAssets.HeroAwake, "J   the journal: what to do today", FirstJournalNewsSeconds);
+        AddThought(hud, news, GameAssets.TaskDone, "J   a line was crossed out in the journal", JournalNewsSeconds);
     }
 
     /// <summary>
-    /// The markers on the screen: one for the next task (only in a level that shows it), and one for every guard,
-    /// shown while the hero listens. Under the keys line it says what the listening key is.
+    /// The marker of the next task (only in a level that shows it), and the line of keys.
     /// </summary>
     private static void BuildMarkers(GameObject hud, LevelSettings level, LevelGame built, Font font)
     {
         if (level.showsTaskMarker)
         {
-            TargetIndicator taskIndicator = BuildTargetMarker(hud, "Task Marker", null, built.Hero, font, HopeColor);
+            TargetIndicator taskIndicator = BuildTargetMarker(hud, "Task Marker", null, built.Hero);
             TaskMarker marker = hud.AddComponent<TaskMarker>();
             SetupTools.SetField(marker, "tasks", built.Tasks);
             SetupTools.SetField(marker, "round", built.Round);
             SetupTools.SetField(marker, "indicator", taskIndicator);
             SetupTools.SetField(marker, "mattress", built.Mattress);
             SetupTools.SetField(marker, "carrier", built.Carrier);
+            SetupTools.SetFlag(marker, "pointsHomeWhileCarrying", built.Way == null);
         }
 
-        var guardMarkers = new Object[built.Guards.Length];
-        for (int i = 0; i < built.Guards.Length; i++)
-        {
-            guardMarkers[i] = BuildTargetMarker(hud, "Guard Marker " + (i + 1), null, built.Hero, font, GuardMarkerColor);
-        }
-        Text listeningLabel = AddText(hud.transform, "Listening", TopCenter, ListeningPosition, ListeningSize, font, ListeningFontSize, TextAnchor.MiddleCenter);
-        listeningLabel.text = ". . .  listening  . . .";
-        listeningLabel.color = GuardMarkerColor;
         Text keys = AddText(hud.transform, "Keys", BottomLeft, KeysLinePosition, KeysLineSize, font, KeysLineFontSize, TextAnchor.MiddleLeft);
         // The lamp key is shown in a level that has a lamp, or gets one.
         bool hasLamp = level.buildTheLamp || level.startsWithLamp;
-        keys.text = hasLamp ? KeysWithLamp : KeysWithoutLamp;
+        keys.text = hasLamp ? KeysWithLamp : built.BlanketHands != null ? KeysWithBlanket : KeysWithoutLamp;
         keys.color = QuietTextColor;
-
-        ListenMarkers markers = hud.AddComponent<ListenMarkers>();
-        SetupTools.SetField(markers, "listening", built.Listening);
-        SetupTools.SetField(markers, "hero", built.Hero);
-        SetupTools.SetArray(markers, "guards", built.Guards);
-        SetupTools.SetArray(markers, "markers", guardMarkers);
-        SetupTools.SetField(markers, "listeningLabel", listeningLabel.gameObject);
     }
 
     /// <summary>The words of the action key above the thoughts ("E  take the bread"), with a bar that fills while the key is held.</summary>
-    private static void BuildPrompt(GameObject hud, Interactor hands, Font font)
+    private static InteractionPrompt BuildPrompt(GameObject hud, Interactor hands, Font font)
     {
         RectTransform box = SetupTools.Child(hud.transform, "Action Prompt").AddComponent<RectTransform>();
         Place(box, BottomCenter, PromptPosition, PromptSize);
@@ -396,6 +382,18 @@ public static class HudBuilder
         SetupTools.SetField(prompt, "words", words);
         SetupTools.SetField(prompt, "bar", back.gameObject);
         SetupTools.SetField(prompt, "barFill", fill);
+        return prompt;
+    }
+
+    /// <summary>The same for the blanket, a line above the words of the action key: near the wall both keys can do something.</summary>
+    private static void BuildBlanketPrompt(GameObject hud, Interactor hands, Font font)
+    {
+        InteractionPrompt prompt = BuildPrompt(hud, hands, font);
+        SetupTools.SetText(prompt, "keyForOnePress", BlanketKey);
+        SetupTools.SetText(prompt, "keyForHolding", "hold " + BlanketKey);
+        // The box of this prompt is the last thing that was added to the screen.
+        var box = (RectTransform)hud.transform.GetChild(hud.transform.childCount - 1);
+        Place(box, BottomCenter, BlanketPromptPosition, PromptSize);
     }
 
     private static Font ThoughtFont => Resources.Load<Font>(ThoughtFontPath);
@@ -423,35 +421,32 @@ public static class HudBuilder
         }
     }
 
-    /// <summary>The dark edges that close in when a flashlight is on the hero.</summary>
-    private static void BuildDangerEdges(GameObject hud, DangerMeter danger)
+    /// <summary>The edges of the screen that are colored when a flashlight is on the hero.</summary>
+    private static DangerVignette BuildDangerEdges(GameObject hud, DangerMeter danger, Sprite picture, Color color)
     {
-        Image edges = AddImage(hud.transform, "Danger Edges", DangerEdgesColor);
-        edges.sprite = GameAssets.VignetteSprite;
+        Image edges = AddImage(hud.transform, "Danger Edges", color);
+        edges.sprite = picture;
         Stretch(edges.rectTransform);
         DangerVignette vignette = hud.AddComponent<DangerVignette>();
         SetupTools.SetField(vignette, "danger", danger);
         SetupTools.SetField(vignette, "edges", edges);
+        return vignette;
     }
 
     /// <summary>
     /// A small marker on the screen for one place, with the distance under it. In the tutorial the director says where it
     /// points. In a level the director is null, and other scripts point it (the next task, a guard he hears).
     /// </summary>
-    private static TargetIndicator BuildTargetMarker(GameObject hud, string name, TutorialDirector director, Transform hero, Font font, Color color)
+    private static TargetIndicator BuildTargetMarker(GameObject hud, string name, TutorialDirector director, Transform hero)
     {
         RectTransform marker = SetupTools.Child(hud.transform, name).AddComponent<RectTransform>();
         Place(marker, Center, Vector2.zero, MarkerSize);
         marker.pivot = Center;
 
-        Image arrow = AddImage(marker, "Arrow", color);
+        Image arrow = AddImage(marker, "Arrow", HopeColor);
         arrow.sprite = Resources.Load<Sprite>(ChevronPath);
         Place(arrow.rectTransform, Center, MarkerArrowPosition, MarkerArrowSize);
         arrow.rectTransform.pivot = Center;
-
-        Text distance = AddText(marker, "Distance", Center, MarkerDistancePosition, MarkerDistanceSize, font, MarkerFontSize, TextAnchor.MiddleCenter);
-        distance.rectTransform.pivot = Center;
-        distance.color = color;
 
         // Every marker has its own object, so a level can have several.
         TargetIndicator indicator = hud.AddComponent<TargetIndicator>();
@@ -459,7 +454,6 @@ public static class HudBuilder
         SetupTools.SetField(indicator, "hero", hero);
         SetupTools.SetField(indicator, "marker", marker);
         SetupTools.SetField(indicator, "arrow", arrow.rectTransform);
-        SetupTools.SetField(indicator, "distanceText", distance);
         return indicator;
     }
 
@@ -482,6 +476,17 @@ public static class HudBuilder
         SetupTools.SetField(view, "title", day);
         SetupTools.SetField(view, "subtitle", place);
         return view;
+    }
+
+    /// <summary>In a level: the dark that closes in from the sides as the hope falls.</summary>
+    private static void BuildHopeDarkness(GameObject hud, Hope hope)
+    {
+        Image dark = AddImage(hud.transform, "Hope Dark", Color.clear);
+        dark.sprite = ScreenEdgePainter.HopeDark;
+        Stretch(dark.rectTransform);
+        HopeDarkness darkness = hud.AddComponent<HopeDarkness>();
+        SetupTools.SetField(darkness, "hope", hope);
+        SetupTools.SetField(darkness, "dark", dark);
     }
 
     /// <summary>The narrow view of a hero with little hope: dark edges that close in, and a darkness over everything.</summary>
@@ -566,13 +571,6 @@ public static class HudBuilder
         SetupTools.SetField(eyes, "levelWon", GameAssets.LevelWon);
         // Only a level can lose its day. The tutorial passes null.
         SetupTools.SetField(eyes, "dayLost", dayLost);
-
-        // The eyes close, stay shut and open again: the shut part is what is left of the blows after the closing.
-        var eyesFields = new UnityEditor.SerializedObject(eyes);
-        float closing = eyesFields.FindProperty("secondsToClose").floatValue;
-        float blows = GameAssets.Sound(GameAssets.BeatingSound).length;
-        eyesFields.FindProperty("blackSecondsWhenCaught").floatValue = Mathf.Max(0f, blows - closing);
-        eyesFields.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private static void AddThought(GameObject hud, ThoughtLine line, GameEvent gameEvent, string thought, float seconds)

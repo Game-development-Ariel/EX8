@@ -102,13 +102,12 @@ public static class PropBuilder
     private const float PuddleForward = -0.2f;
     private const float PuddleTurn = 30f;
 
-    // ---- how shiny the materials are (0 is chalk, 1 is a mirror), and how much of the metal is bare metal
+    // ---- how shiny the materials are (0 is chalk, 1 is a mirror)
     private const float MetalSmoothness = 0.45f;
-    private const float MetalMetallic = 0.6f;
     private const float WoodSmoothness = 0.2f;
     private const float ClothSmoothness = 0.05f;
 
-    public static Material Metal => GameAssets.Surface("Metal", "Metal", Color.white, MetalSmoothness, MetalMetallic);
+    public static Material Metal => GameAssets.Surface("Metal", "Metal", Color.white, MetalSmoothness);
     public static Material Wood => GameAssets.Surface("Wood", "Wood", Color.white, WoodSmoothness);
     public static Material Cloth => GameAssets.Surface("Cloth", "Cloth", Color.white, ClothSmoothness);
     public static Material CableBlack => GameAssets.Plain("Cable", CableColor);

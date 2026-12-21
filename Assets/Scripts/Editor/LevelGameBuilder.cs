@@ -11,7 +11,6 @@ public class LevelGame
     public Interactor Hands;
     public Carrier Carrier;
     public Lamp Lamp;
-    public Listening Listening;
     public LevelTasks Tasks;
     public LevelRound Round;
     public Transform Hero;
@@ -28,6 +27,18 @@ public class LevelGame
     public Interactable Spoon;
     public DigTunnel Tunnel;
     public GuardHearing Hearing;
+
+    /// <summary>The hidden way out of the cell and what belongs to it. All null in a level without a shaft.</summary>
+    public HiddenWay Way;
+    public HomeCell Cell;
+    public Interactor BlanketHands;
+    public Interactable Blanket;
+
+    /// <summary>Shows a verse inside the world.</summary>
+    public VerseSight Verses;
+
+    /// <summary>What the hero has hidden at home: under the mattress or in his box.</summary>
+    public Stash Stash;
 
     /// <summary>The scripts that show the hero's thoughts. The HUD gives each of them its thought line (the field "thoughts").</summary>
     public readonly List<Object> Thinkers = new List<Object>();
@@ -81,33 +92,37 @@ public static class LevelGameBuilder
 
     /// <summary>
     /// Builds the game of the level. The hero, the mattress and the guards are already built. digLayers is the earth layer of
-    /// every tile of the tunnel he digs, and guardWalks are the guards in the order of the map's list.
+    /// every tile of the tunnel he digs, verses shows the verse of a prayer, and guards are the eyes of the guards, in the order of the level's list.
     /// </summary>
     public static LevelGame Build(LevelSettings level, LevelDressing dressing, Dictionary<Vector2Int, int> digLayers,
-        GameObject game, GameObject hero, Transform head, GameObject mattressObject, GuardWalk[] guardWalks)
+        GameObject game, GameObject hero, Transform head, GameObject mattressObject, GuardVision[] guards, VerseSight verses)
     {
         LevelLayout layout = level.layout;
-        var built = new LevelGame { Hero = hero.transform, Mattress = mattressObject.transform, Hope = hero.GetComponent<Hope>() };
+        var built = new LevelGame { Hero = hero.transform, Mattress = mattressObject.transform, Hope = hero.GetComponent<Hope>(), Verses = verses };
         built.Hands = hero.GetComponent<Interactor>();
-        built.Guards = new Transform[guardWalks.Length];
-        for (int i = 0; i < guardWalks.Length; i++)
+        built.Guards = new Transform[guards.Length];
+        for (int i = 0; i < guards.Length; i++)
         {
-            built.Guards[i] = guardWalks[i].transform;
+            built.Guards[i] = guards[i].transform;
         }
 
         Carrier carrier = AddToHero(level, hero, head, built);
         built.Carrier = carrier;
         Mattress mattress = mattressObject.GetComponent<Mattress>();
-        SetupTools.SetField(mattressObject.AddComponent<Stash>(), "carrier", carrier);
-        Stash stash = mattressObject.GetComponent<Stash>();
-
         Transform things = new GameObject("Things").transform;
+        bool hasShaft = layout.FindAll(LevelLayout.Stones).Count > 0;
+        Stash stash = hasShaft ? ShaftBuilder.FoodBox(layout, things, carrier) : MattressStash(mattressObject, carrier);
+        built.Stash = stash;
         Transform taskParent = SetupTools.Child(game.transform, "Tasks").transform;
         var tasks = new List<Object>();
 
+        if (hasShaft)
+        {
+            tasks.Add(ShaftBuilder.BuildWay(level, things, taskParent, hero, head, built));
+        }
         if (level.findTheMarks)
         {
-            tasks.Add(MarksTask(level, things, taskParent, hero.GetComponent<Prayer>()));
+            tasks.Add(MarksTask(level, things, taskParent, hero.GetComponent<Prayer>(), verses));
         }
         DigSite digSite = BuildDigging(level, dressing, digLayers, things, game, hero, head, built, out int metersToDig);
         List<Pickup> pickups = BuildPickups(level, layout, things, carrier);
@@ -116,19 +131,25 @@ public static class LevelGameBuilder
         {
             tasks.Add(LampTask(taskParent, stash, carrier, pickups));
         }
+        if (hasShaft)
+        {
+            // Here the food comes before the wall: he can't open it on an empty stomach, and what he brings is safe in the box.
+            tasks.Add(FoodTask(level, taskParent, stash, carrier, pickups));
+            tasks.AddRange(ShaftBuilder.BuildOpening(taskParent, game, carrier, built, pickups));
+        }
         BuildSandbags(level, things, taskParent, digSite, built.Tunnel, tasks);
         if (digSite != null)
         {
             tasks.Add(SpoonTask(level, taskParent, built.Spoon));
             tasks.Add(DigTask(level, taskParent, digSite, metersToDig));
         }
-        if (level.bringFood)
+        if (level.bringFood && !hasShaft)
         {
             tasks.Add(FoodTask(level, taskParent, stash, carrier, pickups));
         }
         BuildQuietPlaces(level, things, hero.GetComponent<Prayer>());
         DiscoveryBuilder.BuildMemories(level, things, built);
-        DiscoveryBuilder.LetGuardsFeel(level, game, guardWalks);
+        DiscoveryBuilder.LetGuardsFeel(level, game, guards);
 
         built.Tasks = game.AddComponent<LevelTasks>();
         SetupTools.SetArray(built.Tasks, "tasks", tasks.ToArray());
@@ -143,16 +164,23 @@ public static class LevelGameBuilder
         {
             BuildBreakingPoint(game, mattress, pickups, built);
         }
-        if (level.guardWhoChecksTheCell >= FirstStopNumber && level.guardWhoChecksTheCell <= guardWalks.Length)
+        if (level.guardWhoChecksTheCell >= FirstStopNumber && level.guardWhoChecksTheCell <= guards.Length)
         {
-            BuildCellCheck(level, guardWalks[level.guardWhoChecksTheCell - FirstStopNumber], mattress);
+            BuildCellCheck(level, guards[level.guardWhoChecksTheCell - FirstStopNumber].gameObject, mattress);
         }
         return built;
     }
 
+    private static Stash MattressStash(GameObject mattress, Carrier carrier)
+    {
+        Stash stash = mattress.AddComponent<Stash>();
+        SetupTools.SetField(stash, "carrier", carrier);
+        return stash;
+    }
+
     // ---------------------------------------------------------------- the hero
 
-    /// <summary>What the hero has only in a level: the level's hope, slower legs with less hope, hands that carry, the prayer, the lamp and the listening.</summary>
+    /// <summary>What the hero has only in a level: the level's hope, slower legs with less hope, hands that carry, the prayer and the lamp.</summary>
     private static Carrier AddToHero(LevelSettings level, GameObject hero, Transform head, LevelGame built)
     {
         SetupTools.SetNumber(built.Hope, "atStart", level.hopeAtStart);
@@ -170,7 +198,7 @@ public static class LevelGameBuilder
         Prayer prayer = hero.AddComponent<Prayer>();
         SetupTools.SetField(prayer, "hope", built.Hope);
         SetupTools.SetArray(prayer, "guards", built.Guards);
-        SetupTools.SetTexts(prayer, "verses", level.verses);
+        SetupTools.SetField(prayer, "verses", built.Verses);
         SetupTools.SetNumber(prayer, "secondsBetweenPrayers", level.secondsBetweenPrayers);
         SetupTools.SetField(prayer, "prayed", GameAssets.Prayed);
         built.Thinkers.Add(prayer);
@@ -190,9 +218,6 @@ public static class LevelGameBuilder
         SetupTools.SetFlag(built.Lamp, "isBuilt", level.startsWithLamp);
         SetupTools.SetNumber(built.Lamp, "batterySeconds", level.lampBatterySeconds);
         SetupTools.SetField(built.Lamp, "buildWhenRaised", GameAssets.LampBuilt);
-
-        built.Listening = hero.AddComponent<Listening>();
-        SetupTools.SetField(built.Listening, "movement", movement);
 
         SetupTools.SetField(head.gameObject.AddComponent<Tremor>(), "shakeWhenRaised", GameAssets.PowerOut);
         return carrier;
@@ -216,6 +241,13 @@ public static class LevelGameBuilder
             crates.transform.SetParent(things, true);
             pickups.Add(MakePickup(crates, bottle, ItemKind.Water, "take the water", 0f, carrier));
         }
+        foreach (Vector2Int tile in layout.FindAll(LevelLayout.Spade))
+        {
+            GameObject place = SetupTools.Child(things, "Spade to Take");
+            place.transform.position = layout.TileCenter(tile);
+            GameObject spade = ShaftPropBuilder.SpadeOnTheGround(place.transform);
+            pickups.Add(MakePickup(place, spade, ItemKind.Spade, "take the folding spade", 0f, carrier));
+        }
         foreach (Vector2Int tile in layout.FindAll(LevelLayout.Cable))
         {
             // The coil is hidden when it is taken, so the thing he uses is an object of its own at the same place.
@@ -238,7 +270,7 @@ public static class LevelGameBuilder
             }
             GameObject place = SetupTools.Child(things, "Bulb to Take");
             place.transform.position = layout.TileCenter(tile);
-            Vector3 underTheShade = layout.TileCenter(tile) + Vector3.up * (layout.wallHeight - LevelPropBuilder.LampDropFromCeiling);
+            Vector3 underTheShade = layout.TileCenter(tile) + Vector3.up * (layout.HeightAt(tile) - LevelPropBuilder.LampDropFromCeiling);
             GameObject bulb = LevelPropBuilder.LooseBulb(things, underTheShade);
             pickups.Add(MakePickup(place, bulb, ItemKind.Bulb, "take the bulb from the broken lamp", TakeBulbSeconds, carrier));
         }
@@ -256,7 +288,7 @@ public static class LevelGameBuilder
     }
 
     /// <summary>The first thing of a kind, as the place a task points at. Null when the map has none.</summary>
-    private static Transform PlaceOf(List<Pickup> pickups, ItemKind kind)
+    public static Transform PlaceOf(List<Pickup> pickups, ItemKind kind)
     {
         foreach (Pickup pickup in pickups)
         {
@@ -271,7 +303,7 @@ public static class LevelGameBuilder
     // ---------------------------------------------------------------- the tasks
 
     /// <summary>Stage 2 of the design: the tally marks of those who were here before, scratched in the wall by the turn.</summary>
-    private static LevelTask MarksTask(LevelSettings level, Transform things, Transform taskParent, Prayer prayer)
+    private static LevelTask MarksTask(LevelSettings level, Transform things, Transform taskParent, Prayer prayer, VerseSight verses)
     {
         LevelLayout layout = level.layout;
         Vector2Int wallTile = layout.FindAll(LevelLayout.TallyMarks)[0];
@@ -279,12 +311,12 @@ public static class LevelGameBuilder
         GameObject place = SetupTools.Child(things, "Marks to Look At");
         place.transform.position = layout.TileCenter(wallTile + layout.FirstOpenSide(wallTile)) + Vector3.up * ThingHeight;
         Interactable marks = SetupTools.MakeUsable(place, "look at the marks on the wall", LookSeconds, true);
-        DiscoveryBuilder.AddVerse(level, place, prayer);
+        DiscoveryBuilder.AddVerse(level, place, prayer, verses);
 
         UseTask task = AddTask<UseTask>(taskParent, "Find the marks of those before me",
-            "Lines in the wall. Someone counted the days here.\n\"Though I walk through the valley of the shadow of death,\nI will fear no evil, for You are with me.\"",
+            "Lines in the wall, and blood.\nSomeone counted the days here.",
             HopeFromMarks, "I am not the first", false, place.transform);
-        SetupTools.SetText(task, "hint", "follow the marker, and hold E at the lines on the wall");
+        SetupTools.SetText(task, "hint", "hold E at the lines on the wall");
         SetupTools.SetField(task, "thing", marks);
         return task;
     }
@@ -404,6 +436,14 @@ public static class LevelGameBuilder
         SetupTools.SetField(task, "stash", stash);
         SetupTools.SetField(task, "carrier", carrier);
         SetupTools.SetText(task, "hint", "take the bread and the water with E, and bring them to the mattress");
+        if (stash.TryGetComponent(out FoodBox box))
+        {
+            // With a box the marker leads to it once both were taken, and what he ate on the way counts as his.
+            SetupTools.SetField(task, "place", box.transform);
+            SetupTools.SetFlag(task, "eatenCounts", true);
+            SetupTools.SetText(task, "noteWhileCarrying", " in my hands: into the box in the cell");
+            SetupTools.SetText(task, "hint", "R eats it now, or keep it for the box");
+        }
         SetNeeds(task, pickups, (ItemKind.Food, 1), (ItemKind.Water, 1));
         return task;
     }
@@ -437,7 +477,7 @@ public static class LevelGameBuilder
         return task;
     }
 
-    private static T AddTask<T>(Transform taskParent, string title, string thought, int hope, string hopeReason, bool isOptional, Transform place)
+    public static T AddTask<T>(Transform taskParent, string title, string thought, int hope, string hopeReason, bool isOptional, Transform place)
         where T : LevelTask
     {
         T task = SetupTools.Child(taskParent, title).AddComponent<T>();
@@ -582,7 +622,7 @@ public static class LevelGameBuilder
         SetupTools.SetField(built.Round, "playerCaught", GameAssets.PlayerCaught);
         SetupTools.SetField(built.Round, "levelWon", GameAssets.LevelWon);
         SetupTools.SetNumber(built.Round, "hopeLostWhenCaught", level.hopeLostWhenCaught);
-        SetupTools.SetFlag(built.Round, "endsOnMattress", !level.isLastLevel);
+        SetupTools.SetFlag(built.Round, "endsOnMattress", !level.isLastLevel && !level.endsAtTheLastTask);
         SetupTools.SetField(built.Round, "dayLost", GameAssets.DayLost);
         SetupTools.SetNumber(built.Round, "catchesThatLoseTheDay", level.catchesThatLoseTheDay);
 
@@ -597,7 +637,7 @@ public static class LevelGameBuilder
         LastPrayer lastPrayer = game.AddComponent<LastPrayer>();
         SetupTools.SetField(lastPrayer, "hope", built.Hope);
         SetupTools.SetField(lastPrayer, "dayLost", GameAssets.DayLost);
-        built.Thinkers.Add(lastPrayer);
+        SetupTools.SetField(lastPrayer, "verses", built.Verses);
 
         DayEnd dayEnd = game.AddComponent<DayEnd>();
         SetupTools.SetField(dayEnd, "dayLost", GameAssets.DayLost);
@@ -631,9 +671,9 @@ public static class LevelGameBuilder
     }
 
     /// <summary>The cell check of the last night, on the guard the level names.</summary>
-    private static void BuildCellCheck(LevelSettings level, GuardWalk guard, Mattress mattress)
+    private static void BuildCellCheck(LevelSettings level, GameObject guard, Mattress mattress)
     {
-        CellCheck check = guard.gameObject.AddComponent<CellCheck>();
+        CellCheck check = guard.AddComponent<CellCheck>();
         SetupTools.SetField(check, "mattress", mattress);
         SetupTools.SetNumber(check, "doorPoint", level.cellDoorStop - FirstStopNumber);
         SetupTools.SetField(check, "heroAwake", GameAssets.HeroAwake);

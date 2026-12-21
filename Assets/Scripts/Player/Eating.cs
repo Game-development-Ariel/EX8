@@ -3,14 +3,15 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// The eating key. The hero eats and drinks when he chooses: from what he carries, or on the mattress from what he hid under it.
+/// The eating key. The hero eats and drinks when he chooses: from what he carries, or at home from what he hid there.
 /// This is his choice: to eat now, or to keep the food for a hungrier hour. The movement of the hand is in MealInHand.
 /// </summary>
 public class Eating : MonoBehaviour
 {
     [SerializeField] private Carrier carrier;
     [SerializeField] private Stash stash;
-    [SerializeField] private Mattress mattress;
+    [Tooltip("Where he can eat from what he hid: the mattress, or the box")]
+    [SerializeField] private HeroPlace stashPlace;
     [SerializeField] private MealInHand hand;
 
     [Tooltip("The eating key. R by default")]
@@ -26,7 +27,7 @@ public class Eating : MonoBehaviour
                 return null;
             }
             Meal carried = FirstWithFood(carrier.Things);
-            return carried != null || !mattress.HeroIsOnIt ? carried : FirstWithFood(stash.Things);
+            return carried != null || !stashPlace.HeroIsThere ? carried : FirstWithFood(stash.Things);
         }
     }
 

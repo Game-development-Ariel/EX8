@@ -12,7 +12,10 @@ public class HungerBar : MonoBehaviour
     [Tooltip("The words next to the bar")]
     [SerializeField] private Text label;
 
+    [Tooltip("The color of the bar while the hero is not hungry")]
     [SerializeField] private Color normalColor = new Color(0.62f, 0.72f, 0.45f);
+
+    [Tooltip("The color of the bar when the hero is hungry")]
     [SerializeField] private Color hungryColor = new Color(0.8f, 0.25f, 0.18f);
 
     [SerializeField] private string wordsWhenFed = "food and water";

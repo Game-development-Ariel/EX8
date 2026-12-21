@@ -26,6 +26,7 @@ public class BreakingPoint : MonoBehaviour
         "\"Nobody is coming for you.\"",
     };
 
+    [Tooltip("Seconds each of the guards' words, and the hero's thought after them, stays on the screen")]
     [SerializeField] private float secondsForEachLine = 5f;
 
     [Tooltip("The hope after the guards' words. 15 in the design: despair")]
@@ -43,6 +44,7 @@ public class BreakingPoint : MonoBehaviour
     private string page =
         "Two pages of the journal, stuck together:\n\"They told me that too. It is their tool, not the truth.\nAt home they do not forget.\"";
 
+    [Tooltip("Seconds the page of the journal stays on the screen. It is longer than a thought, so it needs more time to read")]
     [SerializeField] private float pageSeconds = 12f;
 
     [Tooltip("The hope after reading the page. 40 in the design")]

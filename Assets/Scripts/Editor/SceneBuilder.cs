@@ -100,7 +100,7 @@ public static class SceneBuilder
         // The settings need the picture's look (for brightness), and the HUD's pause window needs the settings.
         GameSettings settings = game.AddComponent<GameSettings>();
         SetupTools.SetField(settings, "mouseLook", hero.GetComponent<MouseLook>());
-        SetupTools.SetField(settings, "pictureLook", PostFxBuilder.Build(head.GetComponent<Camera>()));
+        SetupTools.SetField(settings, "pictureLook", PostFxBuilder.Build(head.GetComponent<Camera>(), PictureLook.Film));
         HudBuilder.Build(game, hero, director, film, danger, days);
         HeroBuilder.ConnectToScene(hero, head);
 

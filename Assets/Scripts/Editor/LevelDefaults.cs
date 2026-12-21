@@ -281,22 +281,6 @@ public static class LevelDefaults
         return new[] { easy, medium, hard };
     }
 
-    // The verses of the design's table, in Hebrew, as they are written in the Bible, without vowel points.
-    // The name of God is written as it is in everyday print. Each level says its own verses, in this order.
-    // The lines are short and broken by hand, because the Text can't wrap Hebrew (see HebrewLine).
-    // Psalms 27:14, without its last words: "Wait for the Lord. Be strong, and let your heart take courage."
-    private const string WaitForTheLord = "\"קוה אל ה' חזק ויאמץ לבך\"\nתהלים כז, יד";
-    // Psalms 121:4: "Behold, He who keeps Israel will neither slumber nor sleep."
-    private const string KeeperOfIsrael = "\"הנה לא ינום ולא יישן שומר ישראל\"\nתהלים קכא, ד";
-    // Psalms 121:1-2, without the title "A song of ascents": "I lift up my eyes to the mountains. From where will
-    // my help come? My help comes from the Lord, maker of heaven and earth."
-    private const string LiftMyEyes = "\"אשא עיני אל ההרים מאין יבא עזרי\nעזרי מעם ה' עשה שמים וארץ\"\nתהלים קכא, א-ב";
-    // Psalms 23:4: "Though I walk through the valley of the shadow of death, I will fear no evil, for You are with me."
-    private const string ValleyOfTheShadow = "\"גם כי אלך בגיא צלמות לא אירא רע\nכי אתה עמדי\"\nתהלים כג, ד";
-    // Jeremiah 31:16 in the common Hebrew numbering, 31:17 in the English one: "And there is hope for your future,
-    // says the Lord, and the children will come back to their own border."
-    private const string HopeForYourFuture = "\"ויש תקוה לאחריתך נאם ה'\nושבו בנים לגבולם\"\nירמיהו לא, טז";
-
     // The memories. The vision has both: the family around the Shabbat table, and the note with the names of the family.
     private const string MemoryOfShabbat = "Friday evening. Everyone around the table.\nThey are keeping my chair.";
     private const string MemoryOfTheNames = "A note with the names of my family.\nI read them one by one, without a sound.";
@@ -319,8 +303,9 @@ public static class LevelDefaults
         level.hopeLostWhenCaught = EasyHopeLostWhenCaught;
         level.prayerSeconds = EasyPrayerSeconds;
         level.secondsBetweenPrayers = EasySecondsBetweenPrayers;
-        level.verses = new[] { WaitForTheLord, KeeperOfIsrael };
-        level.verseAtTheMarks = ValleyOfTheShadow;
+        // Psalms 23:4: "Though I walk through the valley of the shadow of death, I will fear no evil, for You are with me."
+        level.verseAtTheMarks = new Verse { text = "גם כי אלך בגיא צלמות לא אירא רע כי אתה עמדי", source = "תהלים כג, ד" };
+        level.bloodAtTheMarks = true;
         level.catchesThatLoseTheDay = EasyCatchesThatLoseTheDay;
         level.foodAtStart = EasyFoodAtStart;
         level.foodLostPerMinute = EasyFoodLostPerMinute;
@@ -348,7 +333,6 @@ public static class LevelDefaults
         level.prayerSeconds = MediumPrayerSeconds;
         level.praysInHidingPlaces = true;
         level.secondsBetweenPrayers = MediumSecondsBetweenPrayers;
-        level.verses = new[] { LiftMyEyes, WaitForTheLord };
         level.digSecondsPerMeter = MediumDigSecondsPerMeter;
         level.lampBatterySeconds = MediumLampBatterySeconds;
         level.secondsBetweenBombings = MediumSecondsBetweenBombings;
@@ -373,7 +357,6 @@ public static class LevelDefaults
         level.hopeLostWhenCaught = HardHopeLostWhenCaught;
         level.prayerSeconds = HardPrayerSeconds;
         level.secondsBetweenPrayers = HardSecondsBetweenPrayers;
-        level.verses = new[] { HopeForYourFuture, LiftMyEyes };
         level.digSecondsPerMeter = HardDigSecondsPerMeter;
         level.startsWithLamp = true;
         level.lampBatterySeconds = HardLampBatterySeconds;

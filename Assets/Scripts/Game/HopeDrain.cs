@@ -21,6 +21,9 @@ public class HopeDrain : MonoBehaviour
     [Tooltip("The hero's hunger: while he is hungry the hope falls faster. Empty in a level without hunger")]
     [SerializeField] private Hunger hunger;
 
+    [Tooltip("The verses in the stone: next to one of them the hope doesn't fall")]
+    [SerializeField] private VerseWall verses;
+
     private bool isRunning;
 
     // The hope is a whole number, so the part of a point that passed is kept here until it is a whole point.
@@ -58,7 +61,7 @@ public class HopeDrain : MonoBehaviour
 
     private void Update()
     {
-        if (!isRunning)
+        if (!isRunning || (verses != null && verses.HoldsHim))
         {
             return;
         }

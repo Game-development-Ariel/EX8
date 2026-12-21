@@ -13,10 +13,13 @@ public class TaskMarker : MonoBehaviour
     [SerializeField] private Transform mattress;
     [SerializeField] private Carrier carrier;
 
+    [Tooltip("True when everything he carries goes home first. False when the task itself says where to go next")]
+    [SerializeField] private bool pointsHomeWhileCarrying = true;
+
     private void Update()
     {
         LevelTask next = tasks.NextTask;
-        if (carrier.Count > 0)
+        if (pointsHomeWhileCarrying && carrier.Count > 0)
         {
             indicator.PointAt(mattress);
         }
