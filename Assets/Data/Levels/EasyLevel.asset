@@ -29,7 +29,6 @@ MonoBehaviour:
   goOnWords: "Enter   to day 140"
   isLastLevel: 0
   endsAtTheLastTask: 1
-  showsTaskMarker: 1
   findTheMarks: 1
   hasBreakingPoint: 0
   canWriteOnSandbag: 0
@@ -38,6 +37,27 @@ MonoBehaviour:
   hopeLostPerMinute: 3
   hopeLostWhenCaught: 5
   catchesThatLoseTheDay: 4
+  thingPlaces:
+  - letter: F
+    standAt: {x: 17, y: 25.6}
+    place: {x: 17, y: 26.15}
+    height: 0.55
+  - letter: W
+    standAt: {x: 19, y: 25.6}
+    place: {x: 19, y: 26.15}
+    height: 0.55
+  - letter: i
+    standAt: {x: 11, y: 21.4}
+    place: {x: 11.24, y: 21.4}
+    height: 0
+  - letter: m
+    standAt: {x: 22.6, y: 17.6}
+    place: {x: 23, y: 18}
+    height: 0.5
+  - letter: k
+    standAt: {x: 5.4, y: 3.7}
+    place: {x: 5.4, y: 2.8}
+    height: 0
   foodAtStart: 30
   foodLostPerMinute: 5
   guardPlan: {fileID: 11400000, guid: 5e2b7c9041d84a3eb6f7a1c0d9e83b52, type: 2}

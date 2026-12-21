@@ -99,6 +99,7 @@ Material:
     - _AddPrecomputedVelocity: 0
     - _AlphaClip: 0
     - _AlphaToMask: 0
+    - _AmbientPart: 0.58
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
     - _BumpScale: 1
@@ -118,6 +119,7 @@ Material:
     - _Glossiness: 0
     - _GlossyReflections: 0
     - _HidesBehind: 1
+    - _LampPart: 0.215
     - _Metallic: 0
     - _OcclusionStrength: 1
     - _Opacity: 1
@@ -134,9 +136,10 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.23029396, g: 0.4214076, b: 0.3188236, a: 1}
+    - _BaseColor: {r: 0.37144187, g: 0.6796897, b: 0.5142316, a: 1}
     - _Color: {r: 0.23029393, g: 0.42140758, b: 0.31882358, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _LitAt: {r: 0, g: 0, b: 0, a: 0}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

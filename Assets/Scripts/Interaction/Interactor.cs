@@ -131,7 +131,7 @@ public class Interactor : MonoBehaviour
                 continue;
             }
             // A thing right under his feet has no direction. It is always in reach, and anything he really looks at wins over it.
-            float angle = distance > NearEnoughToIgnoreAngle ? Vector3.Angle(looking, toThing) : sideAngle;
+            float angle = thing.NeedsLooking && distance > NearEnoughToIgnoreAngle ? Vector3.Angle(looking, toThing) : sideAngle;
             if (angle > sideAngle || angle >= smallestAngle)
             {
                 continue;

@@ -67,9 +67,6 @@ public class LevelSettings : ScriptableObject
     [Tooltip("True when the day ends where the last task is done, and not back on the mattress")]
     public bool endsAtTheLastTask;
 
-    [Tooltip("True to mark the next task on the screen, and the mattress while he carries something")]
-    public bool showsTaskMarker;
-
     [Header("Tasks")]
     [Tooltip("The task of day 23: find the tally marks of those who were here before")]
     public bool findTheMarks;
@@ -95,6 +92,10 @@ public class LevelSettings : ScriptableObject
 
     [Tooltip("With this catch the day is lost and starts again. 0 means a catch never ends the day by itself")]
     [Min(0)] public int catchesThatLoseTheDay;
+
+    [Header("Small things")]
+    [Tooltip("The exact places of the things he takes, one line for every thing")]
+    public List<ThingPlace> thingPlaces = new List<ThingPlace>();
 
     [Header("Hunger")]
     [Tooltip("The food in him when he wakes up, from 0 to 100. The design: 30 on day 23. 0 means the level has no hunger")]
@@ -149,6 +150,12 @@ public class LevelSettings : ScriptableObject
 
     /// <summary>The name of the day, for the journal and for its end.</summary>
     public string Title => title != "" ? title : caption;
+
+    /// <summary>The exact places of the things with this letter on the map. Empty when their tiles are enough.</summary>
+    public List<ThingPlace> PlacesOf(char letter)
+    {
+        return thingPlaces.FindAll(thing => thing.letter == letter.ToString());
+    }
 
     /// <summary>The tiles where he can pray: his mattress, and the hiding places if the level allows it.</summary>
     public List<Vector2Int> PrayerTiles()

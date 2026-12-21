@@ -24,7 +24,6 @@ MonoBehaviour:
   endThought: "The quiet of the tunnel turns into a cool wind.\nAbove me is a night sky, and stars."
   nextScene: Ending
   isLastLevel: 1
-  showsTaskMarker: 0
   findTheMarks: 0
   hasBreakingPoint: 0
   canWriteOnSandbag: 1
@@ -46,6 +45,11 @@ MonoBehaviour:
   secondsWithoutPower: 6
   cameraTurn: 54
   endsAtTheLastTask: 1
+  thingPlaces:
+  - letter: k
+    standAt: {x: 5.4, y: 3.7}
+    place: {x: 5.4, y: 2.8}
+    height: 0
   foodAtStart: 30
   foodLostPerMinute: 5
   guardsFeelWithinMeters: 1.6

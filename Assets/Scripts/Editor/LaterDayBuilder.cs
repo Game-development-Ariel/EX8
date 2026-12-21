@@ -12,11 +12,10 @@ public static class LaterDayBuilder
     // He can use a thing from this far around the place he stands on, in meters. A thing behind a table is a little farther.
     private const float StandingRoom = 1.6f;
 
-    // ---- the switch: where it is on the wall, in tiles, how high in meters, and how long he pulls it
+    // ---- the switch: where it is on the wall, in tiles, and how high in meters
     private static readonly Vector2 LeverPlace = new Vector2(28f, 11.92f);
     private static readonly Vector2 LeverStand = new Vector2(28f, 12.6f);
     private const float LeverHeight = 1.22f;
-    private const float PullSeconds = 0.9f;
     private static readonly Quaternion FacesSouth = Quaternion.Euler(0f, 180f, 0f);
     // The guard who repairs it faces the panel, and the guard who looks at the sandbags faces them. In degrees around the up axis.
     private const float FacesNorth = 0f;
@@ -34,11 +33,9 @@ public static class LaterDayBuilder
     private const float WriteSeconds = 4f;
     private const int HopeFromWriting = 30;
 
-    // ---- the white sandbag stands against the others and faces the room. Its place is in tiles, and its size in meters
+    // ---- the white sandbag leans on the others. Its place is in tiles, and its height in meters
     private static readonly Vector2 WhiteBagPlace = new Vector2(7.3f, 18.45f);
-    private static readonly Vector3 WhiteBagSize = new Vector3(0.95f, 0.6f, 0.34f);
-    private const float WhiteBagMiddle = 0.48f;
-    private static readonly Quaternion FacesWest = Quaternion.Euler(0f, 270f, 0f);
+    private const float WhiteBagHeight = 0.12f;
 
     // ---- the page at the dead end
     private const float ReadSeconds = 1.5f;
@@ -103,29 +100,9 @@ public static class LaterDayBuilder
 
     private static Pickup BuildThing(PlacedThing thing, Transform things, LevelLayout layout, LevelGame built)
     {
-        ThingPlace first = thing.places[0];
-        GameObject place = SetupTools.Child(things, thing.kind + " to Take");
-        place.transform.position = InTheRoom(layout, first);
-        GameObject shape = SetupTools.Child(place.transform, "Shape");
-        switch (thing.kind)
-        {
-            case ItemKind.Cable:
-                LaterDayPropBuilder.Cable(shape.transform);
-                break;
-            case ItemKind.Bulb:
-                // The crate stays when the bulb is gone.
-                shape = LaterDayPropBuilder.BulbOnCrate(place.transform);
-                break;
-            case ItemKind.Water:
-                PropBuilder.BottleShapes(shape.transform);
-                break;
-            default:
-                LevelPropBuilder.Loaf(shape.transform, Vector3.zero);
-                break;
-        }
+        GameObject place = SmallThingsBuilder.AtPlace(things, layout, thing.places[0], thing.kind + " to Take", ShapeOf(thing.kind), out GameObject shape);
         Pickup pickup = LevelGameBuilder.MakePickup(place, shape, thing.kind, thing.prompt, thing.holdSeconds, built.Carrier);
-        Interactable usable = place.GetComponent<Interactable>();
-        SetupTools.SetNumber(usable, "reach", StandingRoom + Vector2.Distance(first.standAt, first.place) * layout.tileSize);
+        Interactable usable = SmallThingsBuilder.UsedFromItsPlace(place.GetComponent<Interactable>());
         if (thing.hasCurrent)
         {
             SetupTools.SetFlag(usable, "isLocked", true);
@@ -134,14 +111,23 @@ public static class LaterDayBuilder
         }
         if (thing.places.Count > 1)
         {
-            SetupTools.SetVectors(place.AddComponent<OneOfPlaces>(), "places", thing.places.ConvertAll(one => InTheRoom(layout, one)).ToArray());
+            OneOfPlaces one = place.AddComponent<OneOfPlaces>();
+            SetupTools.SetField(one, "shape", shape.transform);
+            SetupTools.SetVectors(one, "standPlaces", thing.places.ConvertAll(spot => layout.PlaceOf(spot.standAt)).ToArray());
+            SetupTools.SetVectors(one, "shapePlaces", thing.places.ConvertAll(spot => layout.PlaceOf(spot.place) + Vector3.up * spot.height).ToArray());
         }
         return pickup;
     }
 
-    private static Vector3 InTheRoom(LevelLayout layout, ThingPlace place)
+    private static System.Func<Transform, GameObject> ShapeOf(ItemKind kind)
     {
-        return layout.PlaceOf(place.place) + Vector3.up * place.height;
+        return kind switch
+        {
+            ItemKind.Cable => SmallThingsBuilder.CableCoil,
+            ItemKind.Bulb => SmallThingsBuilder.BulbOnBox,
+            ItemKind.Water => SmallThingsBuilder.Bottle,
+            _ => SmallThingsBuilder.Bread,
+        };
     }
 
     /// <summary>The place of a task that is not a thing: somewhere he has to stand.</summary>
@@ -172,13 +158,11 @@ public static class LaterDayBuilder
 
     private static LevelTask BuildLever(Transform things, Transform taskParent, LevelLayout layout, LevelGame built, List<Pickup> parts)
     {
-        GameObject lever = SetupTools.Child(things, "Lever of the Electricity");
-        lever.transform.SetPositionAndRotation(layout.PlaceOf(LeverPlace) + Vector3.up * LeverHeight, FacesSouth);
-        Interactable pull = SetupTools.MakeUsable(lever, "pull the lever down", PullSeconds, false);
-        SetupTools.SetNumber(pull, "reach", StandingRoom + Vector2.Distance(LeverPlace, LeverStand) * layout.tileSize);
-        PowerLever power = lever.AddComponent<PowerLever>();
-        SetupTools.SetField(power, "bar", LaterDayPropBuilder.Lever(lever.transform, out Transform handle));
-        SetupTools.SetField(power, "handle", handle);
+        Transform wall = SetupTools.Child(things, "Lever of the Electricity").transform;
+        wall.SetPositionAndRotation(layout.PlaceOf(LeverPlace) + Vector3.up * LeverHeight, FacesSouth);
+        GameObject lever = SmallThingsBuilder.Lever(wall);
+        StandPlaces.Set(lever.GetComponent<Interactable>(), layout.PlaceOf(LeverStand), StandPlaces.TaskReach);
+        PowerLever power = lever.GetComponent<PowerLever>();
         SetupTools.SetField(built.Power, "lever", power);
 
         PowerTask task = LevelGameBuilder.AddTask<PowerTask>(taskParent, "Pull the lever of the electricity down",
@@ -289,12 +273,16 @@ public static class LaterDayBuilder
     private static LevelTask WhiteSandbagTask(LaterDayPlan plan, Transform things, Transform taskParent, LevelLayout layout)
     {
         Interactable write = WorkPlace(things, layout, "White Sandbag to Write On", plan.whiteSandbagPlace, "write \"hostage\" on the white sandbag", WriteSeconds);
-        GameObject bag = WhiteSandbagBuilder.Build(write.transform, Vector3.zero, WhiteBagSize);
-        bag.transform.SetPositionAndRotation(layout.PlaceOf(WhiteBagPlace) + Vector3.up * WhiteBagMiddle, FacesWest);
-        // The bag waits there white, and the word is seen only after he wrote it.
-        GameObject word = bag.transform.Find(WhiteSandbagBuilder.WordName).gameObject;
-        word.SetActive(false);
-        SetupTools.SetField(write.gameObject.AddComponent<ShownWhenUsed>(), "shown", word);
+        // The bag waits there white, and after he wrote the word another one with the word takes its place.
+        var bags = new GameObject[] { SmallThingsBuilder.WhiteSack(write.transform, false), SmallThingsBuilder.WhiteSack(write.transform, true) };
+        foreach (GameObject bag in bags)
+        {
+            bag.transform.position = layout.PlaceOf(WhiteBagPlace) + Vector3.up * WhiteBagHeight;
+        }
+        bags[1].SetActive(false);
+        ShownWhenUsed written = write.gameObject.AddComponent<ShownWhenUsed>();
+        SetupTools.SetField(written, "shown", bags[1]);
+        SetupTools.SetField(written, "hidden", bags[0]);
         return UseTaskOf(taskParent, write, "Write on the white sandbag", "one word, so they will know I am here",
             "\"Hostage\". So they will know I am here.", HopeFromWriting, "they will know I am here", true);
     }
@@ -302,8 +290,8 @@ public static class LaterDayBuilder
     private static void BuildPage(LaterDayPlan plan, Transform things, LevelLayout layout, LevelGame built)
     {
         Interactable read = WorkPlace(things, layout, "Page to Read", plan.pagePlace, "read the page", ReadSeconds);
-        GameObject shape = SetupTools.Child(read.transform, "Page");
-        LaterDayPropBuilder.Page(shape.transform);
+        // The simulation shows nothing there: he finds it with his hands.
+        GameObject shape = SetupTools.Child(read.transform, "No Shape");
         HopeMemory page = read.gameObject.AddComponent<HopeMemory>();
         SetupTools.SetField(page, "hope", built.Hope);
         SetupTools.SetField(page, "shape", shape);

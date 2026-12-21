@@ -5,6 +5,7 @@ using UnityEngine;
 /// <summary>
 /// The hero eats and drinks: his hand brings the food to his mouth, and every mouthful fills him a little.
 /// He can walk meanwhile, because the guards don't wait. Being caught ends the meal, and the mouthfuls he didn't take stay in the food.
+/// This script knows only the time and the mouthfuls. The hand itself is shown by HeroHands.
 /// </summary>
 public class MealInHand : MonoBehaviour
 {
@@ -14,19 +15,16 @@ public class MealInHand : MonoBehaviour
     [Tooltip("Seconds of one meal, from raising the hand until it is down again")]
     [SerializeField] private float mealSeconds = 3.2f;
 
-    [Tooltip("Where the food is when the hand is down, as seen from the head: under the edge of the view")]
-    [SerializeField] private Vector3 placeWhenDown = new Vector3(0.2f, -0.55f, 0.45f);
+    /// <summary>What he eats now, or null.</summary>
+    public Meal Current { get; private set; }
 
-    [Tooltip("How far the food moves at every mouthful, in meters")]
-    [SerializeField] private float nod = 0.02f;
+    /// <summary>How much of this meal is done, from 0 to 1.</summary>
+    public float Part { get; private set; }
 
-    [Tooltip("The size of the food after the last mouthful, as a part of its first size")]
-    [Range(0f, 1f)]
-    [SerializeField] private float smallestSize = 0.45f;
+    /// <summary>How many mouthfuls this meal has.</summary>
+    public int Mouthfuls { get; private set; }
 
-    private Meal current;
-
-    public bool IsEating => current != null;
+    public bool IsEating => Current != null;
 
     /// <summary>Raised when a meal starts. The sound listens to it.</summary>
     public event Action<Meal> Started;
@@ -46,7 +44,9 @@ public class MealInHand : MonoBehaviour
     {
         if (!IsEating)
         {
-            current = meal;
+            Current = meal;
+            Mouthfuls = meal.MouthfulsLeft;
+            Part = 0f;
             Started?.Invoke(meal);
             StartCoroutine(EatCurrent());
         }
@@ -55,50 +55,23 @@ public class MealInHand : MonoBehaviour
     private void StopEating()
     {
         StopAllCoroutines();
-        if (current != null)
-        {
-            current.ShapeInHand.gameObject.SetActive(false);
-            current = null;
-        }
+        Current = null;
     }
 
     private IEnumerator EatCurrent()
     {
-        Meal meal = current;
-        int count = meal.MouthfulsLeft;
         int taken = 0;
-        meal.ShapeInHand.gameObject.SetActive(true);
-        for (float seconds = 0f; seconds < mealSeconds; seconds += Time.deltaTime)
+        while (Part < 1f)
         {
-            float part = seconds / mealSeconds;
+            yield return null;
+            Part = Mathf.Min(1f, Part + Time.deltaTime / mealSeconds);
             // A slow frame can hold more than one mouthful.
-            while (taken < MealMotion.Mouthfuls(part, count))
+            while (taken < MealMotion.Mouthfuls(Part, Mouthfuls))
             {
                 taken++;
-                hunger.Feed(meal.TakeMouthful());
+                hunger.Feed(Current.TakeMouthful());
             }
-            Pose(meal, part, count);
-            yield return null;
         }
-        while (taken < count)
-        {
-            taken++;
-            hunger.Feed(meal.TakeMouthful());
-        }
-        meal.ShapeInHand.gameObject.SetActive(false);
-        current = null;
-    }
-
-    private void Pose(Meal meal, float part, int count)
-    {
-        float raised = MealMotion.Raised(part);
-        // One soft push toward the mouth for every mouthful.
-        float push = raised * nod * Mathf.Abs(Mathf.Sin(part * (count + 1) * Mathf.PI));
-        meal.ShapeInHand.localPosition = Vector3.Lerp(placeWhenDown, meal.PlaceAtMouth, raised) + Vector3.up * push;
-        meal.ShapeInHand.localRotation = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(meal.TurnAtMouth), raised);
-        if (meal.Shrinks != null)
-        {
-            meal.Shrinks.localScale = Vector3.one * MealMotion.SizeLeft(meal.MouthfulsTaken, meal.Mouthfuls, smallestSize);
-        }
+        Current = null;
     }
 }

@@ -9,18 +9,6 @@ public class Meal : MonoBehaviour
     [Tooltip("The words next to the eating key, for example: eat the bread")]
     [SerializeField] private string prompt = "eat";
 
-    [Tooltip("What is seen in his hand: a child of the head")]
-    [SerializeField] private Transform shapeInHand;
-
-    [Tooltip("The part of the shape that gets smaller with every mouthful. Empty for a bottle")]
-    [SerializeField] private Transform shrinks;
-
-    [Tooltip("How the shape is held at the mouth, in degrees. A bottle is tilted")]
-    [SerializeField] private Vector3 turnAtMouth;
-
-    [Tooltip("Where the shape is when it is at the mouth, as seen from the head")]
-    [SerializeField] private Vector3 placeAtMouth;
-
     [Tooltip("How many mouthfuls it has")]
     [SerializeField] private int mouthfuls = 3;
 
@@ -31,11 +19,6 @@ public class Meal : MonoBehaviour
     [SerializeField] private GameEvent mouthfulTaken;
 
     public string Prompt => prompt;
-    public Transform ShapeInHand => shapeInHand;
-    public Transform Shrinks => shrinks;
-    public Vector3 TurnAtMouth => turnAtMouth;
-    public Vector3 PlaceAtMouth => placeAtMouth;
-    public int Mouthfuls => mouthfuls;
     public int MouthfulsTaken { get; private set; }
     public int MouthfulsLeft => mouthfuls - MouthfulsTaken;
 
@@ -44,6 +27,9 @@ public class Meal : MonoBehaviour
     {
         MouthfulsTaken = mouthfuls - mouthfulsLeft;
     }
+
+    /// <summary>How big it still is: 1 is whole. Every mouthful makes it smaller.</summary>
+    public float SizeLeft => MealMotion.SizeLeft(MouthfulsTaken, mouthfuls);
 
     /// <summary>One mouthful. Returns how much it fills him.</summary>
     public float TakeMouthful()

@@ -11,42 +11,23 @@ public static class DiscoveryBuilder
     // Seconds of holding the action key at a memory.
     private const float ReadSeconds = 1.5f;
 
-    // Where he stands to read it, in tiles from the middle of its tile, to the right and down on the map.
-    private static readonly Vector2 InFrontOfNote = new Vector2(-0.4f, -0.4f);
-
-    // The page lies on the floor and glows softly, so it is seen from the passage outside its corner.
-    private static readonly Vector3 PageSize = new Vector3(0.21f, 0.01f, 0.3f);
-    private const float PageTurn = 20f;
-    private static readonly Color PaperColor = new Color(0.86f, 0.8f, 0.66f);
-    private static readonly Color GlowColor = new Color(1f, 0.78f, 0.5f);
-    private const float GlowRange = 3f;
-    private const float GlowIntensity = 1.1f;
-    private const float GlowHeight = 0.5f;
-
-    /// <summary>A page on every memory tile of the map, each with its own memory from the level's list.</summary>
+    /// <summary>A note in every place the level has for one, each with its own memory from the level's list.</summary>
     public static void BuildMemories(LevelSettings level, Transform things, LevelGame built)
     {
-        List<Vector2Int> tiles = level.layout.FindAll(LevelLayout.Memory);
-        if (tiles.Count != level.memories.Length)
+        List<ThingPlace> spots = level.PlacesOf(LevelLayout.Memory);
+        if (spots.Count != level.memories.Length)
         {
-            Debug.LogError($"{level.name}: the map has {tiles.Count} memory tiles ('m') and the list has {level.memories.Length} memories.");
+            Debug.LogError($"{level.name}: there are {spots.Count} places for memories ('m') and the list has {level.memories.Length} memories.");
         }
-        for (int i = 0; i < tiles.Count && i < level.memories.Length; i++)
+        for (int i = 0; i < spots.Count && i < level.memories.Length; i++)
         {
-            GameObject place = SetupTools.Child(things, "Memory");
-            place.transform.position = level.layout.TileCenter(tiles[i]);
-            // The shape is hidden when the memory is found, so it is an object of its own.
-            Transform shape = SetupTools.Child(place.transform, "Page and Glow").transform;
-            PropBuilder.Shape(shape, "Page", PrimitiveType.Cube, Vector3.up * (PageSize.y * Proportions.Half), PageSize, GameAssets.Plain("Paper", PaperColor))
-                .transform.localRotation = Quaternion.Euler(0f, PageTurn, 0f);
-            PropBuilder.Glow(shape, GlowColor, GlowRange, GlowIntensity).transform.localPosition = Vector3.up * GlowHeight;
-
-            Interactable note = SetupTools.MakeUsable(place, "read the note", ReadSeconds, true);
-            StandPlaces.Set(note, level.layout, tiles[i], InFrontOfNote, StandPlaces.SideReach);
-            SetupTools.SetNumber(note, "memory", (int)WorkMemory.LostWhenReleased);
-            HopeMemory memory = place.AddComponent<HopeMemory>();
+            GameObject note = SmallThingsBuilder.AtPlace(things, level.layout, spots[i], "Memory", SmallThingsBuilder.NoteOnCrate, out GameObject shape);
+            Interactable read = SmallThingsBuilder.UsedFromItsPlace(SetupTools.MakeUsable(note, "read the note", ReadSeconds, true));
+            SetupTools.SetNumber(read, "reach", StandPlaces.SideReach);
+            SetupTools.SetNumber(read, "memory", (int)WorkMemory.LostWhenReleased);
+            HopeMemory memory = note.AddComponent<HopeMemory>();
             SetupTools.SetField(memory, "hope", built.Hope);
-            SetupTools.SetField(memory, "shape", shape.gameObject);
+            SetupTools.SetField(memory, "shape", shape);
             SetupTools.SetText(memory, "memory", level.memories[i]);
             SetupTools.SetField(memory, "memoryFound", GameAssets.MemoryFound);
             built.Thinkers.Add(memory);

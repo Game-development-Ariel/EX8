@@ -74,6 +74,7 @@ public static class GameAssets
     // The walls, the floors and the things: the light of the map simulation.
     private const string SurfaceShader = "Tunnel/Worn Surface";
     private const string VerseShader = "Tunnel/Verse Letters";
+    private const string SmallThingsShader = "Tunnel/Small Things";
     private const string TransparentKeyword = "_SURFACE_TYPE_TRANSPARENT";
     private const string AlphaClipProperty = "_AlphaClip";
     private const string AlphaCutoffProperty = "_Cutoff";
@@ -564,6 +565,14 @@ public static class GameAssets
     public static Material Glowing(string name, Color color)
     {
         return Material(name, UnlitShader, color);
+    }
+
+    /// <summary>A material for the hero's hands and the small things. The lamps of the rooms don't light it, and it has a weak light of its own.</summary>
+    public static Material SmallThing(string name, Color color, Texture2D picture = null)
+    {
+        Material material = Material(name, SmallThingsShader, color);
+        material.mainTexture = picture;
+        return material;
     }
 
     /// <summary>The material with this name, made new or changed to fit, with any shader.</summary>

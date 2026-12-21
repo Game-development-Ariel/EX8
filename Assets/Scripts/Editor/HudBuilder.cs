@@ -23,10 +23,6 @@ public static class HudBuilder
     private static readonly Vector2 BottomLeft = new Vector2(0f, 0f);
     private static readonly Vector2 MiddleLeft = new Vector2(0f, 0.5f);
     private static readonly Vector2 TopCenter = new Vector2(0.5f, 1f);
-    private static readonly Vector2 TopRight = new Vector2(1f, 1f);
-
-    // The lamp's battery is a cold white, so it doesn't look like hope.
-    private static readonly Color BatteryColor = new Color(0.8f, 0.85f, 0.9f);
 
     // How long a level's caption stays, and the thought after being caught, in seconds.
     private const float CaptionSeconds = 4f;
@@ -40,9 +36,6 @@ public static class HudBuilder
     private const string TitleFontPath = "Fonts/CrimsonText";
     // The font of the verses. The other fonts have no Hebrew letters.
     public const string HebrewFontPath = "Fonts/DavidLibre";
-    // The line of keys at the bottom of a level's screen.
-    private const string KeysWithoutLamp = "E  use      J  journal      ESC  pause";
-    private const string KeysWithLamp = "E  use      F  lamp      J  journal      ESC  pause";
     private const string BarBackPath = "UI/BarBack";
     private const string BarFillPath = "UI/BarFill";
     private const string ChevronPath = "UI/Chevron";
@@ -57,25 +50,6 @@ public static class HudBuilder
     private static readonly Vector2 HopeReasonSize = new Vector2(700f, 34f);
     private const int HopeReasonFontSize = 22;
 
-    // The lamp's battery: a small bar under the hope's reason, with the state of the lamp to its right.
-    private static readonly Vector2 BatteryBarPosition = new Vector2(40f, -118f);
-    private static readonly Vector2 BatteryBarSize = new Vector2(220f, 14f);
-    private static readonly Vector2 BatteryLabelPosition = new Vector2(232f, 6f);
-    private static readonly Vector2 BatteryLabelSize = new Vector2(460f, 26f);
-    private const int BatteryLabelFontSize = 20;
-
-    // A short line in the top right corner that reminds him of the journal, where the tasks are.
-    private static readonly Vector2 JournalNewsPosition = new Vector2(-40f, -36f);
-    private static readonly Vector2 JournalNewsSize = new Vector2(800f, 40f);
-    private const int JournalNewsFontSize = 26;
-    private const float JournalNewsSeconds = 5f;
-    private const float FirstJournalNewsSeconds = 10f;
-
-    // The line of keys in the bottom left corner of a level.
-    private static readonly Vector2 KeysLinePosition = new Vector2(40f, 36f);
-    private static readonly Vector2 KeysLineSize = new Vector2(900f, 30f);
-    private const int KeysLineFontSize = 20;
-
     // The words of the action key above the thoughts, and under them the bar that fills while the key is held.
     private static readonly Vector2 PromptPosition = new Vector2(0f, 330f);
     private static readonly Vector2 PromptSize = new Vector2(900f, 70f);
@@ -84,10 +58,9 @@ public static class HudBuilder
     private const int PromptFontSize = 28;
     private static readonly Vector2 PromptBarSize = new Vector2(300f, 12f);
 
-    // The thought line at the bottom of the screen. A level's thoughts are longer, so its line has more room.
+    // The thought line at the bottom of the tutorial's screen.
     private static readonly Vector2 ThoughtLinePosition = new Vector2(0f, 150f);
     private static readonly Vector2 TutorialThoughtLineSize = new Vector2(1400f, 130f);
-    private static readonly Vector2 LevelThoughtLineSize = new Vector2(1500f, 170f);
     private const int ThoughtFontSize = 32;
     // A soft dark copy of the letters, a little to the right and down, keeps them readable over a bright wall.
     private static readonly Color ThoughtShadowColor = new Color(0f, 0f, 0f, 0.85f);
@@ -190,9 +163,8 @@ public static class HudBuilder
     }
 
     /// <summary>
-    /// The HUD of a level: the danger edges, the narrow view of low hope, the hope bar with the reason of every change,
-    /// the lamp's battery, the journal, the marker of the next task, the words of the action key,
-    /// the eyes, the level's caption, the hero's thoughts, and the pause window.
+    /// The HUD of a level: the red edges of being seen, the dark of low hope, the screen of the day (StoryHudBuilder),
+    /// the eyes, the level's caption, the hero's thoughts, the journal and the pause window.
     /// A level has no main menu of its own: the pause window leads back to the tutorial's.
     /// </summary>
     public static void BuildForLevel(GameObject game, DangerMeter danger, LevelSettings level, LevelGame built)
@@ -201,13 +173,7 @@ public static class HudBuilder
         Font font = ThoughtFont;
         BuildHopeDarkness(hud, built.Hope);
         SetupTools.SetNumber(BuildDangerEdges(hud, danger, ScreenEdgePainter.SeenEdges, SeenEdgesColor), "strongest", 1f);
-        // A day whose guards think has the screen of the map simulation.
-        bool isNewDay = level.guardPlan != null;
-        ThoughtLine newThoughts = isNewDay ? StoryHudBuilder.Build(hud, game, level, built) : null;
-        if (!isNewDay)
-        {
-            BuildOldStatus(hud, level, built, font);
-        }
+        ThoughtLine thoughts = StoryHudBuilder.Build(hud, game, level, built);
         BuildEyes(hud, GameAssets.DayLost);
 
         // Created after the eyes, so the caption is drawn over the black while the eyes are still opening.
@@ -216,36 +182,28 @@ public static class HudBuilder
         SetupTools.SetField(captionLine, "text", captionText);
         AddThought(hud, captionLine, GameAssets.EyesOpen, level.caption, CaptionSeconds);
 
-        ThoughtLine thoughts = isNewDay ? newThoughts : BuildThoughtLine(hud, font);
         foreach (Object thinker in built.Thinkers)
         {
             SetupTools.SetField(thinker, "thoughts", thoughts);
         }
-        if (!isNewDay)
-        {
-            AddThought(hud, thoughts, GameAssets.PlayerCaught, "Back on the mattress. What I carried is gone.", CaughtThoughtSeconds);
-        }
         AddThought(hud, thoughts, GameAssets.Explosion, "A blast, far away. The power is out for a few seconds, and the camera is blind.", CaughtThoughtSeconds);
         AddThought(hud, thoughts, GameAssets.CellCheckComing, "Keys are jingling. A guard is about to check the cell.", StoryThoughtSeconds);
         // The last level goes on to the ending by itself. The others wait for Enter.
-        if (isNewDay && !level.isLastLevel)
+        if (level.isLastLevel)
         {
-            StoryHudBuilder.BuildEnd(hud, game, level, built);
+            AddThought(hud, thoughts, GameAssets.LevelWon, level.endThought, StoryThoughtSeconds);
+            BuildNextSceneHint(hud, game, font, "", level.nextScene, true);
         }
         else
         {
-            AddThought(hud, thoughts, GameAssets.LevelWon, level.endThought, StoryThoughtSeconds);
-            BuildNextSceneHint(hud, game, font, level.isLastLevel ? "" : level.goOnWords, level.nextScene, level.isLastLevel);
+            StoryHudBuilder.BuildEnd(hud, game, level, built);
         }
 
         MenuBuilder.AddEventSystem();
         // Without a raycaster the canvas doesn't know which button of the pause window the mouse is over.
         hud.AddComponent<GraphicRaycaster>();
         JournalBuilder.Build(hud, level, built);
-        if (isNewDay)
-        {
-            StoryHudBuilder.BuildNews(hud, built);
-        }
+        StoryHudBuilder.BuildNews(hud, built);
         PauseMenuBuilder.Build(hud, game.GetComponent<GameSettings>(), null, TitleFont, font);
         PauseMenu pause = hud.GetComponent<PauseMenu>();
         JournalView journal = hud.GetComponent<JournalView>();
@@ -254,101 +212,6 @@ public static class HudBuilder
         SetupTools.SetField(built.Verses, "pause", pause);
         SetupTools.SetField(built.Verses, "screen", hud.AddComponent<CanvasGroup>());
         PutOnTheUILayer(hud);
-    }
-
-    /// <summary>The bars, the marker and the words of the keys, in a level whose guards walk fixed routes.</summary>
-    private static void BuildOldStatus(GameObject hud, LevelSettings level, LevelGame built, Font font)
-    {
-        BuildHopeBar(hud.transform, built.Hope);
-        BuildHopeReason(hud, built.Hope, font);
-        BuildBatteryBar(hud, built.Lamp, font);
-        BuildJournalNews(hud, font);
-        BuildMarkers(hud, level, built, font);
-        BuildPrompt(hud, built.Hands, font);
-    }
-
-    /// <summary>The line of the hero's thoughts at the bottom of the screen, with a soft dark copy behind the letters.</summary>
-    private static ThoughtLine BuildThoughtLine(GameObject hud, Font font)
-    {
-        Text thoughtText = AddText(hud.transform, "Thought", BottomCenter, ThoughtLinePosition, LevelThoughtLineSize, font, ThoughtFontSize, TextAnchor.MiddleCenter);
-        Shadow shadow = thoughtText.gameObject.AddComponent<Shadow>();
-        shadow.effectColor = ThoughtShadowColor;
-        shadow.effectDistance = ThoughtShadowDistance;
-        ThoughtLine thoughts = thoughtText.gameObject.AddComponent<ThoughtLine>();
-        SetupTools.SetField(thoughts, "text", thoughtText);
-        SetupTools.SetField(thoughts, "hebrewFont", Resources.Load<Font>(HebrewFontPath));
-        return thoughts;
-    }
-
-    /// <summary>The line next to the hope bar that says why the hope just changed.</summary>
-    private static void BuildHopeReason(GameObject hud, Hope hope, Font font)
-    {
-        Text reasonText = AddText(hud.transform, "Hope Reason", TopLeft, HopeReasonPosition, HopeReasonSize, font, HopeReasonFontSize, TextAnchor.MiddleLeft);
-        reasonText.color = HopeColor;
-        ThoughtLine line = reasonText.gameObject.AddComponent<ThoughtLine>();
-        SetupTools.SetField(line, "text", reasonText);
-        HopeReason reason = hud.AddComponent<HopeReason>();
-        SetupTools.SetField(reason, "hope", hope);
-        SetupTools.SetField(reason, "line", line);
-    }
-
-    /// <summary>The lamp's battery: a small bar under the hope bar with the state of the lamp, shown from the moment he has one.</summary>
-    private static void BuildBatteryBar(GameObject hud, Lamp lamp, Font font)
-    {
-        AddSmallBar(hud, "Battery Bar", BatteryBarPosition, BatteryColor, font, out Image back, out Image fill, out Text label);
-        BatteryBar bar = hud.AddComponent<BatteryBar>();
-        SetupTools.SetField(bar, "lamp", lamp);
-        SetupTools.SetField(bar, "label", label);
-        SetupTools.SetField(bar, "bar", back.gameObject);
-        SetupTools.SetField(bar, "fill", fill);
-    }
-
-    /// <summary>A small bar at the top left, with words next to it.</summary>
-    private static void AddSmallBar(GameObject hud, string name, Vector2 place, Color color, Font font, out Image back, out Image fill, out Text label)
-    {
-        back = AddImage(hud.transform, name, Color.white);
-        back.sprite = Resources.Load<Sprite>(BarBackPath);
-        Place(back.rectTransform, TopLeft, place, BatteryBarSize);
-        fill = AddImage(back.transform, "Fill", color);
-        fill.sprite = Resources.Load<Sprite>(BarFillPath);
-        fill.type = Image.Type.Filled;
-        fill.fillMethod = Image.FillMethod.Horizontal;
-        Stretch(fill.rectTransform);
-        label = AddText(back.transform, "Label", TopLeft, BatteryLabelPosition, BatteryLabelSize, font, BatteryLabelFontSize, TextAnchor.MiddleLeft);
-        label.color = QuietTextColor;
-    }
-
-    /// <summary>The line that says when there is something to read in the journal.</summary>
-    private static void BuildJournalNews(GameObject hud, Font font)
-    {
-        Text text = AddText(hud.transform, "Journal News", TopRight, JournalNewsPosition, JournalNewsSize, font, JournalNewsFontSize, TextAnchor.MiddleRight);
-        ThoughtLine news = text.gameObject.AddComponent<ThoughtLine>();
-        SetupTools.SetField(news, "text", text);
-        AddThought(hud, news, GameAssets.HeroAwake, "J   the journal: what to do today", FirstJournalNewsSeconds);
-        AddThought(hud, news, GameAssets.TaskDone, "J   a line was crossed out in the journal", JournalNewsSeconds);
-    }
-
-    /// <summary>
-    /// The marker of the next task (only in a level that shows it), and the line of keys.
-    /// </summary>
-    private static void BuildMarkers(GameObject hud, LevelSettings level, LevelGame built, Font font)
-    {
-        if (level.showsTaskMarker)
-        {
-            TargetIndicator taskIndicator = BuildTargetMarker(hud, "Task Marker", null, built.Hero);
-            TaskMarker marker = hud.AddComponent<TaskMarker>();
-            SetupTools.SetField(marker, "tasks", built.Tasks);
-            SetupTools.SetField(marker, "round", built.Round);
-            SetupTools.SetField(marker, "indicator", taskIndicator);
-            SetupTools.SetField(marker, "mattress", built.Mattress);
-            SetupTools.SetField(marker, "carrier", built.Carrier);
-        }
-
-        Text keys = AddText(hud.transform, "Keys", BottomLeft, KeysLinePosition, KeysLineSize, font, KeysLineFontSize, TextAnchor.MiddleLeft);
-        // The lamp key is shown in a level that has a lamp, or gets one.
-        bool hasLamp = level.laterDay != null;
-        keys.text = hasLamp ? KeysWithLamp : KeysWithoutLamp;
-        keys.color = QuietTextColor;
     }
 
     /// <summary>The words of the action key above the thoughts ("E  take the bread"), with a bar that fills while the key is held.</summary>

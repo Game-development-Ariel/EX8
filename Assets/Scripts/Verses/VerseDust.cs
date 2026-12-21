@@ -38,9 +38,11 @@ public class VerseDust : MonoBehaviour
     private const float TwinkleSpeed = 5f;
     private const float LeastTwinkle = 0.4f;
     // From the middle of a grain to its edge. While it is far from its letter it is larger.
-    private static readonly Vector2 GrainSize = new Vector2(0.0148f, 0.0346f);
+    private static readonly Vector2 GrainSize = new Vector2(0.0089f, 0.0208f);
     private const float LargerWhenLoose = 1.6f;
-    private static readonly Color GrainColor = new Color(1.6f, 1.1f, 0.55f);
+    private static readonly Color GrainColor = new Color(0.7f, 0.27f, 0.04f);
+    // From how bright a grain looks on the screen to how much light it gives.
+    private const float Gamma = 2.2f;
 
     private struct Grain
     {
@@ -115,7 +117,7 @@ public class VerseDust : MonoBehaviour
             float light = Mathf.SmoothStep(0f, 1f, way / LightsUpUntil) * Mathf.Lerp(1f, LeftInTheLetter, Mathf.SmoothStep(0f, 1f, (done - GoesOutFrom) / (1f - GoesOutFrom)));
             float twinkle = Mathf.Lerp(LeastTwinkle, 1f, Half + Half * Mathf.Sin(seconds * TwinkleSpeed + grain.Phase));
             Color color = GrainColor;
-            color.a = light * twinkle * fade;
+            color.a = Mathf.Pow(light * twinkle * fade, Gamma);
 
             int first = i * Corners;
             for (int corner = 0; corner < Corners; corner++)

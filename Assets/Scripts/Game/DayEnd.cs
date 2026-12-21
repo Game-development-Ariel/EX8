@@ -38,10 +38,10 @@ public class DayEnd : MonoBehaviour
         StartCoroutine(Restart(round.WasCaughtTooOften ? secondsOfBlows : 0f));
     }
 
-    private static IEnumerator Restart(float seconds)
+    private IEnumerator Restart(float seconds)
     {
         yield return new WaitForSeconds(seconds);
         // The new scene begins with closed eyes.
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        SceneManager.LoadScene(gameObject.scene.buildIndex);
     }
 }

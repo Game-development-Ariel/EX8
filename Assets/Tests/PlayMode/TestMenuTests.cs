@@ -4,7 +4,6 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using UnityEngine.UI;
 
 /// <summary>
 /// Tests of the test menu's actions: with them alone a level can be finished, and the hero can be put next to everything in it.
@@ -109,15 +108,25 @@ public class TestMenuTests
     {
         yield return Open(GameFiles.Hard);
         GameObject sandbags = GameObject.Find("White Sandbag to Write On");
-        Text word = System.Array.Find(Object.FindObjectsByType<Text>(FindObjectsInactive.Include, FindObjectsSortMode.None),
-            text => text.text == HebrewLine.ForScreen("חטוף"));
-        Assert.IsNotNull(word);
-        Assert.IsFalse(word.gameObject.activeInHierarchy, "Before he writes there is no word.");
+        Assert.IsFalse(HasWord(sandbags), "Before he writes there is no word.");
 
         new TestActions().Use(sandbags.GetComponent<Interactable>());
         yield return null;
 
-        Assert.IsTrue(word.gameObject.activeInHierarchy);
+        Assert.IsTrue(HasWord(sandbags));
+        Assert.AreEqual(1, Sacks(sandbags).Length, "The sack with the word takes the place of the blank one.");
+    }
+
+    /// <summary>The white sacks that are seen now.</summary>
+    private static Renderer[] Sacks(GameObject sandbags)
+    {
+        return System.Array.FindAll(sandbags.GetComponentsInChildren<Renderer>(), part => part.sharedMaterial.name.StartsWith("WhiteSack"));
+    }
+
+    /// <summary>The word is a part of the picture on the front of the sack.</summary>
+    private static bool HasWord(GameObject sandbags)
+    {
+        return System.Array.Exists(Sacks(sandbags), part => part.sharedMaterial.name == "WhiteSackWithWord");
     }
 
     private IEnumerator Open(string level)

@@ -429,15 +429,9 @@ public static class LevelPropBuilder
     }
 
     /// <summary>One loaf of bread.</summary>
-    public static void Loaf(Transform parent, Vector3 place)
+    private static void Loaf(Transform parent, Vector3 place)
     {
-        Loaf(parent, place, GameAssets.Plain("Bread", BreadColor));
-    }
-
-    /// <summary>The loaf in another material: the one in the hero's hand is darker, because it is right at his eyes.</summary>
-    public static void Loaf(Transform parent, Vector3 place, Material bread)
-    {
-        PropBuilder.Shape(parent, "Loaf", PrimitiveType.Sphere, place, BreadSize, bread);
+        PropBuilder.Shape(parent, "Loaf", PrimitiveType.Sphere, place, BreadSize, GameAssets.Plain("Bread", BreadColor));
     }
 
     /// <summary>A lamp fixture hanging from the ceiling, its glass broken. No light: the design takes its bulb for the hero's lamp.</summary>

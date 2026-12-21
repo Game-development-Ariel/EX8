@@ -27,6 +27,8 @@ public static class SceneryBuilder
     private const float WaterOpacity = 0.72f;
     // Glowing parts are brighter than white, so the bloom effect spreads their light.
     private const float GlowStrength = 1.7f;
+    // How much of the beam is seen next to the lamp. It fades to nothing at its end.
+    private const float BeamAtLamp = 0.1f;
     private const float BeamAlpha = 0.16f;
     // Turns the beam, which is built forward, to fall down.
     private const float BeamTurn = 90f;
@@ -145,7 +147,7 @@ public static class SceneryBuilder
         }
     }
 
-    /// <summary>A lamp. When the power falls it goes dark, with the glass that glows.</summary>
+    /// <summary>A lamp. When the power falls it goes almost dark, with the glass that glows.</summary>
     private static Light Lamp(Transform parent, SceneryLamp lamp, List<Object> glowing)
     {
         GameObject thing = SetupTools.Child(parent, "Lamp");
@@ -157,27 +159,24 @@ public static class SceneryBuilder
         light.range = lamp.range;
         light.shadows = LightShadows.None;
 
-        var stopped = new List<Object> { light };
-        if (lamp.flickers)
-        {
-            stopped.Add(thing.AddComponent<LightFlicker>());
-        }
-        var hidden = new List<Object>(glowing);
+        var glows = new List<Object>(glowing.ConvertAll(part => (Object)((GameObject)part).GetComponent<Renderer>()));
         if (lamp.beamLength > 0f)
         {
             GameObject beam = SetupTools.Child(thing.transform, "Beam");
             beam.transform.localRotation = Quaternion.Euler(BeamTurn, 0f, 0f);
-            beam.AddComponent<MeshFilter>().sharedMesh = GuardBuilder.BeamMesh(BeamMeshPath, lamp.beamAngle, lamp.beamLength);
+            beam.AddComponent<MeshFilter>().sharedMesh = GuardBuilder.BeamMesh(BeamMeshPath, lamp.beamAngle, lamp.beamLength, BeamAtLamp, 0f);
             Color color = lamp.color;
             color.a = BeamAlpha;
-            beam.AddComponent<MeshRenderer>().sharedMaterial = GameAssets.Additive(MaterialsPrefix + "Beam", null, color);
-            hidden.Add(beam);
+            MeshRenderer air = beam.AddComponent<MeshRenderer>();
+            air.sharedMaterial = GameAssets.Additive(MaterialsPrefix + "Beam", null, color);
+            glows.Add(air);
         }
-        PowerCut cut = thing.AddComponent<PowerCut>();
-        SetupTools.SetField(cut, "powerOut", GameAssets.PowerOut);
-        SetupTools.SetField(cut, "powerBack", GameAssets.PowerBack);
-        SetupTools.SetArray(cut, "stopped", stopped.ToArray());
-        SetupTools.SetArray(cut, "hidden", hidden.ToArray());
+        RoomLamp room = thing.AddComponent<RoomLamp>();
+        SetupTools.SetField(room, "powerOut", GameAssets.PowerOut);
+        SetupTools.SetField(room, "powerBack", GameAssets.PowerBack);
+        SetupTools.SetField(room, "bulb", light);
+        SetupTools.SetArray(room, "glowing", glows.ToArray());
+        SetupTools.SetFlag(room, "isWeak", lamp.flickers);
         return light;
     }
 

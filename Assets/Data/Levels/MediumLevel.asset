@@ -24,7 +24,6 @@ MonoBehaviour:
   endThought: "Day 140. Three meters. The light holds. Enough for today."
   nextScene: LevelHard
   isLastLevel: 0
-  showsTaskMarker: 1
   findTheMarks: 0
   hasBreakingPoint: 1
   canWriteOnSandbag: 0
@@ -46,6 +45,11 @@ MonoBehaviour:
   secondsWithoutPower: 5
   cameraTurn: 54
   endsAtTheLastTask: 1
+  thingPlaces:
+  - letter: k
+    standAt: {x: 5.4, y: 3.7}
+    place: {x: 5.4, y: 2.8}
+    height: 0
   foodAtStart: 30
   foodLostPerMinute: 5
   guardsFeelWithinMeters: 1.6

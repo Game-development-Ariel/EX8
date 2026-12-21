@@ -22,18 +22,12 @@ public class HiddenWay : MonoBehaviour
     [Tooltip("The blanket: its own key is held on it")]
     [SerializeField] private Interactable blanketToMove;
 
-    [Header("What is seen")]
-    [Tooltip("The stones that close the way, with the box that stops the hero")]
+    [Header("What closes the way")]
+    [Tooltip("The stones that close the way, with the box that stops the hero. How they look is in LooseStones")]
     [SerializeField] private GameObject stones;
 
-    [Tooltip("The hole between the stones, seen from the first moment he works on them")]
-    [SerializeField] private GameObject firstGap;
-
-    [Tooltip("The blanket when it hides the way, with the box that stops the hero and the guards' eyes")]
+    [Tooltip("The box that stops the hero and the guards' eyes while the blanket hides the way. How the blanket looks is in SlidingBlanket")]
     [SerializeField] private GameObject blanket;
-
-    [Tooltip("The blanket when it is pushed aside")]
-    [SerializeField] private GameObject blanketAside;
 
     [Header("How long")]
     [Tooltip("Seconds to hang the blanket")]
@@ -72,6 +66,12 @@ public class HiddenWay : MonoBehaviour
 
     /// <summary>True when he can crawl in right now.</summary>
     public bool IsOpen => state == State.Open && !IsCovered;
+
+    /// <summary>True from the first time the way was open, also after a guard closed it.</summary>
+    public bool WasFound => state != State.Stones;
+
+    /// <summary>The part of the stones that he already moved, from 0 to 1. 0 again after a guard put them back.</summary>
+    public float MovedPart => state == State.Open ? 1f : stonesToMove.Progress;
 
     /// <summary>True while he moves stones. It is heard, and whoever sees it understands.</summary>
     public bool IsBeingWorked => stonesToMove.IsBeingHeld;
@@ -189,9 +189,7 @@ public class HiddenWay : MonoBehaviour
     private void Show()
     {
         stones.SetActive(state != State.Open);
-        firstGap.SetActive(HasLooseStones);
         blanket.SetActive(IsCovered);
-        blanketAside.SetActive(!IsCovered);
         // From loose stones he pushes the blanket away with the work itself, so its key only hides them.
         blanketToMove.enabled = state == State.Open || ShowsLooseStones;
         // He hides loose stones from wherever he moves them. The open way he hides from next to it.

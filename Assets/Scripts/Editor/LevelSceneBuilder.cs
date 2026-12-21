@@ -145,18 +145,6 @@ public static class LevelSceneBuilder
                 cameraNumber++;
             }
         }
-        // The bulbs and the guards' strong lamp go dark with the cameras when the power falls.
-        foreach (Light light in tunnel.GetComponentsInChildren<Light>())
-        {
-            if (light.GetComponent<PowerCut>() != null)
-            {
-                continue; // The lamps of the scenery already have it.
-            }
-            if (light.GetComponent<LightFlicker>() != null || light.name == LevelPropBuilder.StrongLampName)
-            {
-                AddPowerCut(light.gameObject, light, light.transform.Find(PropBuilder.HaloName), light.GetComponent<LightFlicker>());
-            }
-        }
 
         var game = new GameObject("Game");
         LevelStart levelStart = game.AddComponent<LevelStart>();

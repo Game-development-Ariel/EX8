@@ -77,8 +77,8 @@ public class VerseSight : MonoBehaviour
     private const float FloatSpeed = 0.9f;
     private const float GlowIntensity = 1.5f;
     private const float GlowGoesWithIt = 0.6f;
-    private static readonly Color LetterColor = new Color(1.5f, 1f, 0.42f);
-    private static readonly Color HotColor = new Color(3.2f, 2.9f, 2.2f);
+    private static readonly Color LetterColor = new Color(0.5f, 0.16f, 0.015f);
+    private static readonly Color HotColor = new Color(2.2f, 1.7f, 0.9f);
     // The light stands between the letters and his eyes, this part of the way.
     private const float GlowNearEyes = 0.25f;
     private static readonly int VeilColorProperty = Shader.PropertyToID("_Tint");

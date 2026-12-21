@@ -94,6 +94,7 @@ MonoBehaviour:
   characters:
   - name: The lazy guard
     sight: 1
+    markColor: {r: 1, g: 0.61568627, b: 0.23529412, a: 1}
     startTile: {x: 28, y: 5}
     speed: 1.05
     stopsOften: 0.5
@@ -115,6 +116,7 @@ MonoBehaviour:
     habit: []
   - name: The suspicious guard
     sight: 1
+    markColor: {r: 0.34509804, g: 0.76862745, b: 0.86666667, a: 1}
     startTile: {x: 13, y: 12}
     speed: 1.45
     stopsOften: 1.6
@@ -142,6 +144,7 @@ MonoBehaviour:
     habit: []
   - name: The young guard
     sight: 1
+    markColor: {r: 0.90980392, g: 0.38823529, b: 0.47843137, a: 1}
     startTile: {x: 22, y: 26}
     speed: 1.65
     stopsOften: 1

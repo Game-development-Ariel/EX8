@@ -10,27 +10,22 @@ public static class WayTasksBuilder
     private const int HopeFromKeeping = 10;
     private const string ReasonOfKeeping = "food and water";
 
-    // Where he stands for every thing, in tiles from the middle of the thing's tile, to the right and down on the map.
-    private static readonly Vector2 InFrontOfFood = new Vector2(0f, -0.4f);
-    private static readonly Vector2 NextToSpade = new Vector2(0f, 0.4f);
-    private static readonly Vector2 NextToBox = new Vector2(0.4f, 0.7f);
-
     /// <summary>The tasks from the food to the open shaft. They open when the wind task is done.</summary>
-    public static List<LevelTask> Build(LevelLayout layout, Transform taskParent, GameObject game, Carrier carrier, LevelGame built, List<Pickup> pickups, LevelTask wind)
+    public static List<LevelTask> Build(Transform taskParent, GameObject game, Carrier carrier, LevelGame built, List<Pickup> pickups, LevelTask wind)
     {
-        TakeTask bread = Take(taskParent, layout, carrier, pickups, ItemKind.Food, LevelLayout.Food, InFrontOfFood, wind,
+        TakeTask bread = Take(taskParent, carrier, pickups, ItemKind.Food, wind,
             "Take bread from the storeroom",
             "I am hungry, and hunger drops the hope twice as fast.",
             "Bread. R to eat it now, or keep it for the box in the cell.");
-        TakeTask water = Take(taskParent, layout, carrier, pickups, ItemKind.Water, LevelLayout.Water, InFrontOfFood, wind,
+        TakeTask water = Take(taskParent, carrier, pickups, ItemKind.Water, wind,
             "Take water from the storeroom",
             "Water that is not salty. It is kept in the box too.",
             "Water. R to drink it now, or keep it for the box in the cell.");
-        TakeTask spade = Take(taskParent, layout, carrier, pickups, ItemKind.Spade, LevelLayout.Spade, NextToSpade, wind,
+        TakeTask spade = Take(taskParent, carrier, pickups, ItemKind.Spade, wind,
             "Find a folding spade in the tunnel",
             "Somebody once dug in the narrow passage between the hall and the storeroom. Maybe a tool is left there. Without it the stones in the cell won't move.",
             "A folding spade. Whoever dug here left it. Now I can open the wall.");
-        KeepFoodTask keep = Keep(layout, taskParent, carrier, built.Stash, pickups, bread, water);
+        KeepFoodTask keep = Keep(taskParent, carrier, built.Stash, pickups, bread, water);
         UseTask open = Open(taskParent, built.Way.StonesToMove, keep, spade);
 
         WallTool tool = game.AddComponent<WallTool>();
@@ -51,12 +46,11 @@ public static class WayTasksBuilder
         SetupTools.SetField(thing.gameObject.AddComponent<OpenWithTask>(), "task", task);
     }
 
-    private static TakeTask Take(Transform taskParent, LevelLayout layout, Carrier carrier, List<Pickup> pickups, ItemKind kind, char letter, Vector2 stand,
+    private static TakeTask Take(Transform taskParent, Carrier carrier, List<Pickup> pickups, ItemKind kind,
         LevelTask wind, string title, string why, string thought)
     {
         Pickup pickup = pickups.Find(one => one.Kind == kind);
         Interactable thing = pickup.GetComponent<Interactable>();
-        StandPlaces.Set(thing, layout, layout.FindAll(letter)[0], stand, StandPlaces.TaskReach);
         SetupTools.SetText(thing, "prompt", title);
         TakeTask task = LevelGameBuilder.AddTask<TakeTask>(taskParent, title, thought, 0, "", false, pickup.transform);
         SetupTools.SetText(task, "hint", why);
@@ -66,11 +60,10 @@ public static class WayTasksBuilder
         return task;
     }
 
-    private static KeepFoodTask Keep(LevelLayout layout, Transform taskParent, Carrier carrier, Stash stash, List<Pickup> pickups, LevelTask bread, LevelTask water)
+    private static KeepFoodTask Keep(Transform taskParent, Carrier carrier, Stash stash, List<Pickup> pickups, LevelTask bread, LevelTask water)
     {
         FoodBox box = stash.GetComponent<FoodBox>();
         Interactable thing = box.GetComponent<Interactable>();
-        StandPlaces.Set(thing, layout, layout.FindAll(LevelLayout.FoodBox)[0], NextToBox, StandPlaces.TaskReach);
         KeepFoodTask task = LevelGameBuilder.AddTask<KeepFoodTask>(taskParent, "Put the bread and the water in the box in the cell",
             "Bread and water in the box. Slowly, so it lasts. Next to it: R to eat and drink.",
             HopeFromKeeping, ReasonOfKeeping, false, box.transform);

@@ -100,7 +100,6 @@ public static class DigBuilder
             BuildDarkness(site, tunnel, head);
         }
         BuildEars(site, tunnel, digSite, built);
-        BuildHand(head, digSite, strokes);
         SetupTools.SetField(hero.AddComponent<DigCrawl>(), "digSite", digSite);
         BuildDebris(site.transform, digSite, strokes, built.Lamp, EarthOf(toDig[0], dressing, digLayers));
         return digSite;
@@ -148,6 +147,7 @@ public static class DigBuilder
         Interactable dig = SetupTools.MakeUsable(block, isRoot ? "dig through the root" : "dig", seconds, true);
         // The block fills its tile, so its middle is far from where he stands: he reaches it from the tile before.
         SetupTools.SetNumber(dig, "reach", layout.tileSize * DigReachInTiles);
+        SetupTools.SetNumber(dig, "handWork", (int)HandWork.Spade);
         EarthBlock earthBlock = block.AddComponent<EarthBlock>();
         SetupTools.SetArray(earthBlock, "pieces", pieces);
         SetupTools.SetArray(earthBlock, "lumps", DigPropBuilder.EarthLumps(block.transform, layout, height, earth));
@@ -273,17 +273,6 @@ public static class DigBuilder
         SetupTools.SetField(hints, "tunnel", tunnel);
         SetupTools.SetField(hints, "lamp", built.Lamp);
         built.Thinkers.Add(hints);
-    }
-
-    /// <summary>The hero's hand with the spoon under his head, and the lean of his head with every stroke.</summary>
-    private static void BuildHand(Transform head, DigSite digSite, DigStrokes strokes)
-    {
-        GameObject rig = SetupTools.Child(head, "Dig Hand");
-        DigHands hands = rig.AddComponent<DigHands>();
-        SetupTools.SetField(hands, "digSite", digSite);
-        SetupTools.SetField(hands, "strokes", strokes);
-        SetupTools.SetField(hands, "shapes", DigPropBuilder.HandWithSpoon(rig.transform));
-        SetupTools.SetField(head.gameObject.AddComponent<DigNod>(), "strokes", strokes);
     }
 
     private static void BuildDebris(Transform site, DigSite digSite, DigStrokes strokes, Lamp lamp, Material earth)

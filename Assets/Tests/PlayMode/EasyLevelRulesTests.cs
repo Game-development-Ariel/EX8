@@ -20,6 +20,9 @@ public class EasyLevelRulesTests
     // Longer than eating or drinking takes.
     private const float SecondsOfAMeal = 5f;
 
+    // Longer than the hand needs to go down with one thing and come up with another.
+    private const float SecondsToChangeHands = 0.7f;
+
     private readonly FastClock clock = new FastClock();
     private int daysLost;
 
@@ -122,6 +125,7 @@ public class EasyLevelRulesTests
         Assert.AreEqual(meals.Length, stash.Things.Count);
         Assert.LessOrEqual(hunger.Part, before, "Taking and hiding doesn't feed him.");
 
+        HeroHands hands = Object.FindAnyObjectByType<HeroHands>();
         using (var input = new FakeInput())
         {
             for (int i = 0; i < meals.Length; i++)
@@ -129,11 +133,13 @@ public class EasyLevelRulesTests
                 Meal next = eating.Next;
                 before = hunger.Part;
                 yield return Press(input, Key.R);
-                Assert.IsTrue(next.ShapeInHand.gameObject.activeSelf, "The food is in his hand.");
+                yield return new WaitForSeconds(SecondsToChangeHands);
+                Assert.AreEqual(ShapeOf(next), hands.Shown, "The food is in his hand.");
                 yield return new WaitForSeconds(SecondsOfAMeal);
                 Assert.Greater(hunger.Part, before);
                 Assert.AreEqual(0, next.MouthfulsLeft);
-                Assert.IsFalse(next.ShapeInHand.gameObject.activeSelf, "The hand is down again.");
+                yield return new WaitForSeconds(SecondsToChangeHands);
+                Assert.AreNotEqual(ShapeOf(next), hands.Shown, "The hand is empty again.");
             }
         }
         Assert.IsNull(eating.Next, "He ate it all.");
@@ -182,6 +188,11 @@ public class EasyLevelRulesTests
         new TestActions().FinishNextTask();
         yield return null;
         yield return null;
+    }
+
+    private static HeldThing ShapeOf(Meal meal)
+    {
+        return meal.GetComponent<Pickup>().Kind == ItemKind.Food ? HeldThing.Bread : HeldThing.Water;
     }
 
     private static IEnumerator Press(FakeInput input, Key key)

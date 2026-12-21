@@ -13,13 +13,13 @@ public class LitByRoom : MonoBehaviour
 
     private static readonly int LitAt = Shader.PropertyToID("_LitAt");
 
-    private MaterialPropertyBlock light;
+    private MaterialPropertyBlock look;
     private Renderer[] parts;
     private uint current;
 
     private void Awake()
     {
-        light = new MaterialPropertyBlock();
+        look = new MaterialPropertyBlock();
         parts = GetComponentsInChildren<Renderer>(true);
     }
 
@@ -27,10 +27,10 @@ public class LitByRoom : MonoBehaviour
     {
         Vector4 place = transform.position + Vector3.up * middle;
         place.w = 1f;
-        light.SetVector(LitAt, place);
+        look.SetVector(LitAt, place);
         foreach (Renderer part in parts)
         {
-            part.SetPropertyBlock(light);
+            part.SetPropertyBlock(look);
         }
         uint groups = rooms.At(transform.position);
         if (groups == current || groups == 0)

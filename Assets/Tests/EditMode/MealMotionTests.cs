@@ -25,7 +25,7 @@ public class MealMotionTests
     [Test]
     public void TheFoodGetsSmaller()
     {
-        Assert.AreEqual(1f, MealMotion.SizeLeft(0, Count, 0.4f));
-        Assert.AreEqual(0.4f, MealMotion.SizeLeft(Count, Count, 0.4f), 0.001f);
+        Assert.AreEqual(1f, MealMotion.SizeLeft(0, Count));
+        Assert.AreEqual(0.45f, MealMotion.SizeLeft(Count, Count), 0.001f);
     }
 }
