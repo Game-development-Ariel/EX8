@@ -91,6 +91,13 @@ public class Interactable : MonoBehaviour
         isLocked = false;
     }
 
+    /// <summary>Something is in the way now: the thing can't be used until Unlock. What was done so far is kept.</summary>
+    public void Lock()
+    {
+        isLocked = true;
+        IsBeingHeld = false;
+    }
+
     private void Use()
     {
         Progress = 0f;

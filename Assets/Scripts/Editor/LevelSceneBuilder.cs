@@ -95,7 +95,8 @@ public static class LevelSceneBuilder
             guardsWay.UnionWith(route.WalkedTiles(layout));
         }
         LevelPropBuilder.MapProps(layout, tunnel.transform);
-        LevelPropBuilder.SymbolProps(layout, dressing, tunnel.transform);
+        LevelPropBuilder.SymbolProps(layout, tunnel.transform);
+        LevelPropBuilder.PrayerSigns(level, dressing, tunnel.transform);
         LevelPropBuilder.Dress(layout, dressing, guardsWay, tunnel.transform);
 
         Vector3 start = layout.TileCenter(layout.HeroStartTile());
@@ -346,6 +347,8 @@ public static class LevelSceneBuilder
         SceneBuilder.AddSound(effects, GameAssets.TaskDone, "Memory");
         SceneBuilder.AddSound(effects, GameAssets.Prayed, "Memory");
         SceneBuilder.AddSound(effects, GameAssets.MemoryFound, "Memory");
+        SceneBuilder.AddSound(effects, GameAssets.BiteTaken, "Bite");
+        SceneBuilder.AddSound(effects, GameAssets.GulpTaken, "Gulp");
         SceneBuilder.AddSound(effects, GameAssets.LampBuilt, "Click");
         SceneBuilder.AddSound(effects, GameAssets.LampSwitched, "Click");
         SceneBuilder.AddSound(effects, GameAssets.PowerOut, "Rumble");

@@ -141,6 +141,17 @@ public static class SetupTools
         return interactable;
     }
 
+    /// <summary>Sets a private [SerializeField] vector.</summary>
+    public static void SetVector(Object target, string field, Vector3 value)
+    {
+        SerializedProperty property = Property(target, field);
+        if (property != null)
+        {
+            property.vector3Value = value;
+            property.serializedObject.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
     /// <summary>A new object that is a child of the parent (or a root object when the parent is null).</summary>
     public static GameObject Child(Transform parent, string name)
     {

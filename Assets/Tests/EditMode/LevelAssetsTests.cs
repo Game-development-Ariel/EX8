@@ -94,6 +94,30 @@ public class LevelAssetsTests
         }
     }
 
+    [Test]
+    public void HePraysOnlyOnTheMattressAndInHidingPlacesNextToAWall()
+    {
+        foreach (string path in LevelPaths)
+        {
+            LevelSettings level = AssetDatabase.LoadAssetAtPath<LevelSettings>(path);
+            LevelLayout layout = level.layout;
+            int hidingPlaces = level.praysInHidingPlaces ? layout.FindAll(LevelLayout.Hiding).Count : 0;
+
+            List<Vector2Int> tiles = level.PrayerTiles();
+
+            Assert.AreEqual(1 + hidingPlaces, tiles.Count, level.name);
+            foreach (Vector2Int tile in tiles)
+            {
+                char symbol = layout.SymbolAt(tile);
+                Assert.IsTrue(symbol == LevelLayout.Mattress || symbol == LevelLayout.Hiding, level.name + " " + tile);
+                Vector2Int wall = layout.WallToLookAt(tile);
+                Assert.IsTrue(layout.IsWall(wall), level.name + " " + tile + ": the sign needs a wall.");
+                Assert.IsTrue(layout.IsNiche(tile) || wall != tile + layout.FirstWallSide(tile),
+                    level.name + " " + tile + ": the crates cover the sign.");
+            }
+        }
+    }
+
     // One tile in the middle of each way between the junction and the storeroom of the easy level, as (column, row).
     private static readonly Vector2Int WestPassage = new Vector2Int(11, 6);
     private static readonly Vector2Int MiddlePassage = new Vector2Int(16, 5);

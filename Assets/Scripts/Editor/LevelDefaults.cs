@@ -72,10 +72,10 @@ public static class LevelDefaults
         "#......####.####.###.#####",
         "#......#xxx.####.H##.#####",
         "########x##.####.###.H####",
-        "########x#BQ.....###.#####",
+        "########x#B......###.#####",
         "########x##C####.###.#####",
         "########xxxxxssssss..T####",
-        "#############sFWssQ#######",
+        "#############sFWsss#######",
         "#############ssssss#######",
         "#############H############",
         "##########################",
@@ -96,7 +96,7 @@ public static class LevelDefaults
         "#######~~~B..........xxx......c###",
         "###############T.#################",
         "#############ssssss###############",
-        "#############sFWssQ###############",
+        "#############sFWsss###############",
         "#############ssssss###############",
         "##################################",
         "##################################",
@@ -326,6 +326,7 @@ public static class LevelDefaults
         level.foodLostPerMinute = EasyFoodLostPerMinute;
         level.guardsFeelWithinMeters = EasyGuardsFeelWithinMeters;
         level.memories = new[] { MemoryOfShabbat, MemoryOfTheNames };
+        level.praysInHidingPlaces = true;
     }
 
     // Stage 3, "day 140": build the lamp from two cables and a bulb, and dig the first three meters. Two guards, two cameras,
@@ -345,6 +346,7 @@ public static class LevelDefaults
         level.hopeLostPerMinute = MediumHopeLostPerMinute;
         level.hopeLostWhenCaught = MediumHopeLostWhenCaught;
         level.prayerSeconds = MediumPrayerSeconds;
+        level.praysInHidingPlaces = true;
         level.secondsBetweenPrayers = MediumSecondsBetweenPrayers;
         level.verses = new[] { LiftMyEyes, WaitForTheLord };
         level.digSecondsPerMeter = MediumDigSecondsPerMeter;

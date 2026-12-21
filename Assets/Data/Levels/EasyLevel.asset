@@ -49,6 +49,7 @@ MonoBehaviour:
   - "Friday evening. Everyone around the table.\nThey are keeping my chair."
   - "A note with the names of my family.\nI read them one by one, without a sound."
   prayerSeconds: 4
+  praysInHidingPlaces: 1
   secondsBetweenPrayers: 60
   verses:
   - "\"\u05E7\u05D5\u05D4 \u05D0\u05DC \u05D4' \u05D7\u05D6\u05E7 \u05D5\u05D9\u05D0\u05DE\u05E5 \u05DC\u05D1\u05DA\"\n\u05EA\u05D4\u05DC\u05D9\u05DD \u05DB\u05D6, \u05D9\u05D3"

@@ -65,6 +65,7 @@ public static class LevelGameBuilder
 
     // He prays standing in the quiet place itself, and not from next to it.
     private const float QuietPlaceReach = 1f;
+    private const string PromptWhenNotQuiet = "someone is too close to pray";
 
     // The cell check: the stops on a route are counted from 1 in the level's asset, and from 0 in the game.
     private const int FirstStopNumber = 1;
@@ -122,7 +123,7 @@ public static class LevelGameBuilder
         {
             tasks.Add(FoodTask(level, taskParent, stash, carrier, pickups));
         }
-        BuildQuietPlaces(level, things, mattressObject.transform, hero.GetComponent<Prayer>());
+        BuildQuietPlaces(level, things, hero.GetComponent<Prayer>());
         DiscoveryBuilder.BuildMemories(level, things, built);
         DiscoveryBuilder.LetGuardsFeel(level, game, guardWalks);
 
@@ -132,6 +133,8 @@ public static class LevelGameBuilder
         SetupTools.SetField(built.Tasks, "taskDone", GameAssets.TaskDone);
         built.Thinkers.Add(built.Tasks);
 
+        built.Hunger = BuildHunger(level, game);
+        MealBuilder.Build(built, hero, head, pickups);
         BuildRules(level, game, mattress, built);
         if (level.hasBreakingPoint)
         {
@@ -202,13 +205,13 @@ public static class LevelGameBuilder
         {
             Transform crate = LevelPropBuilder.Anchor(things, "Food", layout, tile);
             GameObject bread = LevelPropBuilder.Food(crate);
-            pickups.Add(MakePickup(crate.gameObject, bread, ItemKind.Food, "take the bread", 0f, carrier));
+            pickups.Add(MakePickup(crate.gameObject, bread, ItemKind.Food, level.foodAtStart > 0f ? "eat some bread and take the rest" : "take the bread", 0f, carrier));
         }
         foreach (Vector2Int tile in layout.FindAll(LevelLayout.Water))
         {
             GameObject crates = PropBuilder.WaterOnCrates(layout.TileCenter(tile), out GameObject bottle);
             crates.transform.SetParent(things, true);
-            pickups.Add(MakePickup(crates, bottle, ItemKind.Water, "take the water", 0f, carrier));
+            pickups.Add(MakePickup(crates, bottle, ItemKind.Water, level.foodAtStart > 0f ? "drink some water and take the rest" : "take the water", 0f, carrier));
         }
         foreach (Vector2Int tile in layout.FindAll(LevelLayout.Cable))
         {
@@ -537,23 +540,35 @@ public static class LevelGameBuilder
 
     // ---------------------------------------------------------------- quiet places, rules, and the story
 
-    /// <summary>The places where he can pray: his mattress, and every quiet corner on the map.</summary>
-    private static void BuildQuietPlaces(LevelSettings level, Transform things, Transform mattress, Prayer prayer)
+    /// <summary>The places where he can pray: his mattress, and the hiding places in most levels.</summary>
+    private static void BuildQuietPlaces(LevelSettings level, Transform things, Prayer prayer)
     {
-        LevelLayout layout = level.layout;
-        var places = new List<Vector3> { mattress.position };
-        foreach (Vector2Int tile in layout.FindAll(LevelLayout.Quiet))
-        {
-            places.Add(layout.TileCenter(tile));
-        }
-        foreach (Vector3 position in places)
+        foreach (Vector2Int tile in level.PrayerTiles())
         {
             GameObject place = SetupTools.Child(things, "Quiet Place");
-            place.transform.position = position;
+            place.transform.position = level.layout.TileCenter(tile);
             Interactable pray = SetupTools.MakeUsable(place, "pray", level.prayerSeconds, false);
             SetupTools.SetNumber(pray, "reach", QuietPlaceReach);
+            SetupTools.SetText(pray, "promptWhileLocked", PromptWhenNotQuiet);
             SetupTools.SetField(place.AddComponent<QuietPlace>(), "prayer", prayer);
         }
+    }
+
+    /// <summary>The hero's hunger, or null in a level without it.</summary>
+    private static Hunger BuildHunger(LevelSettings level, GameObject game)
+    {
+        if (level.foodAtStart <= 0f)
+        {
+            return null;
+        }
+        Hunger hunger = game.AddComponent<Hunger>();
+        SetupTools.SetNumber(hunger, "atStart", level.foodAtStart);
+        SetupTools.SetNumber(hunger, "lostPerMinute", level.foodLostPerMinute);
+        SetupTools.SetField(hunger, "heroAwake", GameAssets.HeroAwake);
+        SetupTools.SetField(hunger, "foodEaten", GameAssets.FoodEaten);
+        SetupTools.SetField(hunger, "levelWon", GameAssets.LevelWon);
+        SetupTools.SetField(hunger, "dayLost", GameAssets.DayLost);
+        return hunger;
     }
 
     /// <summary>The rules of the level: winning, the price of a catch, the hope that runs down, the last prayer, the lost day and the bombings.</summary>
@@ -569,17 +584,6 @@ public static class LevelGameBuilder
         SetupTools.SetFlag(built.Round, "endsOnMattress", !level.isLastLevel);
         SetupTools.SetField(built.Round, "dayLost", GameAssets.DayLost);
         SetupTools.SetNumber(built.Round, "catchesThatLoseTheDay", level.catchesThatLoseTheDay);
-
-        if (level.foodAtStart > 0f)
-        {
-            built.Hunger = game.AddComponent<Hunger>();
-            SetupTools.SetNumber(built.Hunger, "atStart", level.foodAtStart);
-            SetupTools.SetNumber(built.Hunger, "lostPerMinute", level.foodLostPerMinute);
-            SetupTools.SetField(built.Hunger, "heroAwake", GameAssets.HeroAwake);
-            SetupTools.SetField(built.Hunger, "foodEaten", GameAssets.FoodEaten);
-            SetupTools.SetField(built.Hunger, "levelWon", GameAssets.LevelWon);
-            SetupTools.SetField(built.Hunger, "dayLost", GameAssets.DayLost);
-        }
 
         HopeDrain drain = game.AddComponent<HopeDrain>();
         SetupTools.SetField(drain, "hope", built.Hope);

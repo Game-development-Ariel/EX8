@@ -75,8 +75,8 @@ public static class HudBuilder
     private static readonly Color TaskListColor = new Color(0.9f, 0.87f, 0.8f, 0.85f);
     private static readonly Color TaskListEdgeColor = new Color(0f, 0f, 0f, 0.7f);
 
-    // The word "listening" at the top of the screen, and the line of keys in the bottom left corner of a level.
-    private static readonly Vector2 ListeningPosition = new Vector2(0f, -40f);
+    // The word "listening" under the task list, so the two never cover each other on a narrow screen, and the line of keys in the bottom left corner of a level.
+    private static readonly Vector2 ListeningPosition = new Vector2(0f, -310f);
     private static readonly Vector2 ListeningSize = new Vector2(600f, 36f);
     private const int ListeningFontSize = 24;
     private static readonly Vector2 KeysLinePosition = new Vector2(40f, 36f);

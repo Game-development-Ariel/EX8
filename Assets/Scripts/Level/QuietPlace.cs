@@ -1,8 +1,9 @@
 using UnityEngine;
 
 /// <summary>
-/// A quiet place in the tunnel: the mattress, and the corners the map marks. Holding the action key here is a prayer.
-/// The place only passes it on: the rules of the prayer are in Prayer, on the hero.
+/// A place to pray: the mattress and the hiding places, marked with the sign the captives before him scratched on the wall.
+/// Holding the action key here is a prayer. While a guard is close the place is locked, and its words say why.
+/// The rules of the prayer itself are in Prayer, on the hero.
 /// </summary>
 [RequireComponent(typeof(Interactable))]
 public class QuietPlace : MonoBehaviour
@@ -24,5 +25,17 @@ public class QuietPlace : MonoBehaviour
     private void OnDisable()
     {
         interactable.Used -= prayer.Pray;
+    }
+
+    private void Update()
+    {
+        if (prayer.IsQuiet())
+        {
+            interactable.Unlock();
+        }
+        else
+        {
+            interactable.Lock();
+        }
     }
 }

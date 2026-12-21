@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -102,6 +103,9 @@ public class LevelSettings : ScriptableObject
     [Tooltip("Seconds the key is held for a prayer. The design: 4, 5, 6")]
     [Min(0.1f)] public float prayerSeconds = 4f;
 
+    [Tooltip("True when he can pray in the hiding places too. False: only on his mattress, as in the design of the last night")]
+    public bool praysInHidingPlaces;
+
     [Tooltip("Seconds between one prayer and the next. The design: 60, 90, 120")]
     [Min(0f)] public float secondsBetweenPrayers = 60f;
 
@@ -134,4 +138,15 @@ public class LevelSettings : ScriptableObject
 
     [Tooltip("The number of the stop on his route that is the cell door, counted from 1")]
     [Min(1)] public int cellDoorStop = 3;
+
+    /// <summary>The tiles where he can pray: his mattress, and the hiding places if the level allows it.</summary>
+    public List<Vector2Int> PrayerTiles()
+    {
+        List<Vector2Int> tiles = layout.FindAll(LevelLayout.Mattress);
+        if (praysInHidingPlaces)
+        {
+            tiles.AddRange(layout.FindAll(LevelLayout.Hiding));
+        }
+        return tiles;
+    }
 }

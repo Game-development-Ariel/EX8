@@ -33,7 +33,7 @@ public static class LevelPropBuilder
     private const float PulledAsidePileDepth = 0.45f;
     // The whole pile is moved back by the bag's length divided by this (a quarter of a bag), so the shifted rows stay in the middle.
     private const float PartOfBagThePileMovesBack = 4f;
-    private const int DeadEndWalls = 3; // A tile with walls on this many sides is a niche, and needs no crates to hide behind.
+    private const float SignLightDistance = 0.6f; // How far in front of the wall the light of a prayer sign is.
 
     // ---- rubble
     private const int RubbleStones = 7;
@@ -175,7 +175,7 @@ public static class LevelPropBuilder
     /// cables, sandbags, the earth he digs) are built by LevelGameBuilder, and the doors, the mattress and the cameras
     /// by the level's builder.
     /// </summary>
-    public static void SymbolProps(LevelLayout layout, LevelDressing dressing, Transform tunnel)
+    public static void SymbolProps(LevelLayout layout, Transform tunnel)
     {
         Transform props = SetupTools.Child(tunnel, "Level Things").transform;
         for (int row = 0; row < layout.RowCount; row++)
@@ -187,10 +187,6 @@ public static class LevelPropBuilder
                 {
                     case LevelLayout.Hiding:
                         HidingPlace(props, layout, tile);
-                        break;
-                    case LevelLayout.Quiet:
-                    case LevelLayout.Mattress:
-                        QuietLight(props, layout, dressing, tile);
                         break;
                     case LevelLayout.TallyMarks:
                         PropBuilder.TallyMarksOnWall(props, layout, tile);
@@ -352,12 +348,7 @@ public static class LevelPropBuilder
     /// </summary>
     private static void HidingPlace(Transform parent, LevelLayout layout, Vector2Int tile)
     {
-        int walls = 0;
-        foreach (Vector2Int side in LevelLayout.FourSides)
-        {
-            walls += layout.IsWall(tile + side) ? 1 : 0;
-        }
-        if (walls >= DeadEndWalls)
+        if (layout.IsNiche(tile))
         {
             return;
         }
@@ -369,16 +360,23 @@ public static class LevelPropBuilder
         }
     }
 
-    /// <summary>The soft light over a quiet place, so the player can find it. The dressing sets its color and strength.</summary>
-    private static void QuietLight(Transform parent, LevelLayout layout, LevelDressing dressing, Vector2Int tile)
+    /// <summary>
+    /// Marks every place where he can pray: the sign on the wall next to it, and a soft light on the sign, so the player
+    /// sees it from far. The dressing sets the color and the strength of the light.
+    /// </summary>
+    public static void PrayerSigns(LevelSettings level, LevelDressing dressing, Transform tunnel)
     {
-        if (dressing.quietLightIntensity <= 0f)
+        Transform signs = SetupTools.Child(tunnel, "Prayer Signs").transform;
+        foreach (Vector2Int tile in level.PrayerTiles())
         {
-            return;
+            Transform sign = PropBuilder.PrayerSignOnWall(signs, level.layout, level.layout.WallToLookAt(tile), tile);
+            if (dressing.quietLightIntensity > 0f)
+            {
+                Light glow = PropBuilder.Glow(signs, dressing.quietLightColor, dressing.quietLightRange, dressing.quietLightIntensity);
+                glow.name = "Light on the Sign";
+                glow.transform.position = sign.position - sign.forward * SignLightDistance;
+            }
         }
-        Light glow = PropBuilder.Glow(parent, dressing.quietLightColor, dressing.quietLightRange, dressing.quietLightIntensity);
-        glow.name = "Quiet Place";
-        glow.transform.position = layout.TileCenter(tile) + Vector3.up * (layout.wallHeight * Proportions.Half);
     }
 
     /// <summary>
@@ -442,11 +440,21 @@ public static class LevelPropBuilder
         GameObject bread = SetupTools.Child(anchor, "Bread");
         for (int i = 0; i < BreadLoaves; i++)
         {
-            PropBuilder.Shape(bread.transform, "Loaf", PrimitiveType.Sphere,
-                new Vector3((i - 1) * BreadSize.x * BreadSpacing, AidCrateSize.y + BreadSize.y * Proportions.Half, AidCrateSize.z * Proportions.Half), BreadSize,
-                GameAssets.Plain("Bread", BreadColor));
+            Loaf(bread.transform, new Vector3((i - 1) * BreadSize.x * BreadSpacing, AidCrateSize.y + BreadSize.y * Proportions.Half, AidCrateSize.z * Proportions.Half));
         }
         return bread;
+    }
+
+    /// <summary>One loaf of bread.</summary>
+    public static void Loaf(Transform parent, Vector3 place)
+    {
+        Loaf(parent, place, GameAssets.Plain("Bread", BreadColor));
+    }
+
+    /// <summary>The loaf in another material: the one in the hero's hand is darker, because it is right at his eyes.</summary>
+    public static void Loaf(Transform parent, Vector3 place, Material bread)
+    {
+        PropBuilder.Shape(parent, "Loaf", PrimitiveType.Sphere, place, BreadSize, bread);
     }
 
     /// <summary>The bulb that is left in the broken lamp: a small glass that hangs under the lamp's shade, at the given place.</summary>

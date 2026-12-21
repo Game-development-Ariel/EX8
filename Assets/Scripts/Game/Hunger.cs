@@ -2,7 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// How much food and water the hero has in him. It goes down with time, and while he is hungry his hope falls faster.
-/// Bringing food and water home fills it. This is why the food is worth the danger.
+/// Every mouthful on the way fills him a little, and bringing food and water home fills him all the way.
+/// This is why the food is worth the danger.
 /// </summary>
 public class Hunger : MonoBehaviour
 {
@@ -51,6 +52,12 @@ public class Hunger : MonoBehaviour
         foodEaten.Unsubscribe(Eat);
         levelWon.Unsubscribe(Stop);
         dayLost.Unsubscribe(Stop);
+    }
+
+    /// <summary>One mouthful of food or water.</summary>
+    public void Feed(float amount)
+    {
+        food = Mathf.Min(food + amount, HungerRules.Full);
     }
 
     private void Begin()

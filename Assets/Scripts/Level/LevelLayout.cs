@@ -13,7 +13,7 @@ using UnityEngine;
 ///  @  where the hero wakes up (without it, he wakes up on the mattress)      S  the mattress
 ///  N  the journal      D  the cell door      d  the electrical room's door      W  water      F  food
 ///  L  floor with a bulb above it      M  a broken lamp      K  the bucket      P  a puddle
-///  H  a hiding place      Q  a quiet corner      B  sandbags      c  a cable      g  where a guard sits
+///  H  a hiding place      B  sandbags      c  a cable      g  where a guard sits
 ///  x  rubble (slow to cross)      m  a memory of the family
 /// The tunnel the hero digs:
 ///  =  already dug      ~  earth not dug yet      Y  the root that blocks the last meter      O  the way out
@@ -45,7 +45,6 @@ public class LevelLayout : ScriptableObject
     public const char Bucket = 'K';
     public const char Puddle = 'P';
     public const char Hiding = 'H';
-    public const char Quiet = 'Q';
     public const char Sandbags = 'B';
     public const char Cable = 'c';
     public const char GuardSeat = 'g';
@@ -58,9 +57,10 @@ public class LevelLayout : ScriptableObject
     public const char WayOut = 'O';
 
     // Every character a map may use. A character that is not here is a typo, and a test looks for it.
-    private const string Legend = "#CVT.rseN@SDdWFLMKPHQBcgxm=~YO";
+    private const string Legend = "#CVT.rseN@SDdWFLMKPHBcgxm=~YO";
     private const string SolidSymbols = "#CVT";
     private const string DigSymbols = "=~YO";
+    private const int WallsOfNiche = 3;
 
     // North, east, south and west, as (column, row) steps. Row 0 is the north side.
     private static readonly Vector2Int[] Sides = { new Vector2Int(0, -1), new Vector2Int(1, 0), new Vector2Int(0, 1), new Vector2Int(-1, 0) };
@@ -181,6 +181,39 @@ public class LevelLayout : ScriptableObject
             }
         }
         return Vector2Int.zero;
+    }
+
+    /// <summary>True for a dead end: a tile with walls on three sides. The rock itself hides whoever stands in it.</summary>
+    public bool IsNiche(Vector2Int tile)
+    {
+        int walls = 0;
+        foreach (Vector2Int side in Sides)
+        {
+            walls += IsWall(tile + side) ? 1 : 0;
+        }
+        return walls >= WallsOfNiche;
+    }
+
+    /// <summary>
+    /// The wall that a person who stands on this tile looks at. In a niche it is the back wall, across from the way in.
+    /// Anywhere else it is the closest wall in a straight line, but not the first wall of the tile: the hiding crates stand there.
+    /// </summary>
+    public Vector2Int WallToLookAt(Vector2Int tile)
+    {
+        bool isNiche = IsNiche(tile);
+        Vector2Int crates = isNiche ? Vector2Int.zero : FirstWallSide(tile);
+        for (int steps = 1; steps < Mathf.Max(RowCount, ColumnCount); steps++)
+        {
+            foreach (Vector2Int side in Sides)
+            {
+                bool isSideOfNiche = isNiche && IsWall(tile - side);
+                if (side != crates && !isSideOfNiche && IsWall(tile + side * steps))
+                {
+                    return tile + side * steps;
+                }
+            }
+        }
+        return tile;
     }
 
     /// <summary>The first side of a wall tile that faces a tile one can stand on, or zero. A camera or a drawing on the wall faces that way.</summary>

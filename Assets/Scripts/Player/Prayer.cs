@@ -31,7 +31,6 @@ public class Prayer : MonoBehaviour
     [SerializeField] private GameEvent prayed;
 
     [Header("What he thinks")]
-    [SerializeField] private string thoughtWhenNotQuiet = "Not now. Someone is close.";
     [SerializeField] private string thoughtWhenTooSoon = "The words don't come yet. Later.";
     [SerializeField] private string thoughtWhenWornOut = "The words no longer reach me. I need something new.";
     [SerializeField] private string thoughtWhenFull = "I am as steady as I can be here. I will keep the words for a harder hour.";
@@ -60,14 +59,9 @@ public class Prayer : MonoBehaviour
         prayersWithTheseWords = 0;
     }
 
-    /// <summary>Called by a quiet place when the hero finished holding the key there.</summary>
+    /// <summary>Called by a quiet place when the hero finished holding the key there. The place is locked while it isn't quiet.</summary>
     public void Pray()
     {
-        if (!IsQuiet())
-        {
-            thoughts.Show(thoughtWhenNotQuiet, thoughtSeconds);
-            return;
-        }
         if (PrayerRules.SecondsToWait(Time.time, lastPrayerTime, secondsBetweenPrayers, prayersSaid) > 0f)
         {
             thoughts.Show(thoughtWhenTooSoon, thoughtSeconds);
@@ -99,7 +93,8 @@ public class Prayer : MonoBehaviour
         return learnedVerse.Length > 0 ? learnedVerse : verses[Mathf.Min(prayersSaid, verses.Length - 1)];
     }
 
-    private bool IsQuiet()
+    /// <summary>True when no guard is close to the hero, so he can pray.</summary>
+    public bool IsQuiet()
     {
         foreach (Transform guard in guards)
         {

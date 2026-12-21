@@ -348,7 +348,7 @@ flowchart LR
 | [StopOnEvent](Assets/Scripts/Game/StopOnEvent.cs) | מכבה סקריפטים כשאירוע עולה. ברמות: כשהיום נגמר (ניצחון או יום אבוד) השומרים והמצלמות מפסיקים לתפוס |
 | [Hope](Assets/Scripts/Player/Hope.cs), [HopeStates](Assets/Scripts/Player/HopeStates.cs), [HopeSpeed](Assets/Scripts/Player/HopeSpeed.cs) | התקווה (עם תקרה לכל רמה וסיבה לכל שינוי), ארבעת המצבים שלה, והשפעתה על מהירות ההליכה |
 | [HopeDrain](Assets/Scripts/Game/HopeDrain.cs), [LastPrayer](Assets/Scripts/Game/LastPrayer.cs), [DayEnd](Assets/Scripts/Game/DayEnd.cs) | התקווה שיורדת עם הזמן, "שמע ישראל" באפס הראשון, והיום שמתחיל מחדש באפס השני |
-| [Prayer](Assets/Scripts/Player/Prayer.cs), [PrayerRules](Assets/Scripts/Player/PrayerRules.cs), [QuietPlace](Assets/Scripts/Level/QuietPlace.cs) | התפילה: הכללים (כמה נותנת כל תפילה, כמה מחכים), והמקום השקט שמפעיל אותה |
+| [Prayer](Assets/Scripts/Player/Prayer.cs), [PrayerRules](Assets/Scripts/Player/PrayerRules.cs), [QuietPlace](Assets/Scripts/Level/QuietPlace.cs) | התפילה: הכללים (כמה נותנת כל תפילה, כמה מחכים), והמקום שמפעיל אותה: המזרן או מסתור, נעול כל עוד שומר קרוב |
 | [HebrewLine](Assets/Scripts/UI/HebrewLine.cs) | מחלקה סטטית בלי מצב: הופכת כל שורה עברית לסדר שה-Text הישן צריך, ומשאירה מספרים ומילים באנגלית בסדר שלהן. [ThoughtLine](Assets/Scripts/UI/ThoughtLine.cs) קורא לה ועובר לגופן העברי כשהמחשבה היא פסוק. נבדקת ב-[HebrewLineTests](Assets/Tests/EditMode/HebrewLineTests.cs) |
 | [Lamp](Assets/Scripts/Player/Lamp.cs) | המנורה של הגיבור: נבנית כשהמשימה נעשית, נדלקת ונכבית במקש F, נכבית כשנתפסים, ויש לה סוללה שמתרוקנת רק כשהיא דולקת |
 | [Listening](Assets/Scripts/Player/Listening.cs) | מקש ההקשבה: עובד רק בעמידה |
@@ -423,11 +423,12 @@ flowchart LR
 | יש רק דרך אחת, היא גם הדרך של השומר, וכל יציאה עוברת מול אותה מצלמה | ארבע דרכים למחסן, ולכל אחת סכנה אחרת: מצלמה, שומר, חדר השומרים, או פיר צר ואיטי. שומר אחד מקיף את המפה פעם לכל כיוון, והשני הולך באמצע | [LevelDefaults](Assets/Scripts/Editor/LevelDefaults.cs), `EasyLayout` |
 | אחרי הרבה היתפסויות זוחלים, ועדיף להתחיל מחדש | אחרי 4 היתפסויות היום מתחיל מחדש. המספר מהחזון: 100 חיים, 25 לכל היתפסות | [LevelRound](Assets/Scripts/Game/LevelRound.cs) |
 | אין דרך מעניינת להחזיר תקווה | שני זיכרונות בפינות צדדיות (15 תקווה כל אחד), ופסוק חדש ליד סימני הספירה, שמחזיר לתפילה את מלוא הכוח | [HopeMemory](Assets/Scripts/Items/HopeMemory.cs), [VerseOnTheWall](Assets/Scripts/Player/VerseOnTheWall.cs), [Prayer](Assets/Scripts/Player/Prayer.cs) |
-| האוכל לא מרגיש חשוב | מד אוכל ומים. מתחילים מ-30, ומתחת ל-25 התקווה יורדת פי שניים עד שמביאים אוכל ומים | [Hunger](Assets/Scripts/Game/Hunger.cs), [HungerRules](Assets/Scripts/Game/HungerRules.cs), [HungerBar](Assets/Scripts/UI/HungerBar.cs) |
+| האוכל לא מרגיש חשוב | מד אוכל ומים. מתחילים מ-30, ומתחת ל-25 התקווה יורדת פי שניים. כשלוקחים לחם או מים, הגיבור אוכל או שותה במקום, והמד עולה עם כל ביס ולגימה. הבאת שניהם למזרן ממלאת אותו | [Hunger](Assets/Scripts/Game/Hunger.cs), [Meal](Assets/Scripts/Items/Meal.cs), [MealInHand](Assets/Scripts/Player/MealInHand.cs), [HungerRules](Assets/Scripts/Game/HungerRules.cs), [HungerBar](Assets/Scripts/UI/HungerBar.cs) |
 | עומדים צמוד לקיר ליד השומר והוא לא רואה | השומר מרגיש מי שקרוב אליו (עד 1.6 מטר), לפניו או לצידו. לא מאחוריו, ולא בגומחת מסתור | [GuardVision](Assets/Scripts/Guard/GuardVision.cs), [HidingPlaces](Assets/Scripts/Guard/HidingPlaces.cs) |
+| אפשר להתפלל סתם באמצע המפה, בלי שום סימן | מתפללים רק על המזרן ובמקומות המסתור (ברמה הקשה: רק על המזרן, כמו בחזון). בכל מקום כזה חרוטים על הקיר מגן דוד והמילים "כאן שקט", עם אור חם. כששומר קרוב כתוב "someone is too close to pray" | [QuietPlace](Assets/Scripts/Level/QuietPlace.cs), [LevelPropBuilder](Assets/Scripts/Editor/LevelPropBuilder.cs), `PrayerSigns` |
 | לא ברור למה נתפסתי | ליד פס התקווה כתובה הסיבה, למשל "caught 2 of 4: a camera saw me". הסיבה מופיעה בכל שלוש הרמות | [LastCatch](Assets/Scripts/Game/LastCatch.cs) |
 
-המספרים נמצאים בהגדרות של כל רמה ([LevelSettings](Assets/Scripts/Level/LevelSettings.cs)), והערך 0 מכבה את הכלל. לכן הבינונית והקשה נשארו כמו שהיו, חוץ מהסיבה להיתפסות.
+המספרים נמצאים בהגדרות של כל רמה ([LevelSettings](Assets/Scripts/Level/LevelSettings.cs)), והערך 0 מכבה את הכלל. לכן הבינונית והקשה נשארו כמו שהיו, חוץ מהסיבה להיתפסות ומהמקומות שבהם מתפללים.
 
 ## תקלות שתוקנו
 
@@ -557,7 +558,7 @@ Unity -batchmode -projectPath <התיקייה> -runTests -testPlatform PlayMode 
 
 ## קרדיטים
 
-צלילי החפירה (`DigScrape`, `DigFall`, `DigClink`, `DigKnock`, `DigThud`, `DigBreath`, `DigRoot`, `DigRootCrack`), הצעדים של השומרים (`GuardStep`) וצליל הפיצוץ הרחוק (`Rumble.wav`) נוצרו בקוד, מרעש מסונן, בלי הקלטות. לכל צליל חפירה יש כמה גרסאות, כדי שהעבודה לא תישמע כמו לולאה.
+צלילי החפירה (`DigScrape`, `DigFall`, `DigClink`, `DigKnock`, `DigThud`, `DigBreath`, `DigRoot`, `DigRootCrack`), הצעדים של השומרים (`GuardStep`) וצליל הפיצוץ הרחוק (`Rumble.wav`), והביס והלגימה (`Bite.wav`, `Gulp.wav`) נוצרו בקוד, מרעש מסונן, בלי הקלטות. לכל צליל חפירה יש כמה גרסאות, כדי שהעבודה לא תישמע כמו לולאה.
 
 צליל המכות כשנתפסים (`Beating.wav`) נבנה משני צלילים חינמיים של [Mixkit](https://mixkit.co/free-sound-effects/punch/), ברישיון Mixkit (בלי חובת קרדיט): "Strong punches to the body" ו-"Body cutting impact".
 

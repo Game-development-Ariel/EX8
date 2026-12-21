@@ -16,6 +16,9 @@ public class EasyLevelRulesTests
     // The food runs down under a quarter in this time, and with room to spare.
     private const float SecondsUntilHungry = 70f;
 
+    // Longer than eating or drinking takes.
+    private const float SecondsOfAMeal = 5f;
+
     private readonly FastClock clock = new FastClock();
     private int daysLost;
 
@@ -92,6 +95,38 @@ public class EasyLevelRulesTests
         Assert.IsTrue(hunger.IsHungry);
         GameFiles.Event("FoodEaten").Raise();
         Assert.IsFalse(hunger.IsHungry);
+    }
+
+    [UnityTest]
+    public IEnumerator EveryBreadAndWaterFillsHimOnTheSpotAndOnlyOnce()
+    {
+        Hunger hunger = Object.FindAnyObjectByType<Hunger>();
+        Meal[] meals = Object.FindObjectsByType<Meal>(FindObjectsSortMode.None);
+        Assert.AreEqual(2, meals.Length, "Bread and water.");
+        foreach (Meal meal in meals)
+        {
+            float before = hunger.Part;
+            Use(meal);
+            yield return new WaitForSeconds(SecondsOfAMeal);
+            Assert.Greater(hunger.Part, before);
+            Assert.AreEqual(0, meal.MouthfulsLeft);
+            Assert.IsFalse(meal.ShapeInHand.gameObject.activeSelf, "The hand is down again.");
+        }
+
+        // A catch puts back what he carried.
+        meals[0].GetComponent<Pickup>().PutBack();
+        yield return null;
+        float afterTheCatch = hunger.Part;
+        Use(meals[0]);
+        yield return new WaitForSeconds(SecondsOfAMeal);
+        Assert.LessOrEqual(hunger.Part, afterTheCatch, "Taking it again after a catch doesn't feed him twice.");
+    }
+
+    private static void Use(Meal meal)
+    {
+        Interactable thing = meal.GetComponent<Interactable>();
+        Assert.IsTrue(thing.enabled);
+        thing.Hold(1f);
     }
 
     private void CountLostDay()

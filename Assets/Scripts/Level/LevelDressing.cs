@@ -83,8 +83,8 @@ public class LevelDressing : ScriptableObject
     [Tooltip("The colors of the earth the hero digs through, from the sandbags outward: sand, wet brown earth, dark earth")]
     public Color[] earthLayers = new Color[0];
 
-    [Header("Quiet places (the mattress and every Q)")]
-    [Tooltip("The color of the soft light over a quiet place")]
+    [Header("Places to pray (the mattress and the hiding places)")]
+    [Tooltip("The color of the soft light on the sign of a place to pray")]
     public Color quietLightColor = Color.white;
 
     [Tooltip("How bright it is. 0 turns the marking off")]
