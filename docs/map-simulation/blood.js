@@ -1,6 +1,6 @@
-// Old blood on the pages of the journal: a splash, the drag of three fingers, and the print of a thumb where the page is turned.
-function paintBlood(canvas) {
-  const q = canvas.getContext('2d'), w = canvas.width, h = canvas.height; let seed = 7;
+// Old blood, on the pages of the journal and on the walls of the dead end.
+/** The shapes that blood leaves. The same seed always gives the same marks. */
+function bloodBrush(q, seed) {
   const rnd = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; };   // always the same marks, so they never cover the words
   /** A drop with an uneven edge. Blood dries from the outside, so the rim is darker. */
   function drop(x, y, r, long = 1, turn = 0, alpha = .8) {
@@ -28,6 +28,26 @@ function paintBlood(canvas) {
     for (let k = 3; k < r * 2; k += 5.2) { q.lineWidth = rnd(1.7, 3); q.beginPath(); for (let i = 0; i <= 50; i++) { const t = i / 50 * Math.PI * 2, d = k + Math.sin(t * 3 + k * .05) * 2; q.globalAlpha = .62; if (rnd(0, 1) < .06) q.moveTo(Math.cos(t) * d, Math.sin(t) * d * .9 + r * .25); else q.lineTo(Math.cos(t) * d, Math.sin(t) * d * .9 + r * .25); } q.stroke(); }
     q.restore();
   }
+  /** A drop that ran down the wall, and stopped when it dried. */
+  function drip(x, y, long, wide) {
+    q.save(); q.lineCap = 'round'; q.strokeStyle = '#6a110c'; let a = x; for (let i = 0; i < 24; i++) { const b = a + rnd(-1.6, 1.6); q.globalAlpha = .72 - i * .012; q.lineWidth = wide * (1 - i / 24 * .55); q.beginPath(); q.moveTo(a, y + long * i / 24); q.lineTo(b, y + long * (i + 1) / 24); q.stroke(); a = b; } q.restore();
+    drop(a, y + long, wide * .85, 1.4, 1.57, .85);
+  }
+  /** An open hand that leaned on the wall and slid down: the print on top, and dry lines under the palm and the fingers. */
+  function hand(x, y, k, slide) {
+    const tips = [[-46, -78, -.32, 50], [-17, -104, -.1, 58], [14, -102, .08, 56], [43, -80, .27, 46]];
+    q.save(); q.lineCap = 'round';
+    for (let i = 0; i < 130; i++) { const at = rnd(-58, 58), from = rnd(0, 40), len = slide * rnd(.25, 1) * (1 - Math.abs(at) / 110); q.strokeStyle = ['#7d150e', '#5e0d09', '#92231a'][i % 3]; q.lineWidth = rnd(.8, 4.2) * k; q.globalAlpha = rnd(.12, .42); q.beginPath(); q.moveTo(x + at * k, y + from * k); q.quadraticCurveTo(x + (at + 6) * k, y + from * k + len * .5, x + (at * .86 + rnd(-3, 10)) * k, y + from * k + len); q.stroke(); }
+    q.restore();
+    drop(x - 20 * k, y + 14 * k, 31 * k, 1.15, 1.4, .72); drop(x + 24 * k, y + 8 * k, 29 * k, 1.2, 1.7, .7); drop(x, y - 20 * k, 27 * k, 1.8, 0, .7); drop(x + 2 * k, y + 2 * k, 38 * k, 1.1, 0, .6);
+    for (const [dx, dy, turn, len] of tips) { drop(x + dx * k, y + dy * k, 11.5 * k, len / 23, 1.57 + turn, .74); drop(x + (dx - Math.sin(-turn) * len * .62) * k, y + (dy - len * .62) * k, 11 * k, 1.25, 1.57 + turn, .8); }
+    drop(x + 74 * k, y - 4 * k, 13 * k, 2.3, -.75, .72);
+  }
+  return { drop, splash, drag, thumb, drip, hand };
+}
+/** On the journal: a splash, the drag of three fingers, and the print of a thumb where the page is turned. */
+function paintBlood(canvas) {
+  const w = canvas.width, h = canvas.height, { splash, drag, thumb } = bloodBrush(canvas.getContext('2d'), 7);
   splash(w * .3, h * .5, 40, 70, 260); drag(w * .09, h * .7, 330, -.16); thumb(w * .035, h * .4, 38, .35);
   splash(w * .955, h * .9, 25, 26, 150, 2.6, 5); thumb(w * .992, h * .52, 34, -.4);
   splash(w * .56, h * .06, 9, 12, 90, .2, 3);

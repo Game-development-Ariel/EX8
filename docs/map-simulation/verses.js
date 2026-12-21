@@ -161,8 +161,18 @@ class VerseSight {
     [[1, 0], [0, -1], [0, 1]].forEach(([x, z], i) => {
       const v = new THREE.Vector3(x, 0, z), reach = this.hit(eye, v, FAR_WALL); if (reach > 1.3) return; const n = v.clone().negate(), at = eye.clone().addScaledVector(v, reach); at.y = COUNT_HEIGHT;
       const map = new THREE.CanvasTexture(VerseSight.tally(i + 3)); map.encoding = THREE.sRGBEncoding;
-      const m = new THREE.Mesh(this.onRock({ at, v, side: new THREE.Vector3(n.z, 0, -n.x), wide: 1.3, tall: .78, reach }, 10, 6), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, clippingPlanes: [CUT], polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.frustumCulled = false; this.days.add(m); this.counted.push(at);
+      const sheet = (at, NX, NY) => this.onRock({ at, v, side: new THREE.Vector3(n.z, 0, -n.x), wide: 1.3, tall: .78, reach }, NX, NY);
+      const lay = (map, at, geo, tone, order) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, clippingPlanes: [CUT], polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.frustumCulled = false; m.renderOrder = order; m.userData.tone = tone; this.days.add(m); this.counted.push(at); };
+      const rock = sheet(at, 10, 6); lay(map, at, rock, 1, 0);
+      if (i < 2) { const red = new THREE.CanvasTexture(VerseSight.bled(i)); red.encoding = THREE.sRGBEncoding; const low = at.clone(); if (i) low.y = HAND_HEIGHT; lay(red, low, i ? sheet(low, 6, 4) : rock.clone(), OLD_BLOOD, 1); }
     });
+  }
+  /** Whoever counted here scratched until the fingers bled: a smear where the count stopped, and on the wall beside it a hand that slid down. */
+  static bled(isHand) {
+    const c = document.createElement('canvas'); c.width = 1040; c.height = 624; const { drop, splash, drag, drip, hand } = bloodBrush(c.getContext('2d'), isHand ? 29 : 11);
+    if (isHand) { hand(560, 230, 1.15, 300); drip(500, 300, 250, 8); drip(612, 290, 170, 6); splash(300, 170, 9, 14, 110); }
+    else { drag(398, 444, 270, 3.08); drop(440, 392, 12, 1.3, .4, .75); drip(440, 398, 84, 6); drip(396, 446, 72, 7); splash(250, 500, 6, 10, 80); }
+    return c;
   }
   /** Lines that were scratched with a stone: every one is a little different, dark inside and light on one edge. */
   static tally(seed) {
@@ -217,7 +227,7 @@ class VerseSight {
   step(dt, clock, player) {
     const shine = .82 + .18 * Math.sin(clock * 1.4), near = this.carved.map(o => [Math.hypot(o.at.x - player.x, o.at.z - player.z), o]).sort((a, b) => a[0] - b[0])[0];
     this.carved.forEach((o, i) => { o.hot = Math.max(0, (o.hot ?? 0) - dt / 2.2); o.mesh.material.color.setScalar((this.calm ? .9 : .82 + .14 * Math.sin(clock * 1.3 + i * 2)) + o.hot * 1.1); });
-    for (const o of this.days.children) { o.material.color.setScalar(.3 + .6 * UNI.uPow.value); o.material.opacity = this.now ? .22 : 1; }   // the marks step back while a verse is in the air
+    for (const o of this.days.children) { o.material.color.setScalar((.3 + .6 * UNI.uPow.value) * o.userData.tone); o.material.opacity = this.now ? .22 : 1; }   // the marks step back while a verse is in the air
     const n = this.now;
     if (!n) { this.light.intensity = near && near[0] < 7 ? .5 * (this.calm ? 1 : shine) : 0; this.light.distance = 3.2; if (near) this.light.position.copy(near[1].at); return; }
     n.t += dt; const smooth = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, k = Math.min(1, n.t / n.writes), out = (n.t - n.writes - n.reads) / n.leaves, e = smooth(out), u = n.letters.material.uniforms;
@@ -238,5 +248,5 @@ class VerseSight {
   }
 }
 const FLOATS_AT = 2.2;                         // meters from his eyes. Closer when a wall is closer, and then also smaller
-const FAR_WALL = 4.5, CUT_WIDE = 1.25, CUT_TALL = .56, CUT_HEIGHTS = [1.62, 1.02], COUNT_HEIGHT = 1.55;
+const FAR_WALL = 4.5, CUT_WIDE = 1.25, CUT_TALL = .56, CUT_HEIGHTS = [1.62, 1.02], COUNT_HEIGHT = 1.55, HAND_HEIGHT = 1.02, OLD_BLOOD = .6;   // blood that dried long ago is dark
 const VERSE_HOLDS = 1.8;                       // meters: this close to a verse in the stone the hope does not fall
