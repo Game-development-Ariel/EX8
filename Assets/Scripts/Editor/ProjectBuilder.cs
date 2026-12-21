@@ -71,20 +71,21 @@ public static class ProjectBuilder
 
     /// <summary>
     /// A sharp screen (like a Mac's) has four pixels in the place of one, and drawing them all makes the game slow.
-    /// The map simulation draws up to one and a half in every direction, and so does the game.
+    /// The map simulation draws up to one and a half in every direction, and so does the game, on every computer and phone.
+    /// Unity's page has a line for it only for phones, so the limit goes where the page starts loading the game, for everyone.
     /// </summary>
     private static void LimitThePixels(string folder)
     {
         string page = folder + "/index.html";
-        const string noLimit = "// config.devicePixelRatio = 1;";
+        const string startsLoading = "document.querySelector(\"#unity-loading-bar\").style.display = \"block\";";
         string limit = $"config.devicePixelRatio = Math.min(window.devicePixelRatio, {MostPixels.ToString(System.Globalization.CultureInfo.InvariantCulture)});";
         string html = File.ReadAllText(page);
-        if (!html.Contains(noLimit))
+        if (!html.Contains(startsLoading))
         {
             Debug.LogWarning("WebGL page: the place of the pixel limit was not found, so the game draws every pixel of the screen.");
             return;
         }
-        File.WriteAllText(page, html.Replace(noLimit, limit));
+        File.WriteAllText(page, html.Replace(startsLoading, limit + "\n      " + startsLoading));
         Debug.Log("WebGL page: the pixels are limited.");
     }
 
