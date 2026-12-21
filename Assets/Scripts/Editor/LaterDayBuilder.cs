@@ -18,8 +18,9 @@ public static class LaterDayBuilder
     private const float LeverHeight = 1.22f;
     private const float PullSeconds = 0.9f;
     private static readonly Quaternion FacesSouth = Quaternion.Euler(0f, 180f, 0f);
-    // The guard who repairs it faces north, to the panel.
-    private const float PanelFacing = 0f;
+    // The guard who repairs it faces the panel, and the guard who looks at the sandbags faces them. In degrees around the up axis.
+    private const float FacesNorth = 0f;
+    private const float FacesTheSandbags = 180f;
 
     // ---- building the lamp on the mattress
     private static readonly Vector2 BenchPlace = new Vector2(3.6f, 4.4f);
@@ -342,8 +343,7 @@ public static class LaterDayBuilder
             SetupTools.SetField(repair, "team", team);
             SetupTools.SetField(repair, "layout", level.layout);
             SetupTools.SetField(repair, "rounds", built.Rounds);
-            SetTile(repair, "panelTile", plan.panelTile);
-            SetupTools.SetNumber(repair, "facing", PanelFacing);
+            SetErrandPlace(repair, "repair", plan.panelTile, FacesNorth);
             built.Thinkers.Add(repair);
             BuildMissing(plan, level.layout, game, team, breaking, built);
         }
@@ -353,13 +353,16 @@ public static class LaterDayBuilder
         }
         TunnelWatch watch = game.AddComponent<TunnelWatch>();
         SetupTools.SetField(watch, "team", team);
+        SetupTools.SetField(watch, "alarm", game.GetComponent<NoiseAlarm>());
         SetupTools.SetField(watch, "hearing", built.Hearing);
         SetupTools.SetField(watch, "digSite", built.Hearing.GetComponent<DigSite>());
-        built.Thinkers.Add(watch);
         Vector2Int sandbags = level.layout.FindAll(LevelLayout.Sandbags)[0];
         Vector2Int fromTunnel = LevelLayout.FourSides[0];
-        SetTile(watch, "lookingTile", sandbags + fromTunnel);
-        SetTile(watch, "listeningTile", sandbags + fromTunnel + fromTunnel);
+        SetErrandPlace(watch, "lookAtTheSandbags", sandbags + fromTunnel, FacesTheSandbags);
+        foreach (string listening in new[] { "listen", "listenLonger" })
+        {
+            SetErrandPlace(watch, listening, sandbags + fromTunnel + fromTunnel, FacesTheSandbags);
+        }
     }
 
     private static CellRounds BuildRounds(LaterDayPlan plan, GameObject game, GuardTeam team, GuardVision[] guards, LevelGame built)
@@ -405,10 +408,12 @@ public static class LaterDayBuilder
         built.Thinkers.Add(missing);
     }
 
-    private static void SetTile(Object target, string field, Vector2Int tile)
+    private static void SetErrandPlace(Object target, string errand, Vector2Int tile, float facing)
     {
         var fields = new SerializedObject(target);
-        fields.FindProperty(field).vector2IntValue = tile;
+        SerializedProperty place = fields.FindProperty(errand);
+        place.FindPropertyRelative("tile").vector2IntValue = tile;
+        place.FindPropertyRelative("facing").floatValue = facing;
         fields.ApplyModifiedPropertiesWithoutUndo();
     }
 }

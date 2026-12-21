@@ -11,7 +11,7 @@ using UnityEngine;
 public class GuardHearing : MonoBehaviour
 {
     [Tooltip("The guards of the level")]
-    [SerializeField] private Transform[] guards;
+    [SerializeField] private GuardBrain[] guards;
 
     [SerializeField] private DigTunnel tunnel;
     [SerializeField] private DigSite digSite;
@@ -50,7 +50,7 @@ public class GuardHearing : MonoBehaviour
     public event Action StepsWentAway;
 
     /// <summary>Raised when a guard is sure that he heard or saw something: this guard comes to look.</summary>
-    public event Action<Transform> Heard;
+    public event Action<GuardBrain> Heard;
 
     /// <summary>True in a moment when the light or the noise gives him away to whoever is close.</summary>
     public bool GivesHimAway => HearingRules.GivesHimAway(tunnel.HeroIsInside, lamp.IsLit, digSite.IsNoisy);
@@ -82,14 +82,15 @@ public class GuardHearing : MonoBehaviour
             return;
         }
         bool isInside = tunnel.HeroIsInside;
-        Transform closest = null;
+        GuardBrain closest = null;
         bool anyComing = false;
         for (int i = 0; i < guards.Length; i++)
         {
             float distance = DistanceToMouth(guards[i]);
             isComing[i] = HearingRules.IsComing(distances[i], distance, warningDistance, isComing[i]);
             distances[i] = distance;
-            if (distance <= hearingDistance && (closest == null || distance < DistanceToMouth(closest)))
+            // Somebody who sits or sleeps hears nothing.
+            if (distance <= hearingDistance && !guards[i].IsResting && (closest == null || distance < DistanceToMouth(closest)))
             {
                 closest = guards[i];
             }
@@ -126,9 +127,9 @@ public class GuardHearing : MonoBehaviour
         }
     }
 
-    private float DistanceToMouth(Transform guard)
+    private float DistanceToMouth(GuardBrain guard)
     {
-        Vector3 away = guard.position - tunnel.Mouth;
+        Vector3 away = guard.transform.position - tunnel.Mouth;
         away.y = 0f;
         return away.magnitude;
     }

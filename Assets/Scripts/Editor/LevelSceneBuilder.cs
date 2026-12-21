@@ -187,6 +187,7 @@ public static class LevelSceneBuilder
                 LaterDayBuilder.BuildGuardsWork(level, game, game.GetComponent<GuardTeam>(), guards, built);
             }
             SetupTools.SetField(danger, "wallWatch", wallWatch);
+            SetupTools.SetField(danger, "noiseAlarm", game.GetComponent<NoiseAlarm>());
         }
         ConnectLastCatch(game, built.Round, eyes);
         CatchReportBuilder.Build(level, game, built);
@@ -203,6 +204,11 @@ public static class LevelSceneBuilder
         HeroBuilder.WeakenTheLight(hero);
         HudBuilder.BuildForLevel(game, danger, level, built);
         LevelSoundBuilder.Build(danger, head, built);
+
+        if (level.guardPlan != null)
+        {
+            GuardMarkBuilder.Build(Object.FindAnyObjectByType<PauseMenu>().gameObject, guards, head.GetComponent<Camera>());
+        }
         HeroBuilder.ConnectToScene(hero, head, built.Blanket);
         SceneryBuilder.LightOnlyWhatIsReached(layout, lamps, tunnel.transform);
 
@@ -377,12 +383,16 @@ public static class LevelSceneBuilder
     }
 
     /// <summary>
-    /// Makes a thing stop working while the power is out: its light, its glow in the air (a beam or a halo, may be null),
+    /// Makes a thing stop working while the power is out: its light and its glow in the air (a beam or a halo), which may be null,
     /// and the scripts that are given (null ones are skipped).
     /// </summary>
     private static void AddPowerCut(GameObject thing, Light light, Transform glow, params Behaviour[] scripts)
     {
-        var stopped = new List<Object> { light };
+        var stopped = new List<Object>();
+        if (light != null)
+        {
+            stopped.Add(light);
+        }
         foreach (Behaviour script in scripts)
         {
             if (script != null)

@@ -70,7 +70,7 @@ public class MissingThings : MonoBehaviour
     private void Notice(Known one, GuardBrain witness)
     {
         noticed.Add(one);
-        witness.BeWorried(1f);
+        witness.BeWorriedAtLeast(1f);
         thoughts.Show(string.Format(thought, witness.Character.name, one.name), thoughtSeconds);
         rounds.Begin();
         rounds.ComeWithin(secondsUntilCheck);

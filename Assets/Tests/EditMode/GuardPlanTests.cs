@@ -88,6 +88,31 @@ public class GuardPlanTests
     }
 
     [Test]
+    public void WhoeverSitsOrSleepsHasASeatNearTheTileHeWalksTo()
+    {
+        const float FarthestSeat = 2f;
+        foreach (GuardActivity activity in level.guardPlan.activities)
+        {
+            if (activity.HasSeat)
+            {
+                Assert.Less(Vector2.Distance(activity.seat, activity.tile), FarthestSeat, activity.name);
+            }
+        }
+    }
+
+    [Test]
+    public void TheErrandsOfDay23AreAllAboutTheHero()
+    {
+        GuardPlan plan = level.guardPlan;
+        foreach (GuardErrand errand in new[] { plan.searchTheCell, plan.lookIntoTheCell, plan.blockTheWay, plan.lookForTheNoise, plan.listenByTheCell, plan.listenLonger })
+        {
+            Assert.IsTrue(errand.isAboutHero);
+            Assert.Greater(errand.seconds, 0f);
+            Assert.IsTrue(map.CanWalk(errand.tile), errand.tile.ToString());
+        }
+    }
+
+    [Test]
     public void AWorriedGuardLeavesHisTeaAndGoesToLook()
     {
         Assert.Greater(Wish(true, 0f), Wish(false, 0f) * 0.99f);

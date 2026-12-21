@@ -1,21 +1,18 @@
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
 /// What the guards hear and see of the hero's work on the wall of his cell. Moving stones makes noise: a guard who is close hears it
-/// after a moment and runs to the cell, and when the hero works for long the noise carries and a far guard comes to look.
+/// after a moment and runs to the cell, and when the hero works for long the noise carries and a far guard comes to look,
+/// also a guard who rests.
 /// A guard who sees the work, or a hole that is not covered, understands at once. The blanket covers a hole, and stopping in time stops the noise.
 /// </summary>
 public class WallWatch : MonoBehaviour
 {
-    // The height of the eyes of a guard and of the hero, in meters.
-    private const float EyeHeight = 1.5f;
-
     [SerializeField] private GuardTeam team;
     [SerializeField] private HiddenWay way;
     [SerializeField] private HomeCell cell;
-
-    [Tooltip("The walls and the door, which stop a look")]
-    [SerializeField] private LayerMask walls;
+    [SerializeField] private NoiseAlarm alarm;
 
     [Header("Hearing, in meters and seconds")]
     [Tooltip("A guard this close hears the stones")]
@@ -24,14 +21,11 @@ public class WallWatch : MonoBehaviour
     [Tooltip("Seconds of noise, with a guard close, until he runs to the cell. This is the hero's time to stop")]
     [SerializeField] private float secondsToHear = 2f;
 
-    [Tooltip("A guard this far away can still hear work that goes on for long")]
-    [SerializeField] private float carriesWithin = 22f;
-
-    [Tooltip("Seconds of work without a stop until the noise carries that far")]
+    [Tooltip("Seconds of work without a stop until the noise carries far")]
     [SerializeField] private float secondsToCarry = 3.5f;
 
-    [Tooltip("Seconds until a far guard comes to look again")]
-    [SerializeField] private float secondsBetweenCalls = 14f;
+    [Tooltip("After this many seconds of work the hero understands that the noise carries far")]
+    [SerializeField] private float secondsToWarn = 2f;
 
     [Tooltip("The noise is forgotten at this part of the speed it was made")]
     [SerializeField] private float fadePart = 0.5f;
@@ -43,16 +37,7 @@ public class WallWatch : MonoBehaviour
     [Tooltip("In the same room and this close, in meters, noise is as good as seeing")]
     [SerializeField] private float sameRoomDistance = 7f;
 
-    [Header("Doubt")]
-    [Tooltip("Seconds that a guard remembers a noise from the cell. A second one in this time makes him lift the blanket")]
-    [SerializeField] private float doubtSeconds = 90f;
-
-    [SerializeField] private float secondsOfLookingIn = 2f;
-
-    [Tooltip("A guard who found nothing stays by the door and listens for this long, in seconds")]
-    [SerializeField] private float secondsOfListening = 10f;
-
-    [Header("What the hero thinks")]
+    [Header("What the hero thinks. {0} is the name of the guard")]
     [SerializeField] private string thoughtWhenHeard = "{0} heard me and is running here! Stop!";
     [SerializeField] private string thoughtWhenNothingFound = "{0} found nothing, but he suspects. He stays by the cell and listens.";
     [SerializeField] private string thoughtWhenHeLeft = "{0} left.";
@@ -71,15 +56,8 @@ public class WallWatch : MonoBehaviour
     [SerializeField] private string reasonHole = "{0} came in and saw an opening in the wall.";
     [SerializeField] private string reasonBlanket = "{0} already heard noise from here before. He lifted the blanket.";
 
-    [Header("Warnings")]
-    [Tooltip("After this many seconds of work the hero understands that the noise carries far")]
-    [SerializeField] private float secondsToWarn = 2f;
-
     private float noise;
-    private float secondsToNextCall;
-    private float secondsOfDoubt;
-    private float secondsWitnessed;
-    private GuardBrain runner;
+    private float[] secondsWitnessed;
 
     /// <summary>How close a guard is to hearing him, from 0 to 1. The edges of the screen and the heartbeat show it.</summary>
     public float Suspicion { get; private set; }
@@ -88,19 +66,11 @@ public class WallWatch : MonoBehaviour
     public bool NoiseCarries => noise > secondsToWarn;
 
     /// <summary>True when a guard walks somewhere close enough to hear long work.</summary>
-    public bool SomebodyWalksNear
+    public bool SomebodyWalksNear => alarm.SomebodyWalksNear(team.HeroPlace);
+
+    private void Awake()
     {
-        get
-        {
-            foreach (GuardBrain guard in team.Guards)
-            {
-                if (guard.Motor.IsWalking && Vector3.Distance(guard.transform.position, team.HeroPlace) < carriesWithin)
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
+        secondsWitnessed = new float[team.Guards.Count];
     }
 
     private void Update()
@@ -108,12 +78,6 @@ public class WallWatch : MonoBehaviour
         if (Time.deltaTime <= 0f)
         {
             return;
-        }
-        secondsOfDoubt -= Time.deltaTime;
-        secondsToNextCall -= Time.deltaTime;
-        if (runner != null && !runner.HasErrand)
-        {
-            runner = null;
         }
         Watch();
         Listen();
@@ -123,34 +87,39 @@ public class WallWatch : MonoBehaviour
 
     private void Watch()
     {
-        GuardBrain witness = null;
-        foreach (GuardBrain guard in team.Guards)
+        for (int i = 0; i < team.Guards.Count; i++)
         {
-            if (!guard.IsChasing && !guard.IsAsleep && Understands(guard))
+            GuardBrain guard = team.Guards[i];
+            if (guard.IsChasing || guard.IsAsleep)
             {
-                witness = guard;
+                continue;
             }
-        }
-        secondsWitnessed = witness != null ? secondsWitnessed + Time.deltaTime : 0f;
-        if (secondsWitnessed >= secondsToUnderstand)
-        {
-            secondsWitnessed = 0f;
-            string cause = way.IsBeingWorked ? causeWork : causeSign;
-            team.Tell(witness, cause + tooLate, shortThoughtSeconds);
-            team.Blame(witness, cause);
-            witness.Chase(true);
+            bool seesWork = SeesTheWork(guard);
+            bool seesSign = way.LeavesSign && guard.Eyes.SeesPlace(way.SignPlace);
+            secondsWitnessed[i] = seesWork || seesSign ? secondsWitnessed[i] + Time.deltaTime : 0f;
+            if (secondsWitnessed[i] >= secondsToUnderstand)
+            {
+                secondsWitnessed[i] = 0f;
+                string cause = seesWork ? causeWork : causeSign;
+                team.Tell(guard, cause + tooLate, shortThoughtSeconds);
+                team.Blame(guard, cause);
+                guard.Chase(true);
+            }
         }
     }
 
-    private bool Understands(GuardBrain guard)
+    /// <summary>
+    /// True when he sees the hero busy with the wall. Stones that move in the same room are as good as seeing them,
+    /// and right behind him he notices also quiet hands on the blanket.
+    /// </summary>
+    private bool SeesTheWork(GuardBrain guard)
     {
-        if (way.LeavesSign && guard.Eyes.SeesPlace(way.SignPlace))
+        if (!cell.HeroIsInside || !(way.IsBeingWorked || way.IsBlanketMoved))
         {
-            return true;
+            return false;
         }
-        Vector3 eyes = guard.transform.position + Vector3.up * EyeHeight;
-        Vector3 hero = team.HeroPlace + Vector3.up * EyeHeight;
-        return way.IsBeingWorked && cell.HeroIsInside && Vector3.Distance(eyes, hero) < sameRoomDistance && !Physics.Linecast(eyes, hero, walls);
+        float noticedWithin = way.IsBeingWorked ? sameRoomDistance : guard.Plan.hearsStepsWithin;
+        return guard.Eyes.SeesHero || (guard.DistanceToHero < noticedWithin && team.NothingBetween(guard));
     }
 
     // ---------------------------------------------------------------- hearing
@@ -159,58 +128,30 @@ public class WallWatch : MonoBehaviour
     {
         bool isNoisy = way.IsBeingWorked;
         noise = Mathf.Max(0f, noise + (isNoisy ? Time.deltaTime : -Time.deltaTime * fadePart));
-        GuardBrain close = isNoisy ? ClosestGuardWithin(hearsWithin) : null;
+        GuardBrain close = isNoisy ? team.Guards.FirstOrDefault(guard => guard.DistanceToHero < hearsWithin && !guard.IsResting) : null;
         Suspicion = Mathf.Clamp01(Suspicion + (close != null ? Time.deltaTime / secondsToHear : -Time.deltaTime * fadePart));
         if (Suspicion >= 1f)
         {
             Suspicion = 0f;
-            if (runner == null)
-            {
-                RunToTheCell(close);
-            }
+            RunToTheCell(close);
             return;
         }
-        GuardBrain far = isNoisy && noise > secondsToCarry && secondsToNextCall <= 0f ? ClosestGuardWithin(carriesWithin) : null;
-        if (far != null && far.IsFree)
+        if (isNoisy && noise > secondsToCarry)
         {
-            secondsToNextCall = secondsBetweenCalls;
-            far.Search(way.SignPlace, false, false);
+            alarm.CallSomebody(team.HeroPlace);
         }
-    }
-
-    private GuardBrain ClosestGuardWithin(float distance)
-    {
-        GuardBrain closest = null;
-        foreach (GuardBrain guard in team.Guards)
-        {
-            float away = Vector3.Distance(guard.transform.position, way.SignPlace);
-            if (away < distance && !guard.IsResting && !guard.IsChasing)
-            {
-                distance = away;
-                closest = guard;
-            }
-        }
-        return closest;
     }
 
     /// <summary>He heard the stones. He runs in, and catches whoever did not stop and did not hide the hole until he came.</summary>
     private void RunToTheCell(GuardBrain guard)
     {
-        runner = guard;
-        bool heardBefore = secondsOfDoubt > 0f;
-        secondsOfDoubt = doubtSeconds;
-        team.Tell(guard, thoughtWhenHeard, shortThoughtSeconds);
-        guard.Send(new GuardErrand
+        if (alarm.Run(guard, guard.Plan.lookForTheNoise, () => LookAtTheWall(guard)))
         {
-            Tile = team.InsideTheCell,
-            LooksAt = way.SignPlace,
-            Seconds = secondsOfLookingIn,
-            Runs = true,
-            Done = () => LookAtTheWall(guard, heardBefore),
-        });
+            team.Tell(guard, thoughtWhenHeard, shortThoughtSeconds);
+        }
     }
 
-    private void LookAtTheWall(GuardBrain guard, bool heardBefore)
+    private void LookAtTheWall(GuardBrain guard)
     {
         if (way.IsBeingWorked)
         {
@@ -220,7 +161,7 @@ public class WallWatch : MonoBehaviour
         {
             team.Catch(guard, reasonHole);
         }
-        else if (heardBefore && way.IsCovered)
+        else if (alarm.HeardBefore && way.IsCovered)
         {
             way.LiftBlanket();
             team.Catch(guard, reasonBlanket);
@@ -228,13 +169,7 @@ public class WallWatch : MonoBehaviour
         else
         {
             team.Tell(guard, thoughtWhenNothingFound, thoughtSeconds);
-            guard.Send(new GuardErrand
-            {
-                Tile = team.OutsideTheCell,
-                LooksAt = way.SignPlace,
-                Seconds = secondsOfListening,
-                Done = () => team.Tell(guard, thoughtWhenHeLeft, shortThoughtSeconds),
-            });
+            guard.Send(alarm.HeardBefore ? guard.Plan.listenLonger : guard.Plan.listenByTheCell, () => team.Tell(guard, thoughtWhenHeLeft, shortThoughtSeconds));
         }
     }
 }

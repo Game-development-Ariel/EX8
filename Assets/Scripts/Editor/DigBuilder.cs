@@ -263,7 +263,7 @@ public static class DigBuilder
     private static void BuildEars(GameObject site, DigTunnel tunnel, DigSite digSite, LevelGame built)
     {
         built.Hearing = site.AddComponent<GuardHearing>();
-        SetupTools.SetArray(built.Hearing, "guards", built.Guards);
+        SetupTools.SetArray(built.Hearing, "guards", System.Array.ConvertAll(built.Guards, guard => (Object)guard.GetComponent<GuardBrain>()));
         SetupTools.SetField(built.Hearing, "tunnel", tunnel);
         SetupTools.SetField(built.Hearing, "digSite", digSite);
         SetupTools.SetField(built.Hearing, "lamp", built.Lamp);

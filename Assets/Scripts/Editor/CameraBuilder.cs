@@ -68,7 +68,6 @@ public static class CameraBuilder
         SetupTools.SetNumber(eyes, "secondsToForget", SecondsToForget);
         SetupTools.SetNumber(eyes, "sightMeters", level.cameraRange);
         SetupTools.SetNumber(eyes, "halfOfView", level.cameraConeAngle * Proportions.Half);
-        SetupTools.SetField(eyes, "heroLamp", heroHead.GetComponentInParent<Lamp>());
         SetupTools.SetField(eyes, "beam", beamLook);
         return eyes;
     }

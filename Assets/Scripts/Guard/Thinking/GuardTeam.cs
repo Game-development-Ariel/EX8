@@ -16,12 +16,6 @@ public class GuardTeam : MonoBehaviour
     [Tooltip("The tiles the furniture takes. The guards walk around them")]
     [SerializeField] private Vector2Int[] furniture = new Vector2Int[0];
 
-    [Tooltip("Where a guard stands when he looks into the cell")]
-    [SerializeField] private Vector2Int insideTheCell;
-
-    [Tooltip("Where a guard stands when he blocks the way to the cell")]
-    [SerializeField] private Vector2Int outsideTheCell;
-
     [Header("The hero")]
     [SerializeField] private FirstPersonMovement hero;
     [SerializeField] private HomeCell cell;
@@ -39,18 +33,23 @@ public class GuardTeam : MonoBehaviour
     [SerializeField] private LastCatch lastCatch;
     [SerializeField] private ThoughtLine thoughts;
 
-    [Header("How long, in seconds")]
-    [SerializeField] private float secondsOfLookingIn = 3f;
-    [SerializeField] private float secondsOfBlocking = 5f;
+    [Header("Before the day begins")]
+    [Tooltip("The guards live this many seconds before the hero wakes up, so every day finds them in the middle of something else")]
+    [SerializeField] private float secondsLivedBefore = 240f;
+
+    [Tooltip("That time is lived in moments of this many seconds")]
+    [SerializeField] private float momentSeconds = 0.1f;
+
+    [Header("What the hero thinks. {0} is the name of the guard")]
     [Tooltip("Seconds a long message stays on the screen")]
     [SerializeField] private float thoughtSeconds = 7f;
 
     [Tooltip("Seconds a short message stays on the screen")]
     [SerializeField] private float shortThoughtSeconds = 5f;
 
-    [Header("What the hero thinks. {0} is the name of the guard")]
     [SerializeField] private string thoughtWhenSeen = "{0} saw me and is running at me! Now the cell won't help either.";
     [SerializeField] private string thoughtWhenCameraSaw = "The camera saw me! {0} is running at me, and he will come into the cell too. If the shaft is open, hide it fast!";
+    [SerializeField] private string thoughtWhenOnlyCameraSaw = "The camera saw me!";
     [SerializeField] private string thoughtWhenCellIsEmpty = "The guard found an empty cell. He is running to catch me!";
     [SerializeField] private string thoughtWhenHalfSeen = "{0} saw somebody for a moment, and is going to check that I am in the cell!";
     [SerializeField] private string thoughtWhenCellIsFull = "The guard saw me in the cell and left. Now I have time until the next check.";
@@ -71,7 +70,6 @@ public class GuardTeam : MonoBehaviour
     private string seen = "";
     private GuardMap map;
     private GuardBrain searcher;
-    private GuardBrain visitor;
 
     public GuardMap Map => map ??= new GuardMap(layout, furniture);
 
@@ -79,17 +77,20 @@ public class GuardTeam : MonoBehaviour
     public Vector3 HeroPlace => hero.transform.position;
     public bool HeroIsBehindTheWall => cell.HeroIsBehindTheWall;
 
-    /// <summary>Where a guard stands when he looks into the cell.</summary>
-    public Vector2Int InsideTheCell => insideTheCell;
-
-    /// <summary>Where a guard stands when he guards the way to the cell.</summary>
-    public Vector2Int OutsideTheCell => outsideTheCell;
+    /// <summary>The place in front of the hole in the wall of the cell.</summary>
+    public Vector3 PlaceOfTheHole => way.SignPlace;
 
     /// <summary>True from the moment the hero was seen outside until he pays for it.</summary>
-    public bool IsLookingForHim => searcher != null;
+    public bool IsLookingForHim { get; private set; }
 
-    /// <summary>True while a guard is on his way to the cell, or looks into it.</summary>
-    public bool IsCheckingTheCell => (searcher != null && searcher.HasErrand) || (visitor != null && visitor.HasErrand);
+    /// <summary>True while a guard is on his way to look into the cell, or is there.</summary>
+    public bool IsCheckingTheCell { get; private set; }
+
+    /// <summary>True for the guard who runs to search the cell, or found it empty and runs after the hero.</summary>
+    public bool IsSearchedBy(GuardBrain guard)
+    {
+        return searcher == guard;
+    }
 
     private void OnEnable()
     {
@@ -101,8 +102,21 @@ public class GuardTeam : MonoBehaviour
         playerCaught.Unsubscribe(Forget);
     }
 
+    private void Start()
+    {
+        for (float lived = 0f; lived < secondsLivedBefore; lived += momentSeconds)
+        {
+            foreach (GuardBrain guard in guards)
+            {
+                guard.Live(momentSeconds, false);
+            }
+        }
+    }
+
     private void Forget()
     {
+        IsLookingForHim = false;
+        IsCheckingTheCell = false;
         searcher = null;
         cause = "";
         seen = "";
@@ -138,21 +152,24 @@ public class GuardTeam : MonoBehaviour
         return false;
     }
 
-    /// <summary>True when the hero walks right behind this guard, with no wall between them.</summary>
+    /// <summary>True when the hero walks right behind this guard, with no wall between them. In the cell and in a hiding place he is quiet.</summary>
     public bool HeroIsHeardBy(GuardBrain guard)
     {
-        if (!hero.IsWalking || cell.HeroIsThere)
-        {
-            return false;
-        }
-        return Vector3.Distance(guard.transform.position, HeroPlace) < guard.Plan.hearsStepsWithin && NothingBetween(guard);
+        return hero.IsWalking && !cell.HeroIsThere && !guard.Eyes.HeroIsInHidingPlace
+            && guard.DistanceToHero < guard.Plan.hearsStepsWithin && NothingBetween(guard);
     }
 
     /// <summary>True when no wall stands between a guard and the hero.</summary>
     public bool NothingBetween(GuardBrain guard)
     {
+        return NothingBetween(guard.transform.position, HeroPlace);
+    }
+
+    /// <summary>True when no wall stands between two places on the floor.</summary>
+    public bool NothingBetween(Vector3 from, Vector3 to)
+    {
         Vector3 ears = Vector3.up * earHeight;
-        return !Physics.Linecast(guard.transform.position + ears, HeroPlace + ears, walls);
+        return !Physics.Linecast(from + ears, to + ears, walls);
     }
 
     // ---------------------------------------------------------------- the hero was seen
@@ -160,54 +177,67 @@ public class GuardTeam : MonoBehaviour
     /// <summary>A guard is sure that he saw the hero outside. He runs after him, and another one goes to block the way home.</summary>
     public void HeroWasSeen(GuardBrain guard)
     {
-        seizedThings.Mark();
-        RememberWhoSaw(string.Format(seenByGuard, guard.Character.name));
+        MarkAsSeen(string.Format(seenByGuard, guard.Character.name));
         Tell(guard, thoughtWhenSeen, shortThoughtSeconds);
+        guard.BeWorriedAtLeast(1f);
         guard.Chase(false);
+        GuardBrain blocker = System.Array.Find(guards, other => other != guard && other.IsFree);
+        if (blocker != null)
+        {
+            blocker.Send(blocker.Plan.blockTheWay, null);
+        }
         foreach (GuardBrain other in guards)
         {
-            if (other != guard && other.IsFree)
-            {
-                other.Send(new GuardErrand
-                {
-                    Tile = outsideTheCell,
-                    LooksAt = hero.transform.position,
-                    Seconds = secondsOfBlocking,
-                    Runs = true,
-                });
-                return;
-            }
+            other.BeWorriedAtLeast(other.Plan.worryOfTheOthers);
         }
     }
 
-    /// <summary>A camera saw the hero. It can't catch him, so the closest guard runs to the cell.</summary>
+    /// <summary>A camera saw the hero. It can't catch him, so the closest guard who can runs to the cell.</summary>
     public void CameraSawHero()
     {
-        if (IsLookingForHim)
+        MarkAsSeen(seenByCamera);
+        cause = "";
+        GuardBrain closest = searcher != null ? searcher : ClosestWhoCanGo();
+        if (closest == null)
         {
+            thoughts.Show(thoughtWhenOnlyCameraSaw, thoughtSeconds);
             return;
         }
-        foreach (GuardBrain guard in guards)
-        {
-            if (guard.IsChasing)
-            {
-                return; // Somebody already runs after him.
-            }
-        }
-        seizedThings.Mark();
-        RememberWhoSaw(seenByCamera);
-        GuardBrain closest = ClosestGuard();
         Tell(closest, thoughtWhenCameraSaw, thoughtSeconds);
         SearchTheCell(closest);
     }
 
-    /// <summary>A guard runs to the cell to search it. If it is empty he runs after the hero, and now he knows where to look.</summary>
+    private GuardBrain ClosestWhoCanGo()
+    {
+        GuardBrain closest = null;
+        foreach (GuardBrain guard in guards)
+        {
+            bool canGo = !guard.IsChasing && (!guard.HasErrand || guard.IsBusyWithHero);
+            if (canGo && (closest == null || guard.DistanceToHero < closest.DistanceToHero))
+            {
+                closest = guard;
+            }
+        }
+        return closest;
+    }
+
+    /// <summary>
+    /// A guard runs to the cell to search it. If it is empty he runs after the hero, and now he knows where to look.
+    /// Only one guard does it.
+    /// </summary>
     public void SearchTheCell(GuardBrain guard)
     {
-        searcher = guard;
-        guard.BeWorried(1f);
-        guard.Send(LookInto(true, () =>
+        MarkAsSeen(string.Format(seenByGuard, guard.Character.name));
+        if (searcher != null)
         {
+            return;
+        }
+        searcher = guard;
+        IsCheckingTheCell = true;
+        guard.BeWorriedAtLeast(1f);
+        guard.Send(guard.Plan.searchTheCell, () =>
+        {
+            IsCheckingTheCell = false;
             if (cell.HeroIsInside)
             {
                 Catch(guard, seen + (way.LeavesSign ? reasonSearchedAndHole : reasonSearched));
@@ -216,7 +246,7 @@ public class GuardTeam : MonoBehaviour
             {
                 CellIsEmpty(guard, seen + causeSearchedEmptyCell);
             }
-        }));
+        });
     }
 
     /// <summary>A guard half saw somebody and found nobody. He goes to see who is missing from the cell, and leaves when all is well.</summary>
@@ -225,63 +255,51 @@ public class GuardTeam : MonoBehaviour
         LookIntoTheCell(guard, thoughtWhenHalfSeen);
     }
 
-    /// <summary>The same for any other reason, with what the hero thinks when the guard sets out.</summary>
+    /// <summary>The same for any other reason, with what the hero thinks when the guard sets out. {0} in it is the guard's name.</summary>
     public void LookIntoTheCell(GuardBrain guard, string thought)
     {
-        if (IsLookingForHim)
+        if (IsLookingForHim || IsCheckingTheCell || guard.HasErrand)
         {
             return;
         }
-        visitor = guard;
         Tell(guard, thought, thoughtSeconds);
-        guard.Send(LookInto(false, () =>
-        {
-            if (!cell.HeroIsInside)
-            {
-                CellIsEmpty(guard, causeEmptyCell);
-            }
-            else if (way.LeavesSign)
-            {
-                Catch(guard, reasonHole);
-            }
-            else
-            {
-                Tell(guard, thoughtWhenCellIsFull, shortThoughtSeconds);
-            }
-        }));
+        IsCheckingTheCell = true;
+        guard.Send(guard.Plan.lookIntoTheCell, () => SeeWhoIsInTheCell(guard));
     }
 
-    private void RememberWhoSaw(string who)
+    private void SeeWhoIsInTheCell(GuardBrain guard)
     {
-        if (seen.Length == 0)
+        IsCheckingTheCell = false;
+        if (!cell.HeroIsInside)
         {
+            CellIsEmpty(guard, causeEmptyCell);
+        }
+        else if (way.LeavesSign)
+        {
+            Catch(guard, reasonHole);
+        }
+        else
+        {
+            thoughts.Show(thoughtWhenCellIsFull, shortThoughtSeconds);
+        }
+    }
+
+    /// <summary>What he carries at the first moment he is seen is lost, also if he gets it home. who is remembered for the reason of the catch.</summary>
+    private void MarkAsSeen(string who)
+    {
+        if (!IsLookingForHim)
+        {
+            IsLookingForHim = true;
             seen = who;
+            seizedThings.Mark();
         }
     }
 
     private void CellIsEmpty(GuardBrain guard, string why)
     {
-        Tell(guard, thoughtWhenCellIsEmpty, shortThoughtSeconds);
+        thoughts.Show(thoughtWhenCellIsEmpty, shortThoughtSeconds);
         Blame(guard, why);
         guard.Chase(true);
-    }
-
-    private GuardErrand LookInto(bool runs, System.Action done)
-    {
-        return new GuardErrand { Tile = insideTheCell, LooksAt = way.SignPlace, Seconds = secondsOfLookingIn, Runs = runs, Done = done };
-    }
-
-    private GuardBrain ClosestGuard()
-    {
-        GuardBrain closest = guards[0];
-        foreach (GuardBrain guard in guards)
-        {
-            if (Vector3.Distance(guard.transform.position, HeroPlace) < Vector3.Distance(closest.transform.position, HeroPlace))
-            {
-                closest = guard;
-            }
-        }
-        return closest;
     }
 
     // ---------------------------------------------------------------- a catch

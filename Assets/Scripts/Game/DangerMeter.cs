@@ -16,6 +16,9 @@ public class DangerMeter : MonoBehaviour
     [Tooltip("What the guards hear of the stones he moves in his cell. Empty in a level without a shaft")]
     [SerializeField] private WallWatch wallWatch;
 
+    [Tooltip("What they do about noise. Empty where there are no guards who think")]
+    [SerializeField] private NoiseAlarm noiseAlarm;
+
     [Tooltip("The guards who think for themselves. Empty in the tutorial, where only the eyes count")]
     [SerializeField] private GuardTeam team;
 
@@ -34,9 +37,13 @@ public class DangerMeter : MonoBehaviour
     [Range(0f, 1f)]
     [SerializeField] private float partOfWorry = 0.55f;
 
-    [Tooltip("The danger while somebody runs to search the cell")]
+    [Tooltip("The danger while somebody runs to search the cell, or to a noise he heard")]
     [Range(0f, 1f)]
     [SerializeField] private float dangerWhenSearched = 0.85f;
+
+    [Tooltip("The danger while a guard goes to look into the cell")]
+    [Range(0f, 1f)]
+    [SerializeField] private float dangerWhenChecked = 0.4f;
 
     /// <summary>What his heart feels.</summary>
     public float Danger { get; private set; }
@@ -80,7 +87,7 @@ public class DangerMeter : MonoBehaviour
 
     private float FeltFromTeam()
     {
-        float felt = team.IsLookingForHim ? dangerWhenSearched : 0f;
+        float felt = team.IsLookingForHim || noiseAlarm.IsSomebodyRunning ? dangerWhenSearched : team.IsCheckingTheCell ? dangerWhenChecked : 0f;
         foreach (GuardBrain guard in team.Guards)
         {
             float distance = Vector3.Distance(guard.transform.position, team.HeroPlace);

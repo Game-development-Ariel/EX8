@@ -23,6 +23,12 @@ public class GuardCharacter
     [Tooltip("Walking speed, in meters per second")]
     [Min(0.1f)] public float speed = 1.3f;
 
+    [Tooltip("How far he sees, as a part of what the plan says. 1 is all of it")]
+    [Min(0f)] public float sight = 1f;
+
+    [Tooltip("The color of the mark over his head, so the player tells the guards apart")]
+    public Color markColor = Color.white;
+
     [Tooltip("How often he stops on the way to listen or to look back. 1 is normal, 2 is twice as often")]
     [Min(0f)] public float stopsOften = 1f;
 

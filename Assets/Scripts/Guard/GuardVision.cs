@@ -61,17 +61,25 @@ public class GuardVision : MonoBehaviour
 
     private float secondsLeftBlind;
 
+    protected Transform Target => target;
+    protected LayerMask Walls => walls;
+    protected float FeelsWithin => feelsWithinMeters;
+    protected HidingPlaces HidingPlaces => hidingPlaces;
+
+    /// <summary>True when the hero is in his sight, but in a place where he can't be noticed.</summary>
+    protected virtual bool IsHidden => false;
+
     /// <summary>True in a frame in which he sees or feels the hero, also when the hero is where he should be.</summary>
     public bool SeesHero { get; private set; }
 
     /// <summary>True when a place is in his light, and nothing stands between them.</summary>
-    public bool SeesPlace(Vector3 place)
+    public virtual bool SeesPlace(Vector3 place)
     {
         return isActiveAndEnabled && CanSee(place, flashlight.range * sightPartOfRange);
     }
 
     /// <summary>How sure the guard is that he sees the hero, from 0 (nothing) to 1 (caught).</summary>
-    public float Exposure { get; private set; }
+    public float Exposure { get; protected set; }
 
     // Until the hero wakes up the guard sees nothing: the opening film is still playing.
     private bool heroIsAwake;
@@ -113,8 +121,8 @@ public class GuardVision : MonoBehaviour
         }
         // Until the hero is awake nothing is seen, and farPart only counts while he is seen.
         bool isSafe = safePlace != null && safePlace.HeroIsThere;
-        SeesHero = ClosestSeenPart(out float farPart) || Feels(out farPart);
-        bool seen = SeesHero && heroIsAwake && !isSafe;
+        SeesHero = FindsHero(out float farPart);
+        bool seen = SeesHero && heroIsAwake && !isSafe && !IsHidden;
         Exposure = GuardSight.NextExposure(Exposure, seen, farPart, secondsToNoticeNear, secondsToNoticeFar, secondsToForget, Time.deltaTime);
 
         if (Exposure >= 1f && catchesByItself)
@@ -125,6 +133,14 @@ public class GuardVision : MonoBehaviour
             }
             playerCaught.Raise();
         }
+    }
+
+    /// <summary>
+    /// True when he sees or feels the hero in this frame. farPart is how far the hero is: 0 is next to him, and 1 is the far end of his sight.
+    /// </summary>
+    protected virtual bool FindsHero(out float farPart)
+    {
+        return ClosestSeenPart(out farPart) || Feels(out farPart);
     }
 
     /// <summary>

@@ -8,12 +8,14 @@ public enum GuardPose
     Stand,
     // He stands and shines his light from side to side.
     Search,
-    // He stands and turns his head slowly, to hear.
+    // He stands, tilts his head and turns it slowly, to hear.
     Listen,
-    // He sits and sees less far.
+    // He sits on a seat with his light off, and sees less far.
     Sit,
-    // He sits with his eyes shut and his light off.
+    // He lies asleep. He sees and hears nothing.
     Sleep,
+    // He stands and smokes.
+    Smoke,
 }
 
 /// <summary>One thing a guard can do on the map: drink tea, shine his light between the pillars, listen by the cell.</summary>
@@ -34,6 +36,12 @@ public class GuardActivity
 
     public GuardPose pose;
 
+    [Tooltip("Where his body sits or lies, as (column, row) on the map with parts of a tile: the chair or the mattress itself. Only for Sit and Sleep")]
+    public Vector2 seat;
+
+    /// <summary>True when his body is on a seat, and not standing on the tile.</summary>
+    public bool HasSeat => pose == GuardPose.Sit || pose == GuardPose.Sleep;
+
     /// <summary>True for an activity of a calm guard. A worried guard doesn't sit down: he goes to look.</summary>
-    public bool IsRest => pose == GuardPose.Sit || pose == GuardPose.Sleep;
+    public bool IsRest => HasSeat || pose == GuardPose.Smoke;
 }

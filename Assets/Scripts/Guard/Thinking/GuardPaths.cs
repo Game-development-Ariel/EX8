@@ -11,6 +11,9 @@ public static class GuardPaths
     // The price of one step on the map, before the random part.
     private const float StepPrice = 1f;
 
+    // What a step on rough earth costs more.
+    private const float RoughPrice = 2f;
+
     // The map is cut into squares of this many tiles, and all the tiles of a square have the same random price.
     private const int TilesInSquare = 4;
 
@@ -58,7 +61,7 @@ public static class GuardPaths
                 {
                     continue;
                 }
-                float price = prices[tile] + StepPrice + variety * RandomPart(next, seed);
+                float price = prices[tile] + StepPrice + variety * RandomPart(next, seed) + (map.IsRough(next) ? RoughPrice : 0f);
                 if (!prices.TryGetValue(next, out float known) || price < known)
                 {
                     prices[next] = price;

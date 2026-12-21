@@ -39,7 +39,12 @@ public class CameraEyes : GuardVision
 
     private MaterialPropertyBlock look;
     private Color color;
-    private float secondsLeftResting;
+    private float callTime = float.NegativeInfinity;
+
+    private bool IsResting => Time.time < callTime + secondsOfRest;
+
+    // In a hiding place the dark covers him.
+    protected override bool IsHidden => HidingPlaces.Hides(Target.position);
 
     private void Awake()
     {
@@ -47,16 +52,17 @@ public class CameraEyes : GuardVision
         color = beam.sharedMaterial.GetColor(ColorProperty);
     }
 
-    /// <summary>It called the guards, and now it rests.</summary>
+    /// <summary>It called the guards. It forgets what it saw, and rests.</summary>
     public void Rest()
     {
-        secondsLeftResting = secondsOfRest;
+        callTime = Time.time;
+        Exposure = 0f;
     }
 
     protected override bool FindsHero(out float farPart)
     {
         farPart = 1f;
-        if (secondsLeftResting > 0f)
+        if (IsResting)
         {
             return false;
         }
@@ -70,8 +76,7 @@ public class CameraEyes : GuardVision
 
     private void LateUpdate()
     {
-        secondsLeftResting -= Time.deltaTime;
-        bool blinks = secondsLeftResting > secondsOfRest - blinkSeconds;
+        bool blinks = Time.time < callTime + blinkSeconds;
         float brightness = blinks ? Mathf.InverseLerp(-1f, 1f, Mathf.Sin(Time.time * blinkSpeed)) : Exposure;
         color.a = calmBeam + sureBeam * brightness;
         look.SetColor(ColorProperty, color);

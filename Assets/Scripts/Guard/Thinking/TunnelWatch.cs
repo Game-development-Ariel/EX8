@@ -8,43 +8,28 @@ using UnityEngine;
 public class TunnelWatch : MonoBehaviour
 {
     [SerializeField] private GuardTeam team;
+    [SerializeField] private NoiseAlarm alarm;
     [SerializeField] private GuardHearing hearing;
     [SerializeField] private DigSite digSite;
-    [SerializeField] private ThoughtLine thoughts;
 
-    [Tooltip("Where he stands to look at the sandbags, and where he stays to listen, as (column, row)")]
-    [SerializeField] private Vector2Int lookingTile;
-    [SerializeField] private Vector2Int listeningTile;
+    [Header("What a guard is sent to do")]
+    [Tooltip("He surely heard the hero: he runs to look at the sandbags")]
+    [SerializeField] private GuardErrand lookAtTheSandbags = new GuardErrand { seconds = 2f, runs = true };
 
-    [Header("The noise, in meters and seconds")]
-    [Tooltip("A guard this far away can hear the digging and come to look")]
-    [SerializeField] private float carriesWithin = 22f;
+    [Tooltip("He found nothing there: he stays and listens")]
+    [SerializeField] private GuardErrand listen = new GuardErrand { seconds = 10f };
 
-    [Tooltip("Seconds until the noise brings a guard again")]
-    [SerializeField] private float secondsBetweenCalls = 14f;
+    [Tooltip("The same, when they heard a noise before")]
+    [SerializeField] private GuardErrand listenLonger = new GuardErrand { seconds = 20f };
 
-    [Header("A guard who surely heard him")]
-    [Tooltip("Seconds he looks at the sandbags until he acts")]
-    [SerializeField] private float secondsOfLooking = 2f;
-
-    [Tooltip("Seconds he stays to listen the first time, and the next times")]
-    [SerializeField] private float firstListening = 10f;
-    [SerializeField] private float nextListening = 20f;
-
-    [Tooltip("Seconds that a guard remembers the noise")]
-    [SerializeField] private float doubtSeconds = 90f;
-
-    [Header("What the hero thinks")]
-    [SerializeField] private string thoughtWhenHeard = "He heard something from the tunnel, and he is running here. Stop, and light out!";
-    [SerializeField] private string thoughtWhenNothingFound = "He found nothing. But he stays by the sandbags, listening.";
+    [Header("What the hero thinks. {0} is the name of the guard")]
+    [SerializeField] private string thoughtWhenHeard = "{0} heard something from the tunnel and is running here! Stop, and light out!";
+    [SerializeField] private string thoughtWhenNothingFound = "{0} found nothing, but he suspects. He stays by the sandbags and listens.";
+    [SerializeField] private string thoughtWhenHeLeft = "{0} left.";
     [SerializeField] private float thoughtSeconds = 7f;
 
     [Tooltip("Why he was caught")]
-    [SerializeField] private string reason = "he came to look, and I did not stop";
-
-    private GuardBrain runner;
-    private float secondsToNextCall;
-    private float secondsOfDoubt;
+    [SerializeField] private string reason = "{0} came to look, and I did not stop.";
 
     private void OnEnable()
     {
@@ -58,61 +43,28 @@ public class TunnelWatch : MonoBehaviour
 
     private void Update()
     {
-        secondsToNextCall -= Time.deltaTime;
-        secondsOfDoubt -= Time.deltaTime;
-        if (runner != null && !runner.HasErrand)
+        if (digSite.IsNoisy)
         {
-            runner = null;
-        }
-        if (digSite.IsNoisy && secondsToNextCall <= 0f)
-        {
-            CallAFarGuard();
+            alarm.CallSomebody(hearing.Mouth);
         }
     }
 
-    private void CallAFarGuard()
+    private void RunToTheTunnel(GuardBrain guard)
     {
-        foreach (GuardBrain guard in team.Guards)
+        if (alarm.Run(guard, lookAtTheSandbags, () => LookAtTheTunnel(guard)))
         {
-            if (guard.IsFree && Vector3.Distance(guard.transform.position, hearing.Mouth) < carriesWithin)
-            {
-                secondsToNextCall = secondsBetweenCalls;
-                guard.Search(hearing.Mouth, false, false);
-                return;
-            }
+            team.Tell(guard, thoughtWhenHeard, thoughtSeconds);
         }
     }
 
-    private void RunToTheTunnel(Transform who)
-    {
-        GuardBrain guard = who.GetComponent<GuardBrain>();
-        if (runner != null || guard.IsChasing || guard.IsAsleep || team.IsLookingForHim)
-        {
-            return;
-        }
-        runner = guard;
-        bool heardBefore = secondsOfDoubt > 0f;
-        secondsOfDoubt = doubtSeconds;
-        guard.BeWorried(1f);
-        thoughts.Show(thoughtWhenHeard, thoughtSeconds);
-        guard.Send(new GuardErrand
-        {
-            Tile = lookingTile,
-            LooksAt = hearing.Mouth,
-            Seconds = secondsOfLooking,
-            Runs = true,
-            Done = () => LookAtTheTunnel(guard, heardBefore),
-        });
-    }
-
-    private void LookAtTheTunnel(GuardBrain guard, bool heardBefore)
+    private void LookAtTheTunnel(GuardBrain guard)
     {
         if (hearing.GivesHimAway)
         {
             team.Catch(guard, reason);
             return;
         }
-        thoughts.Show(thoughtWhenNothingFound, thoughtSeconds);
-        guard.Send(new GuardErrand { Tile = listeningTile, LooksAt = hearing.Mouth, Seconds = heardBefore ? nextListening : firstListening });
+        team.Tell(guard, thoughtWhenNothingFound, thoughtSeconds);
+        guard.Send(alarm.HeardBefore ? listenLonger : listen, () => team.Tell(guard, thoughtWhenHeLeft, thoughtSeconds));
     }
 }

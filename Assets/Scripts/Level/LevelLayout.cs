@@ -76,7 +76,7 @@ public class LevelLayout : ScriptableObject
     // A person can't stand here: earth and a root that were not dug yet, stones, crates and a table.
     private const string BlockedSymbols = "~Yjbt";
     // A guard never walks here: the hero's own ways, and the tiles that a thing fills.
-    private const string NotForGuards = "=~YOfjbtSkFWBKu";
+    private const string NotForGuards = "=~YOfjbtSkFWBK";
     private const string FloorSymbols = ".orsehufv";
     private const int WallsOfNiche = 3;
 
