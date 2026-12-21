@@ -1,21 +1,22 @@
 using UnityEngine;
 
 /// <summary>
-/// Lights someone who walks with the lamps of the room he is in. Without it a lamp would light him through the walls.
+/// Lights someone who walks with the lamps of the room he is in. Without it he would be dark, because the lamps are not live lights.
 /// All of him gets the light that is in the middle of his body, as in the map simulation.
 /// </summary>
 public class LitByRoom : MonoBehaviour
 {
     [SerializeField] private RoomLights rooms;
 
-    [Tooltip("The height of the middle of his body, in meters")]
+    [Tooltip("How high the middle of his body is, in meters")]
     [SerializeField] private float middle = 1.2f;
 
-    private static readonly int LitAt = Shader.PropertyToID("_LitAt");
+    private static readonly int RoomLightProperty = Shader.PropertyToID("_RoomLight");
+    private static readonly int WeakLightProperty = Shader.PropertyToID("_WeakRoomLight");
 
     private MaterialPropertyBlock look;
     private Renderer[] parts;
-    private uint current;
+    private Vector3 litAt = Vector3.positiveInfinity;
 
     private void Awake()
     {
@@ -25,22 +26,18 @@ public class LitByRoom : MonoBehaviour
 
     private void LateUpdate()
     {
-        Vector4 place = transform.position + Vector3.up * middle;
-        place.w = 1f;
-        look.SetVector(LitAt, place);
-        foreach (Renderer part in parts)
-        {
-            part.SetPropertyBlock(look);
-        }
-        uint groups = rooms.At(transform.position);
-        if (groups == current || groups == 0)
+        Vector3 place = transform.position + Vector3.up * middle;
+        if (place == litAt)
         {
             return;
         }
-        current = groups;
+        litAt = place;
+        rooms.At(place, out Vector3 steady, out Vector3 weak);
+        look.SetVector(RoomLightProperty, steady);
+        look.SetVector(WeakLightProperty, weak);
         foreach (Renderer part in parts)
         {
-            part.renderingLayerMask = groups;
+            part.SetPropertyBlock(look);
         }
     }
 }

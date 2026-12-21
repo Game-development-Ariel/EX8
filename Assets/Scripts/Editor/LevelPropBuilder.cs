@@ -373,21 +373,19 @@ public static class LevelPropBuilder
 
     /// <summary>
     /// Marks every place where he can pray: the sign on the wall next to it, and a soft light on the sign, so the player
-    /// sees it from far. The dressing sets the color and the strength of the light.
+    /// sees it from far. The dressing sets the color and the strength of the light. Returns the lights, which RoomLightBaker computes.
     /// </summary>
-    public static void PrayerSigns(LevelSettings level, LevelDressing dressing, Transform tunnel)
+    public static List<RoomLight> PrayerSigns(LevelSettings level, LevelDressing dressing, Transform tunnel)
     {
         Transform signs = SetupTools.Child(tunnel, "Prayer Signs").transform;
+        var lights = new List<RoomLight>();
         foreach (Vector2Int tile in level.PrayerTiles())
         {
             Transform sign = PropBuilder.PrayerSignOnWall(signs, level.layout, level.layout.WallToLookAt(tile), tile);
-            if (dressing.quietLightIntensity > 0f)
-            {
-                Light glow = PropBuilder.Glow(signs, dressing.quietLightColor, dressing.quietLightRange, dressing.quietLightIntensity);
-                glow.name = "Light on the Sign";
-                glow.transform.position = sign.position - sign.forward * SignLightDistance;
-            }
+            lights.Add(new RoomLight(sign.position - sign.forward * SignLightDistance,
+                dressing.quietLightColor, dressing.quietLightIntensity, dressing.quietLightRange));
         }
+        return lights;
     }
 
     /// <summary>

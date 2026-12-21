@@ -70,14 +70,14 @@ public static class MenuBuilder
     private const int WarningFontSize = 20;
 
     // The second page: its heading, the list of keys, and the Back button under the list.
-    private static readonly Vector2 HeadingPosition = new Vector2(0f, 300f);
+    private static readonly Vector2 HeadingPosition = new Vector2(0f, 390f);
     private static readonly Vector2 HeadingSize = new Vector2(1200f, 90f);
     private const int HeadingFontSize = 60;
     private static readonly Vector2 KeysPosition = new Vector2(0f, 10f);
-    private static readonly Vector2 KeysSize = new Vector2(1300f, 480f);
+    private static readonly Vector2 KeysSize = new Vector2(1540f, 640f);
     private const int KeysFontSize = 26;
     private const float KeysLineSpacing = 1.25f;
-    private static readonly Vector2 BackButtonPosition = new Vector2(0f, -300f);
+    private static readonly Vector2 BackButtonPosition = new Vector2(0f, -370f);
 
     public static GameObject Build(GameObject hud, Font titleFont, Font smallFont)
     {

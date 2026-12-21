@@ -189,10 +189,10 @@ public static class GuardBuilder
     /// <summary>
     /// A cone along +Z, as wide as a spot light of this angle and this long, saved as an asset at the path.
     /// The color of every corner carries the brightness: atTip and atEnd are how much is seen, from 0 to 1, at the tip and at the wide end.
-    /// The guards' flashlights and the security cameras both use it.
+    /// The guards' flashlights and the security cameras both use it. tipRadius cuts the tip: the light of a wide lamp starts this wide, in meters.
     /// If the asset is already there, its shape is replaced in place, so every guard already built with it keeps it.
     /// </summary>
-    public static Mesh BeamMesh(string path, float angle, float length, float atTip, float atEnd)
+    public static Mesh BeamMesh(string path, float angle, float length, float atTip, float atEnd, float tipRadius = 0f)
     {
         Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
         bool isNew = mesh == null;
@@ -217,11 +217,16 @@ public static class GuardBuilder
             float angleA = Waves.FullTurn * i / BeamSides;
             float angleB = Waves.FullTurn * (i + 1) / BeamSides;
             int first = vertices.Count;
-            vertices.Add(Vector3.zero);
-            vertices.Add(new Vector3(Mathf.Cos(angleA) * radius, Mathf.Sin(angleA) * radius, length));
-            vertices.Add(new Vector3(Mathf.Cos(angleB) * radius, Mathf.Sin(angleB) * radius, length));
+            var sideA = new Vector3(Mathf.Cos(angleA), Mathf.Sin(angleA), 0f);
+            var sideB = new Vector3(Mathf.Cos(angleB), Mathf.Sin(angleB), 0f);
+            Vector3 end = Vector3.forward * length;
+            vertices.AddRange(new[] { sideA * tipRadius, end + sideA * radius, end + sideB * radius });
             colors.AddRange(new[] { bright, dim, dim });
-            // The three corners that were just added: the eye, and the two on the far circle.
+            if (tipRadius > 0f)
+            {
+                vertices.AddRange(new[] { sideA * tipRadius, end + sideB * radius, sideB * tipRadius });
+                colors.AddRange(new[] { bright, dim, bright });
+            }
             for (int corner = first; corner < vertices.Count; corner++)
             {
                 triangles.Add(corner);

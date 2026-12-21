@@ -50,7 +50,6 @@ public static class GameAssets
     private const string LevelsFolder = "Assets/Data/Levels/";
     private const string MaterialsFolder = "Assets/Materials/";
     public const string AudioFolder = "Assets/Resources/Audio/";
-    private const string LitShader = "Universal Render Pipeline/Lit";
     private const string UnlitShader = "Universal Render Pipeline/Unlit";
     private const string ParticleShader = "Universal Render Pipeline/Particles/Unlit";
 
@@ -72,21 +71,15 @@ public static class GameAssets
     private const string CullProperty = "_Cull";
     private const string DepthTestProperty = "_ZTest";
     // The walls, the floors and the things: the light of the map simulation.
-    private const string SurfaceShader = "Tunnel/Worn Surface";
+    public const string SurfaceShader = "Tunnel/Worn Surface";
     private const string VerseShader = "Tunnel/Verse Letters";
     private const string SmallThingsShader = "Tunnel/Small Things";
     private const string TransparentKeyword = "_SURFACE_TYPE_TRANSPARENT";
-    private const string AlphaClipProperty = "_AlphaClip";
-    private const string AlphaCutoffProperty = "_Cutoff";
-    private const string AlphaTestKeyword = "_ALPHATEST_ON";
 
     // The values the shaders expect in those numbers.
     private const float TransparentSurface = 1f;
     private const float AdditiveBlend = 2f;
     private const float SwitchedOff = 0f;
-    private const float SwitchedOn = 1f;
-    // A pixel of a decal that is more see-through than this is not drawn.
-    private const float DecalAlphaCutoff = 0.35f;
 
     // The sky of every look of the opening film: the color at the top of the screen and at the bottom.
     private static readonly Color NightSkyTop = new Color(0.03f, 0.02f, 0.1f);
@@ -484,18 +477,11 @@ public static class GameAssets
         return material;
     }
 
-    /// <summary>
-    /// A material for a picture with transparent parts (the marks scratched on the wall): the lights light it up,
-    /// and the pixels that are more see-through than the cutoff are not drawn at all.
-    /// </summary>
+    /// <summary>A material for a picture with transparent parts (the marks scratched on the wall): the lights light it up like the wall behind it.</summary>
     public static Material Decal(string name, string textureName)
     {
-        Material material = Material(name, LitShader, Color.white);
+        Material material = SeeThrough(name, Color.white, 1f);
         material.mainTexture = SetupTools.Load<Texture2D>(TextureFactory.Folder + textureName + ".png");
-        material.SetFloat(AlphaClipProperty, SwitchedOn);
-        material.SetFloat(AlphaCutoffProperty, DecalAlphaCutoff);
-        material.EnableKeyword(AlphaTestKeyword);
-        material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
         return material;
     }
 

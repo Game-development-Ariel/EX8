@@ -13,6 +13,9 @@ public static class ProjectBuilder
     private const string WebGLFolder = "../ex8-new-webgl-build";
     private const string TestWebGLFolder = "../ex8-new-webgl-build-test";
 
+    // The most pixels the game draws in the place of one, in every direction.
+    private const float MostPixels = 1.5f;
+
     // With this word the test menu (Assets/Testing) is compiled into the build. Without it the menu does not exist.
     private const string TestMenuDefine = "TUNNEL_TEST_MENU";
 
@@ -62,7 +65,27 @@ public static class ProjectBuilder
         if (result == BuildResult.Succeeded)
         {
             MakeThePageFillTheWindow(folder);
+            LimitThePixels(folder);
         }
+    }
+
+    /// <summary>
+    /// A sharp screen (like a Mac's) has four pixels in the place of one, and drawing them all makes the game slow.
+    /// The map simulation draws up to one and a half in every direction, and so does the game.
+    /// </summary>
+    private static void LimitThePixels(string folder)
+    {
+        string page = folder + "/index.html";
+        const string noLimit = "// config.devicePixelRatio = 1;";
+        string limit = $"config.devicePixelRatio = Math.min(window.devicePixelRatio, {MostPixels.ToString(System.Globalization.CultureInfo.InvariantCulture)});";
+        string html = File.ReadAllText(page);
+        if (!html.Contains(noLimit))
+        {
+            Debug.LogWarning("WebGL page: the place of the pixel limit was not found, so the game draws every pixel of the screen.");
+            return;
+        }
+        File.WriteAllText(page, html.Replace(noLimit, limit));
+        Debug.Log("WebGL page: the pixels are limited.");
     }
 
     /// <summary>

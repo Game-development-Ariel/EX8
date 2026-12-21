@@ -46,5 +46,7 @@ Material:
     m_Colors:
     - _BaseColor: {r: 0.868, g: 0.823, b: 0.762, a: 1}
     - _LitAt: {r: 0, g: 0, b: 0, a: 0}
+    - _RoomLight: {r: 0, g: 0, b: 0, a: 0}
+    - _WeakRoomLight: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

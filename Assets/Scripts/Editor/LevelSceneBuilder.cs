@@ -107,13 +107,12 @@ public static class LevelSceneBuilder
         {
             MarksBuilder.Build(layout, tunnel.GetComponentInChildren<RockFace>(), tunnel.transform);
         }
-        LevelPropBuilder.PrayerSigns(level, dressing, tunnel.transform);
+        List<RoomLight> lamps = LevelPropBuilder.PrayerSigns(level, dressing, tunnel.transform);
         // The things of a plan stand where nobody walks, or on tiles that the map already closes.
         var furniture = new List<Vector2Int>();
-        var lamps = new List<Light>();
         if (level.scenery != null)
         {
-            lamps = SceneryBuilder.Build(level.scenery, layout, tunnel.transform);
+            lamps.AddRange(SceneryBuilder.Build(level.scenery, layout, tunnel.transform));
         }
         else
         {
@@ -198,7 +197,7 @@ public static class LevelSceneBuilder
             GuardMarkBuilder.Build(Object.FindAnyObjectByType<PauseMenu>().gameObject, guards, head.GetComponent<Camera>());
         }
         HeroBuilder.ConnectToScene(hero, head, built.Blanket);
-        SceneryBuilder.LightOnlyWhatIsReached(layout, lamps, tunnel.transform);
+        RoomLightBaker.Bake(layout, lamps, tunnel.transform, MeshesFolder + level.sceneName + "Still.asset");
 
         EditorSceneManager.SaveScene(scene, GameAssets.LevelScenePath(level));
         Debug.Log("Level built and saved: " + GameAssets.LevelScenePath(level));

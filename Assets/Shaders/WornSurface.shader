@@ -1,6 +1,8 @@
 // The material of the tunnel and of everything in it: the light of the map simulation (look.js), so a room has the same depth here.
 // Three things make the depth. The corners and the feet of things are dark (shade). The bumps of the texture are seen even
 // far from a lamp (relief). And a side that is turned away from a lamp still gets a little of its light (wrap), because light bounces in a room.
+// In a level the light of the rooms' lamps is already in the corners of the shapes (RoomLightBaker), and only the flashlights and a few
+// small lights are computed here. In the tutorial there are few lamps, and all of them are computed here.
 Shader "Tunnel/Worn Surface"
 {
     Properties
@@ -12,7 +14,8 @@ Shader "Tunnel/Worn Surface"
         [Toggle] _DarkAtTheFloor ("Dark at the Floor", Float) = 0
         _Opacity ("Opacity", Range(0, 1)) = 1
         _LampPart ("Part of a Room's Lamp, the Same From Every Side (0: Lit Like a Wall)", Range(0, 1)) = 0
-        _LitAt ("Where the Lamps Reach All of It (the Last Number: 1 On, 0 Every Point by Itself)", Vector) = (0, 0, 0, 0)
+        _RoomLight ("The Light of the Lamps on All of It, for Whoever Walks", Vector) = (0, 0, 0, 0)
+        _WeakRoomLight ("The Same, From the Weak Lamps", Vector) = (0, 0, 0, 0)
         _AmbientPart ("Part of the Light That Is Everywhere", Range(0, 1)) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _FromIt ("Its Part (One, or Src Alpha to See Through)", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _FromBehind ("The Part Behind It", Float) = 0
@@ -35,9 +38,13 @@ Shader "Tunnel/Worn Surface"
             float _DarkAtTheFloor;
             float _Opacity;
             float _LampPart;
-            float4 _LitAt;
+            float4 _RoomLight;
+            float4 _WeakRoomLight;
             float _AmbientPart;
         CBUFFER_END
+        // How much light the lamps of the rooms give now, and the weak ones (RoomPower).
+        float _RoomPower;
+        float _WeakRoomPower;
         ENDHLSL
 
         Pass
@@ -84,10 +91,10 @@ Shader "Tunnel/Worn Surface"
                 float3 normal : NORMAL;
                 float4 tangent : TANGENT;
                 float2 uv : TEXCOORD0;
-                // The builder writes here, for the corners of the tunnel: the shade, and how much three lamps are seen from this corner.
-                // White on things.
-                float4 color : COLOR;
-                float3 lamps : TEXCOORD1; // The groups of those three lamps.
+                float4 color : COLOR; // The shade of the corner. White on things.
+                // The light of the rooms' lamps that gets here, and of the weak ones. RoomLightBaker gives it to every shape in a level.
+                float3 roomLight : TEXCOORD2;
+                float3 weakRoomLight : TEXCOORD3;
             };
 
             struct Pixel
@@ -98,8 +105,7 @@ Shader "Tunnel/Worn Surface"
                 float3 normal : TEXCOORD2;
                 float4 tangent : TEXCOORD3;
                 float2 shadeAndFog : TEXCOORD4;
-                float3 seen : TEXCOORD5;
-                nointerpolation float3 lamps : TEXCOORD6;
+                float3 roomLight : TEXCOORD5;
             };
 
             Pixel Vertex(Corner corner)
@@ -111,20 +117,8 @@ Shader "Tunnel/Worn Surface"
                 pixel.normal = TransformObjectToWorldNormal(corner.normal);
                 pixel.tangent = float4(TransformObjectToWorldDir(corner.tangent.xyz), corner.tangent.w * GetOddNegativeScale());
                 pixel.shadeAndFog = float2(corner.color.r, ComputeFogFactor(pixel.place.z));
-                pixel.seen = corner.color.gba;
-                pixel.lamps = corner.lamps;
+                pixel.roomLight = corner.roomLight * _RoomPower + corner.weakRoomLight * _WeakRoomPower;
                 return pixel;
-            }
-
-            // The shadow of a pillar: how much of this lamp gets here. Lamps that are not one of the three are seen in full.
-            float SeenFrom(Pixel pixel, uint lampGroup)
-            {
-                float seen = 1.0;
-                for (int i = 0; i < 3; i++)
-                {
-                    seen = lampGroup & (1u << (uint)(pixel.lamps[i] + 0.5)) ? min(seen, pixel.seen[i]) : seen;
-                }
-                return seen;
             }
 
             // A flashlight of the simulation (GuardFlashlightBuilder): a soft edge, and it gets weaker slowly along its way.
@@ -137,7 +131,8 @@ Shader "Tunnel/Worn Surface"
 
             float4 Fragment(Pixel pixel) : SV_Target
             {
-                float3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, pixel.uv).rgb * _BaseColor.rgb;
+                float4 picture = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, pixel.uv);
+                float3 albedo = picture.rgb * _BaseColor.rgb;
                 float3 face = normalize(pixel.normal);
                 float3 bumpy = face;
                 float relief = 1.0;
@@ -151,6 +146,8 @@ Shader "Tunnel/Worn Surface"
                 float shade = pixel.shadeAndFog.x * foot;
 
                 float3 light = SampleSH(face) * lerp(relief * shade, 1.0, FLAT_AMBIENT) * _AmbientPart;
+                light += pixel.roomLight * relief * shade;
+                light += (_RoomLight.rgb * _RoomPower + _WeakRoomLight.rgb * _WeakRoomPower) * _LampPart;
                 float3 shine = 0.0;
                 float3 toEye = normalize(GetWorldSpaceViewDir(pixel.world));
                 #if defined(_ADDITIONAL_LIGHTS)
@@ -175,11 +172,11 @@ Shader "Tunnel/Worn Surface"
                             float4 weakens = _AdditionalLightsAttenuation[index];
                             float3 spotDirection = _AdditionalLightsSpotDir[index].xyz;
                         #endif
-                        // The first group is every light. A light with another group is a lamp of one room, or a flashlight of the simulation.
+                        // The first group is every light. A light with another group is a flashlight of the simulation.
                         uint ownGroups = lamp.layerMask & ~1u;
-                        // In a scene without groups every lamp that shines all around is a lamp of a room.
-                        bool isFlat = _LampPart > 0.0 && weakens.z == 0.0 && (ownGroups != 0u || layers == 1u);
-                        float3 way = place.xyz - lerp(pixel.world, _LitAt.xyz, isFlat ? _LitAt.w : 0.0);
+                        // In a scene without groups (the tutorial) every lamp that shines all around is a lamp of a room.
+                        bool isFlat = _LampPart > 0.0 && weakens.z == 0.0 && layers == 1u;
+                        float3 way = place.xyz - pixel.world;
                         float far = dot(way, way);
                         float amount;
                         if (weakens.z == 0.0)
@@ -194,7 +191,7 @@ Shader "Tunnel/Worn Surface"
                             else
                             {
                                 float turned = saturate(dot(face, lamp.direction)) * (1.0 - WRAP) + WRAP;
-                                amount *= turned * relief * shade * lamp.shadowAttenuation * SeenFrom(pixel, ownGroups);
+                                amount *= turned * relief * shade * lamp.shadowAttenuation;
                             }
                         }
                         else
@@ -208,7 +205,7 @@ Shader "Tunnel/Worn Surface"
                         light += lamp.color * amount;
                     }
                 #endif
-                return float4(MixFog(albedo * light + shine, pixel.shadeAndFog.y), _Opacity);
+                return float4(MixFog(albedo * light + shine, pixel.shadeAndFog.y), _Opacity * picture.a);
             }
             ENDHLSL
         }
