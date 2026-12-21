@@ -5,7 +5,7 @@ using UnityEngine;
 /// A thing in the tunnel the hero can use with the action key: food to take, sandbags to move, earth to dig, a place to pray.
 /// It only knows how it is used: the words on the screen, how close the hero must be, and how long the key is held.
 /// What happens then is not here: other scripts on the same object listen to Used (a Pickup, a task, the dig site).
-/// A thing that takes time (digging) keeps the part that was already done when the key is let go.
+/// A thing that takes time (digging) keeps the part that was already done when the key is let go, or loses it (a prayer): see WorkMemory.
 /// </summary>
 public class Interactable : MonoBehaviour
 {
@@ -27,6 +27,12 @@ public class Interactable : MonoBehaviour
     [Tooltip("True while the thing can't be used yet. The hero still sees the words that say what is missing")]
     [SerializeField] private bool isLocked;
 
+    [Tooltip("Where he stands to use it, in meters from the thing itself. The reach is measured from there")]
+    [SerializeField] private Vector3 standOffset;
+
+    [Tooltip("What happens to the part that was already done when he stops")]
+    [SerializeField] private WorkMemory memory = WorkMemory.Kept;
+
     /// <summary>
     /// The words on the screen: what the key does, or what is missing while the thing is locked.
     /// The dig site changes what the key does: in the dark the earth says so.
@@ -41,6 +47,15 @@ public class Interactable : MonoBehaviour
     public bool IsLocked => isLocked;
 
     public float Reach => reach;
+
+    /// <summary>The place his feet have to be close to, to use it.</summary>
+    public Vector3 StandPlace => transform.position + standOffset;
+
+    /// <summary>What happens to the part that was already done when he stops.</summary>
+    public WorkMemory Memory
+    {
+        set => memory = value;
+    }
 
     /// <summary>Seconds of holding the key. The dig site changes it: digging is slower in the dark.</summary>
     public float HoldSeconds
@@ -79,10 +94,24 @@ public class Interactable : MonoBehaviour
         }
     }
 
-    /// <summary>The hero let go of the key, or walked away. What was done so far is kept.</summary>
+    /// <summary>The hero let go of the key.</summary>
     public void Release()
     {
+        if (memory == WorkMemory.LostWhenReleased)
+        {
+            Progress = 0f;
+        }
         IsBeingHeld = false;
+    }
+
+    /// <summary>The hero walked away, or can't use his hands any more.</summary>
+    public void Leave()
+    {
+        if (memory == WorkMemory.LostWhenHeLeaves)
+        {
+            Progress = 0f;
+        }
+        Release();
     }
 
     /// <summary>What was done so far is lost: a guard put the stones back.</summary>
@@ -96,6 +125,13 @@ public class Interactable : MonoBehaviour
     public void Unlock()
     {
         isLocked = false;
+    }
+
+    /// <summary>The same, with the words that say what is in the way now.</summary>
+    public void Lock(string words)
+    {
+        promptWhileLocked = words;
+        Lock();
     }
 
     /// <summary>Something is in the way now: the thing can't be used until Unlock. What was done so far is kept.</summary>

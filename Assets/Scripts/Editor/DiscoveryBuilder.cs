@@ -9,7 +9,10 @@ using UnityEngine;
 public static class DiscoveryBuilder
 {
     // Seconds of holding the action key at a memory.
-    private const float RememberSeconds = 1f;
+    private const float ReadSeconds = 1.5f;
+
+    // Where he stands to read it, in tiles from the middle of its tile, to the right and down on the map.
+    private static readonly Vector2 InFrontOfNote = new Vector2(-0.4f, -0.4f);
 
     // The page lies on the floor and glows softly, so it is seen from the passage outside its corner.
     private static readonly Vector3 PageSize = new Vector3(0.21f, 0.01f, 0.3f);
@@ -38,7 +41,9 @@ public static class DiscoveryBuilder
                 .transform.localRotation = Quaternion.Euler(0f, PageTurn, 0f);
             PropBuilder.Glow(shape, GlowColor, GlowRange, GlowIntensity).transform.localPosition = Vector3.up * GlowHeight;
 
-            SetupTools.MakeUsable(place, "remember", RememberSeconds, true);
+            Interactable note = SetupTools.MakeUsable(place, "read the note", ReadSeconds, true);
+            StandPlaces.Set(note, level.layout, tiles[i], InFrontOfNote, StandPlaces.SideReach);
+            SetupTools.SetNumber(note, "memory", (int)WorkMemory.LostWhenReleased);
             HopeMemory memory = place.AddComponent<HopeMemory>();
             SetupTools.SetField(memory, "hope", built.Hope);
             SetupTools.SetField(memory, "shape", shape.gameObject);

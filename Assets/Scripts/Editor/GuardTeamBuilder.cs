@@ -56,7 +56,6 @@ public static class GuardTeamBuilder
         SetupTools.SetField(watch, "way", built.Way);
         SetupTools.SetField(watch, "cell", built.Cell);
         SetupTools.SetNumber(watch, "walls", LayerMask.GetMask(GameAssets.WallsLayer));
-        built.Thinkers.Add(watch);
         return watch;
     }
 

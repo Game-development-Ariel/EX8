@@ -18,11 +18,17 @@ public class Stash : MonoBehaviour
     private readonly List<Pickup> hidden = new List<Pickup>();
     private HeroPlace place;
 
-    /// <summary>The things that are hidden here. He can eat from the food without losing it for the task.</summary>
+    /// <summary>The things that are hidden here. What he finished eating is not here any more.</summary>
     public IReadOnlyList<Pickup> Things => hidden;
 
-    /// <summary>Raised when something new is hidden.</summary>
+    /// <summary>True when there is something to eat or drink here.</summary>
+    public bool HasFood => hidden.Exists(thing => thing.HasFood);
+
+    /// <summary>Raised when something was hidden here, or is not here any more.</summary>
     public event Action Changed;
+
+    /// <summary>Raised with every thing that the guards found here and took.</summary>
+    public event Action<Pickup> Taken;
 
     private void Awake()
     {
@@ -59,6 +65,15 @@ public class Stash : MonoBehaviour
         Changed?.Invoke();
     }
 
+    /// <summary>He finished it, and nothing is left of it.</summary>
+    public void Remove(Pickup thing)
+    {
+        if (hidden.Remove(thing))
+        {
+            Changed?.Invoke();
+        }
+    }
+
     /// <summary>
     /// The guards searched the cell and found these things. Each one that is still here, and that he did not eat,
     /// goes back to its place in the tunnel.
@@ -70,6 +85,7 @@ public class Stash : MonoBehaviour
             if (!thing.IsEaten && hidden.Remove(thing))
             {
                 thing.PutBack();
+                Taken?.Invoke(thing);
             }
         }
         Changed?.Invoke();

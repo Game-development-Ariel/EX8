@@ -19,12 +19,7 @@ public class StashTask : LevelTask
     [Tooltip("The things in the tunnel that this task needs. The marker points at the next one that was not taken yet")]
     [SerializeField] private Pickup[] things = new Pickup[0];
 
-    [Tooltip("True when food that he ate on the way counts too. Then the task is done, but without the hope of bringing something home")]
-    [SerializeField] private bool eatenCounts;
-
     public override bool IsDone => Brought() >= Needed();
-
-    public override int HopeWhenDone => stash.Things.Count > 0 ? base.HopeWhenDone : 0;
 
     [Tooltip("Written between the two numbers of the progress, like the word in \"1 of 2\"")]
     [SerializeField] private string wordBetweenNumbers = " of ";
@@ -86,24 +81,13 @@ public class StashTask : LevelTask
         return inHands;
     }
 
-    /// <summary>How many things of a kind he finished before he brought them home. 0 when that doesn't count.</summary>
-    private int EatenOnTheWay(ItemKind kind)
-    {
-        int eaten = 0;
-        foreach (Pickup thing in things)
-        {
-            eaten += eatenCounts && thing.Kind == kind && thing.IsEaten && !stash.Has(thing) ? 1 : 0;
-        }
-        return eaten;
-    }
-
     /// <summary>How many of the needed things are home. More than needed of one kind doesn't make up for another kind.</summary>
     private int Brought()
     {
         int brought = 0;
         foreach (ItemNeed need in needs)
         {
-            brought += Mathf.Min(stash.Count(need.kind) + EatenOnTheWay(need.kind), need.count);
+            brought += Mathf.Min(stash.Count(need.kind), need.count);
         }
         return brought;
     }

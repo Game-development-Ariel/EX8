@@ -3,16 +3,16 @@ using UnityEngine;
 
 /// <summary>
 /// Builds the hidden way of a level: the stones in the wall of the cell with the blanket over them, crawling in the shaft behind it,
-/// the box of food in the cell, and the tasks that belong to them. The shapes are in ShaftPropBuilder.
+/// the box of food in the cell, and the first task of the day. The tasks after it are in WayTasksBuilder. The shapes are in ShaftPropBuilder.
 /// Nothing here is built in a level whose map has no stones ('j').
 /// </summary>
 public static class ShaftBuilder
 {
+    private const string WindTitle = "Check the stones in the wall of the cell";
+
     // Seconds of holding the action key.
     private const float FeelSeconds = 1f;
     private const float OpenSeconds = 12f;
-
-    private const int HopeFromOpening = 0;
 
     // How far, in meters, the things at the wall are reached from, in the cell and in the shaft. One distance for all of them:
     // wherever he moves the stones from, he can also hang the blanket. The blanket's key works whatever way he faces.
@@ -26,11 +26,11 @@ public static class ShaftBuilder
     private static readonly Vector2Int NoTile = new Vector2Int(-1, -1);
 
     /// <summary>The box in the cell, and the stash in it.</summary>
-    public static Stash FoodBox(LevelLayout layout, Transform things, Carrier carrier)
+    public static Stash FoodBox(LevelLayout layout, Transform things, Carrier carrier, LevelGame built)
     {
         Transform anchor = LevelPropBuilder.Anchor(things, "Food Box", layout, layout.FindAll(LevelLayout.FoodBox)[0]);
         ShaftPropBuilder.FoodBox(anchor);
-        SetupTools.MakeUsable(anchor.gameObject, "put it in the box", 0f, false);
+        SetupTools.MakeUsable(anchor.gameObject, "", 0f, false);
         FoodBox box = anchor.gameObject.AddComponent<FoodBox>();
         Stash stash = anchor.gameObject.AddComponent<Stash>();
         SetupTools.SetField(stash, "carrier", carrier);
@@ -38,6 +38,7 @@ public static class ShaftBuilder
         SetupTools.SetField(box, "hero", carrier.transform);
         SetupTools.SetField(box, "carrier", carrier);
         SetupTools.SetField(box, "stash", stash);
+        built.Thinkers.Add(box);
         return stash;
     }
 
@@ -57,10 +58,11 @@ public static class ShaftBuilder
         wayObject.transform.SetPositionAndRotation(layout.TileCenter(stonesTile) + toCell * (layout.tileSize * Proportions.Half), Quaternion.LookRotation(toCell));
         Transform wall = wayObject.transform;
 
-        Interactable wind = AtTheWall(wall, "Wind", "feel the wind between the stones", FeelSeconds, true);
-        Interactable stones = AtTheWall(wall, "Stones to Move", "move the stones", OpenSeconds, true);
-        SetupTools.SetFlag(stones, "isLocked", true);
-        SetupTools.SetText(stones, "promptWhileLocked", "the stones don't move with bare hands. I need a tool");
+        Interactable wind = AtTheWall(wall, "Wind", WindTitle, FeelSeconds, true);
+        Interactable stones = AtTheWall(wall, "Stones to Move", "", OpenSeconds, true);
+        // He moves the stones from the same place where he felt the wind.
+        StandPlaces.Set(wind, layout, cellTile, Vector2.zero, StandPlaces.TaskReach);
+        StandPlaces.Set(stones, layout, cellTile, Vector2.zero, StandPlaces.TaskReach);
         Interactable blanket = AtTheWall(wall, "Blanket to Move", "hide it with the blanket", 0f, false);
 
         HiddenWay way = wayObject.AddComponent<HiddenWay>();
@@ -95,34 +97,11 @@ public static class ShaftBuilder
         SetupTools.SetNumber(built.BlanketHands, "sideAngle", EveryDirection);
         SetupTools.SetArray(built.BlanketHands, "things", new Object[] { blanket });
 
-        UseTask task = LevelGameBuilder.AddTask<UseTask>(taskParent, "The wind in the wall of the cell",
-            "There is a hollow behind the stones.\nIt won't move with bare hands. I need a tool.", 0, "", false, wind.transform);
-        SetupTools.SetText(task, "hint", "hold E at the loose stones behind the mattress");
+        UseTask task = LevelGameBuilder.AddTask<UseTask>(taskParent, WindTitle,
+            "There is a hollow behind the stones. It won't move with bare hands. I need a tool.", 0, "", false, wind.transform);
+        SetupTools.SetText(task, "hint", "A wind blows from there. Where does it come from?");
         SetupTools.SetField(task, "thing", wind);
         return task;
-    }
-
-    /// <summary>The tasks of the spade and of opening the wall.</summary>
-    public static List<LevelTask> BuildOpening(Transform taskParent, GameObject game, Carrier carrier, LevelGame built, List<Pickup> pickups)
-    {
-        Transform spade = LevelGameBuilder.PlaceOf(pickups, ItemKind.Spade);
-        Transform stones = built.Way.transform.Find("Stones to Move");
-        WallTool tool = game.AddComponent<WallTool>();
-        SetupTools.SetField(tool, "stones", stones.GetComponent<Interactable>());
-        SetupTools.SetField(tool, "carrier", carrier);
-        SetupTools.SetField(tool, "stash", built.Stash);
-        SetupTools.SetField(tool, "cell", built.Cell);
-
-        UseTask find = LevelGameBuilder.AddTask<UseTask>(taskParent, "Find something to move the stones with",
-            "A folding spade. Whoever dug here left it.\nNow I can open the wall.", 0, "", false, spade);
-        SetupTools.SetText(find, "hint", "somebody dug in the passage west of the hall");
-        SetupTools.SetField(find, "thing", spade.GetComponent<Interactable>());
-
-        UseTask open = LevelGameBuilder.AddTask<UseTask>(taskParent, "Open the way in the wall of the cell",
-            "The way is open. Now I have to hide it:\nif a guard sees a hole in the wall, he will close it.", HopeFromOpening, "", false, stones);
-        SetupTools.SetText(open, "hint", "it is heard. When a guard is close: stop, and Q");
-        SetupTools.SetField(open, "thing", stones.GetComponent<Interactable>());
-        return new List<LevelTask> { find, open };
     }
 
     private static Interactable AtTheWall(Transform wall, string name, string prompt, float seconds, bool worksOnce)

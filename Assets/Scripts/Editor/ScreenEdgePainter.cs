@@ -1,6 +1,4 @@
 using System;
-using System.IO;
-using UnityEditor;
 using UnityEngine;
 
 /// <summary>
@@ -10,7 +8,6 @@ using UnityEngine;
 /// </summary>
 public static class ScreenEdgePainter
 {
-    private const string Folder = "Assets/Resources/UI/";
     private const string SeenName = "SeenEdges";
     private const string DarkName = "HopeDark";
 
@@ -64,36 +61,11 @@ public static class ScreenEdgePainter
 
     private static Sprite Picture(string name, Func<float, float, float> transparency)
     {
-        string path = Folder + name + ".png";
-        if (!File.Exists(path))
+        return PicturePainter.Picture(name, Width, Height, Vector4.zero, (column, row) =>
         {
-            Paint(path, transparency);
-        }
-        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
-    }
-
-    private static void Paint(string path, Func<float, float, float> transparency)
-    {
-        var texture = new Texture2D(Width, Height, TextureFormat.RGBA32, false);
-        for (int row = 0; row < Height; row++)
-        {
-            for (int column = 0; column < Width; column++)
-            {
-                float x = Mathf.Lerp(-1f, 1f, (column + Proportions.Half) / Width);
-                float y = Mathf.Lerp(-1f, 1f, (row + Proportions.Half) / Height);
-                texture.SetPixel(column, row, new Color(1f, 1f, 1f, transparency(x, y)));
-            }
-        }
-        File.WriteAllBytes(path, texture.EncodeToPNG());
-        UnityEngine.Object.DestroyImmediate(texture);
-        AssetDatabase.ImportAsset(path);
-        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-        importer.textureType = TextureImporterType.Sprite;
-        importer.spriteImportMode = SpriteImportMode.Single;
-        importer.alphaIsTransparency = true;
-        importer.mipmapEnabled = false;
-        importer.wrapMode = TextureWrapMode.Clamp;
-        importer.textureCompression = TextureImporterCompression.Uncompressed;
-        importer.SaveAndReimport();
+            float x = Mathf.Lerp(-1f, 1f, (column + Proportions.Half) / Width);
+            float y = Mathf.Lerp(-1f, 1f, (row + Proportions.Half) / Height);
+            return new Color(1f, 1f, 1f, transparency(x, y));
+        });
     }
 }

@@ -150,8 +150,7 @@ public class TestActions
         thing.Hold(LongerThanAnyHold);
     }
 
-    // The place of such a task is always the next thing that was not taken yet, and then the box, when the level has one.
-    // On the mattress of the other levels everything he carries is hidden.
+    // The place of such a task is always the next thing that was not taken yet. On the mattress everything he carries is hidden.
     private void BringHome(LevelTask task)
     {
         for (int i = 0; i < MostThingsInATask; i++)
@@ -160,11 +159,6 @@ public class TestActions
             {
                 Use(pickup.GetComponent<Interactable>());
             }
-        }
-        if (task.Place.GetComponent<FoodBox>() != null)
-        {
-            Use(task.Place.GetComponent<Interactable>());
-            return;
         }
         GoToMattress();
     }

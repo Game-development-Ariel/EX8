@@ -13,7 +13,6 @@ public class WallWatch : MonoBehaviour
     [SerializeField] private GuardTeam team;
     [SerializeField] private HiddenWay way;
     [SerializeField] private HomeCell cell;
-    [SerializeField] private ThoughtLine thoughts;
 
     [Tooltip("The walls and the door, which stop a look")]
     [SerializeField] private LayerMask walls;
@@ -54,14 +53,27 @@ public class WallWatch : MonoBehaviour
     [SerializeField] private float secondsOfListening = 10f;
 
     [Header("What the hero thinks")]
-    [SerializeField] private string thoughtWhenHeard = "He heard me. Stop, and hide it!";
-    [SerializeField] private string thoughtWhenNothingFound = "He found nothing. But he stays by the door, listening.";
-    [SerializeField] private float thoughtSeconds = 6f;
+    [SerializeField] private string thoughtWhenHeard = "{0} heard me and is running here! Stop!";
+    [SerializeField] private string thoughtWhenNothingFound = "{0} found nothing, but he suspects. He stays by the cell and listens.";
+    [SerializeField] private string thoughtWhenHeLeft = "{0} left.";
+    [SerializeField] private string causeWork = "{0} understood what I am doing at the wall. ";
+    [SerializeField] private string causeSign = "{0} saw that somebody moved the stones in the wall. ";
+    [SerializeField] private string tooLate = "Stopping won't help any more!";
+
+    [Tooltip("Seconds a long message stays on the screen")]
+    [SerializeField] private float thoughtSeconds = 7f;
+
+    [Tooltip("Seconds a short message stays on the screen")]
+    [SerializeField] private float shortThoughtSeconds = 5f;
 
     [Header("Why he was caught")]
-    [SerializeField] private string reasonWork = "he found me moving the stones";
-    [SerializeField] private string reasonHole = "he saw the hole in the wall";
-    [SerializeField] private string reasonBlanket = "he heard it before, and lifted the blanket";
+    [SerializeField] private string reasonWork = "{0} came in and found me moving stones.";
+    [SerializeField] private string reasonHole = "{0} came in and saw an opening in the wall.";
+    [SerializeField] private string reasonBlanket = "{0} already heard noise from here before. He lifted the blanket.";
+
+    [Header("Warnings")]
+    [Tooltip("After this many seconds of work the hero understands that the noise carries far")]
+    [SerializeField] private float secondsToWarn = 2f;
 
     private float noise;
     private float secondsToNextCall;
@@ -71,6 +83,25 @@ public class WallWatch : MonoBehaviour
 
     /// <summary>How close a guard is to hearing him, from 0 to 1. The edges of the screen and the heartbeat show it.</summary>
     public float Suspicion { get; private set; }
+
+    /// <summary>True when he worked for so long that the noise is heard far away.</summary>
+    public bool NoiseCarries => noise > secondsToWarn;
+
+    /// <summary>True when a guard walks somewhere close enough to hear long work.</summary>
+    public bool SomebodyWalksNear
+    {
+        get
+        {
+            foreach (GuardBrain guard in team.Guards)
+            {
+                if (guard.Motor.IsWalking && Vector3.Distance(guard.transform.position, team.HeroPlace) < carriesWithin)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
 
     private void Update()
     {
@@ -104,6 +135,9 @@ public class WallWatch : MonoBehaviour
         if (secondsWitnessed >= secondsToUnderstand)
         {
             secondsWitnessed = 0f;
+            string cause = way.IsBeingWorked ? causeWork : causeSign;
+            team.Tell(witness, cause + tooLate, shortThoughtSeconds);
+            team.Blame(witness, cause);
             witness.Chase(true);
         }
     }
@@ -165,7 +199,7 @@ public class WallWatch : MonoBehaviour
         runner = guard;
         bool heardBefore = secondsOfDoubt > 0f;
         secondsOfDoubt = doubtSeconds;
-        thoughts.Show(thoughtWhenHeard, thoughtSeconds);
+        team.Tell(guard, thoughtWhenHeard, shortThoughtSeconds);
         guard.Send(new GuardErrand
         {
             Tile = team.InsideTheCell,
@@ -193,8 +227,14 @@ public class WallWatch : MonoBehaviour
         }
         else
         {
-            thoughts.Show(thoughtWhenNothingFound, thoughtSeconds);
-            guard.Send(new GuardErrand { Tile = team.OutsideTheCell, LooksAt = way.SignPlace, Seconds = secondsOfListening });
+            team.Tell(guard, thoughtWhenNothingFound, thoughtSeconds);
+            guard.Send(new GuardErrand
+            {
+                Tile = team.OutsideTheCell,
+                LooksAt = way.SignPlace,
+                Seconds = secondsOfListening,
+                Done = () => team.Tell(guard, thoughtWhenHeLeft, shortThoughtSeconds),
+            });
         }
     }
 }

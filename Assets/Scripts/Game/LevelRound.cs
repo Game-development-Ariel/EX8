@@ -48,12 +48,17 @@ public class LevelRound : MonoBehaviour
     private bool isWon;
     private bool wasCaught;
     private bool waitsToPayForCatch;
-    private int catches;
     private float lastCatchTime;
     private float lastEventTime;
 
     /// <summary>True when the tasks are done and all that is left is to get back to the mattress.</summary>
     public bool OnlyTheWayBackIsLeft => !isWon && endsOnMattress && tasks.AllDone;
+
+    /// <summary>How many times he was caught today.</summary>
+    public int Catches { get; private set; }
+
+    /// <summary>True when the day was lost because of the catches, and not because the hope ran out.</summary>
+    public bool WasCaughtTooOften => catchesThatLoseTheDay > 0 && Catches >= catchesThatLoseTheDay;
 
     private void OnEnable()
     {
@@ -88,8 +93,8 @@ public class LevelRound : MonoBehaviour
 
     private void PayForCatch()
     {
-        catches++;
-        if (catchesThatLoseTheDay > 0 && catches >= catchesThatLoseTheDay)
+        Catches++;
+        if (WasCaughtTooOften)
         {
             // The day is over, so there is no hope to take: the level starts again with the hope of a new day.
             dayLost.Raise();
@@ -104,7 +109,7 @@ public class LevelRound : MonoBehaviour
         string why = reasonWhenCaught;
         if (catchesThatLoseTheDay > 0)
         {
-            why += " " + catches + wordBetweenNumbers + catchesThatLoseTheDay;
+            why += " " + Catches + wordBetweenNumbers + catchesThatLoseTheDay;
         }
         return lastCatch.Reason.Length > 0 ? why + beforeTheReason + lastCatch.Reason : why;
     }

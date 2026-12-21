@@ -291,8 +291,10 @@ public static class LevelDefaults
     // the day before he could finish. The design says these numbers are tuned after playing.
     private static void FillEasy(LevelSettings level)
     {
-        level.openingThought = "No tray today. If I don't go, I don't eat.\nAnd the journal says: \"We counted too. Find us.\"";
-        level.endThought = "Day 23. There is a place to dig.\nBut in the dark I can't. I need light.";
+        level.title = "Day 23: to survive, and open a way";
+        level.goOnWords = "Enter   to day 140";
+        level.openingThought = "Day 23. No tray today. If I don't go, I don't eat.\nAnd the journal says: \"We counted too. Find us.\"";
+        level.endThought = "I found a place to dig, and no guard knows about it. But in the dark I can't dig. I need light.";
         level.nextScene = "LevelMedium";
         level.showsTaskMarker = true;
         level.findTheMarks = true;

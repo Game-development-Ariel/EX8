@@ -117,6 +117,32 @@ public static class SetupTools
         }
     }
 
+    /// <summary>Sets a private [SerializeField] array of numbers.</summary>
+    public static void SetNumbers(Object target, string field, float[] values)
+    {
+        SerializedProperty property = Property(target, field);
+        if (property != null)
+        {
+            property.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+            {
+                property.GetArrayElementAtIndex(i).floatValue = values[i];
+            }
+            property.serializedObject.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
+    /// <summary>Sets a private [SerializeField] color.</summary>
+    public static void SetColor(Object target, string field, Color value)
+    {
+        SerializedProperty property = Property(target, field);
+        if (property != null)
+        {
+            property.colorValue = value;
+            property.serializedObject.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
     /// <summary>Finds a serialized field by name, and writes an error if the script has no such field.</summary>
     private static SerializedProperty Property(Object target, string field)
     {
@@ -148,6 +174,17 @@ public static class SetupTools
         if (property != null)
         {
             property.vector3Value = value;
+            property.serializedObject.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
+    /// <summary>Sets a private [SerializeField] vector of the screen.</summary>
+    public static void SetVector2(Object target, string field, Vector2 value)
+    {
+        SerializedProperty property = Property(target, field);
+        if (property != null)
+        {
+            property.vector2Value = value;
             property.serializedObject.ApplyModifiedPropertiesWithoutUndo();
         }
     }

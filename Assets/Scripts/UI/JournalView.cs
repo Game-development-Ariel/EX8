@@ -1,9 +1,11 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
 /// The hero's journal: an old padded book with all the tasks of the day. It opens and closes with one key, and the game waits while he reads.
-/// The task he can do now has an explanation, the ones for later are only written, and a line goes over the ones he did.
+/// Every task he can do now has an explanation, the ones for later are only written, and a line goes over the ones he did.
+/// The same key, Escape or a click closes it. Escape comes from PauseMenu, which would open its window with it.
 /// </summary>
 public class JournalView : MonoBehaviour
 {
@@ -22,9 +24,9 @@ public class JournalView : MonoBehaviour
     [Tooltip("The lines of the two pages, in their order")]
     [SerializeField] private JournalEntry[] entries = new JournalEntry[0];
 
+    [SerializeField] private JournalPages pages;
+
     [Header("Words")]
-    [Tooltip("Written between how far he got and how to go on")]
-    [SerializeField] private string gapAfterProgress = ".  ";
     [SerializeField] private string optionalNote = "  (if I can)";
     [SerializeField] private string wayBack = "Back to the mattress";
 
@@ -32,6 +34,9 @@ public class JournalView : MonoBehaviour
     [SerializeField] private InputAction journalAction = new InputAction(type: InputActionType.Button);
 
     public bool IsOpen { get; private set; }
+
+    /// <summary>Raised when he opens it.</summary>
+    public event Action Opened;
 
     private void Awake()
     {
@@ -56,15 +61,19 @@ public class JournalView : MonoBehaviour
 
     private void Update()
     {
-        if (!journalAction.WasPressedThisFrame() || pause.IsOpen)
+        if (pause.IsOpen)
         {
             return;
         }
+        bool isKeyPressed = journalAction.WasPressedThisFrame();
         if (IsOpen)
         {
-            Close();
+            if (isKeyPressed || (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame))
+            {
+                Close();
+            }
         }
-        else if (hero.enabled && !verses.IsShowing)
+        else if (isKeyPressed && hero.enabled && !verses.IsShowing)
         {
             Open();
         }
@@ -76,9 +85,10 @@ public class JournalView : MonoBehaviour
         book.SetActive(true);
         Fill();
         GameTime.Stop(this);
+        Opened?.Invoke();
     }
 
-    private void Close()
+    public void Close()
     {
         IsOpen = false;
         book.SetActive(false);
@@ -88,25 +98,25 @@ public class JournalView : MonoBehaviour
     private void Fill()
     {
         int line = 0;
-        LevelTask next = tasks.NextTask;
         foreach (LevelTask task in tasks.Tasks)
         {
-            bool isNow = !task.IsDone && (task == next || task.IsOptional);
-            entries[line++].Show(!task.IsDone && task.IsOptional ? task.Title + optionalNote : task.Title, isNow ? HowTo(task) : "", task.IsDone, isNow);
+            string words = task.Title + task.Note + (task.IsDone ? "" : Counted(task));
+            entries[line++].Show(!task.IsDone && task.IsOptional ? words + optionalNote : words, task.IsOpen ? task.Hint : "", task.IsDone, task.IsOpen, task.IsOptional);
         }
         if (round.OnlyTheWayBackIsLeft)
         {
-            entries[line++].Show(wayBack, "", false, true);
+            entries[line++].Show(wayBack, "", false, true, false);
         }
         for (; line < entries.Length; line++)
         {
             entries[line].Hide();
         }
+        pages.Lay(entries);
     }
 
-    /// <summary>How far he got, and how to go on.</summary>
-    private string HowTo(LevelTask task)
+    /// <summary>How much of the task is done, like " (1 of 3)".</summary>
+    private static string Counted(LevelTask task)
     {
-        return task.Progress != "" && task.Hint != "" ? task.Progress + gapAfterProgress + task.Hint : task.Progress + task.Hint;
+        return task.Progress != "" ? $" ({task.Progress})" : "";
     }
 }

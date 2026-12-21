@@ -39,11 +39,10 @@ public static class HudBuilder
     private const string ThoughtFontPath = "Fonts/CourierPrime";
     private const string TitleFontPath = "Fonts/CrimsonText";
     // The font of the verses. The other fonts have no Hebrew letters.
-    private const string HebrewFontPath = "Fonts/DavidLibre";
+    public const string HebrewFontPath = "Fonts/DavidLibre";
     // The line of keys at the bottom of a level's screen.
     private const string KeysWithoutLamp = "E  use      J  journal      ESC  pause";
     private const string KeysWithLamp = "E  use      F  lamp      J  journal      ESC  pause";
-    private const string KeysWithBlanket = "E  use      Q  blanket      R  eat      J  journal      ESC  pause";
     private const string BarBackPath = "UI/BarBack";
     private const string BarFillPath = "UI/BarFill";
     private const string ChevronPath = "UI/Chevron";
@@ -60,12 +59,6 @@ public static class HudBuilder
 
     // The lamp's battery: a small bar under the hope's reason, with the state of the lamp to its right.
     private static readonly Vector2 BatteryBarPosition = new Vector2(40f, -118f);
-    // Under the battery: a level can have both.
-    private static readonly Vector2 HungerBarPosition = new Vector2(40f, -150f);
-    // Under the hunger bar: what the eating key does now.
-    private static readonly Vector2 EatingHintPosition = new Vector2(40f, -176f);
-    private static readonly Vector2 EatingHintSize = new Vector2(460f, 32f);
-    private const int EatingHintFontSize = 24;
     private static readonly Vector2 BatteryBarSize = new Vector2(220f, 14f);
     private static readonly Vector2 BatteryLabelPosition = new Vector2(232f, 6f);
     private static readonly Vector2 BatteryLabelSize = new Vector2(460f, 26f);
@@ -85,8 +78,6 @@ public static class HudBuilder
 
     // The words of the action key above the thoughts, and under them the bar that fills while the key is held.
     private static readonly Vector2 PromptPosition = new Vector2(0f, 330f);
-    private static readonly Vector2 BlanketPromptPosition = new Vector2(0f, 410f);
-    private const string BlanketKey = "Q   ";
     private static readonly Vector2 PromptSize = new Vector2(900f, 70f);
     private static readonly Vector2 PromptWordsPosition = new Vector2(0f, 26f);
     private static readonly Vector2 PromptWordsSize = new Vector2(900f, 40f);
@@ -210,19 +201,12 @@ public static class HudBuilder
         Font font = ThoughtFont;
         BuildHopeDarkness(hud, built.Hope);
         SetupTools.SetNumber(BuildDangerEdges(hud, danger, ScreenEdgePainter.SeenEdges, SeenEdgesColor), "strongest", 1f);
-        BuildHopeBar(hud.transform, built.Hope);
-        BuildHopeReason(hud, built.Hope, font);
-        BuildBatteryBar(hud, built.Lamp, font);
-        if (built.Hunger != null)
+        // A day whose guards think has the screen of the map simulation.
+        bool isNewDay = level.guardPlan != null;
+        ThoughtLine newThoughts = isNewDay ? StoryHudBuilder.Build(hud, game, level, built) : null;
+        if (!isNewDay)
         {
-            BuildHungerBar(hud, built.Hunger, built.Eating, font);
-        }
-        BuildJournalNews(hud, font);
-        BuildMarkers(hud, level, built, font);
-        BuildPrompt(hud, built.Hands, font);
-        if (built.BlanketHands != null)
-        {
-            BuildBlanketPrompt(hud, built.BlanketHands, font);
+            BuildOldStatus(hud, level, built, font);
         }
         BuildEyes(hud, GameAssets.DayLost);
 
@@ -232,31 +216,55 @@ public static class HudBuilder
         SetupTools.SetField(captionLine, "text", captionText);
         AddThought(hud, captionLine, GameAssets.EyesOpen, level.caption, CaptionSeconds);
 
-        ThoughtLine thoughts = BuildThoughtLine(hud, font);
+        ThoughtLine thoughts = isNewDay ? newThoughts : BuildThoughtLine(hud, font);
         foreach (Object thinker in built.Thinkers)
         {
             SetupTools.SetField(thinker, "thoughts", thoughts);
         }
-        AddThought(hud, thoughts, GameAssets.HeroAwake, level.openingThought, StoryThoughtSeconds);
-        AddThought(hud, thoughts, GameAssets.PlayerCaught, "Back on the mattress. What I carried is gone.", CaughtThoughtSeconds);
+        if (!isNewDay)
+        {
+            AddThought(hud, thoughts, GameAssets.PlayerCaught, "Back on the mattress. What I carried is gone.", CaughtThoughtSeconds);
+        }
         AddThought(hud, thoughts, GameAssets.PowerOut, "A blast, far above. The lights are out.\nThe cameras are blind for a moment.", CaughtThoughtSeconds);
         AddThought(hud, thoughts, GameAssets.CellCheckComing, "A chair scrapes in the guards' room.\nHe is coming to look into the cell.", StoryThoughtSeconds);
-        AddThought(hud, thoughts, GameAssets.LevelWon, level.endThought, StoryThoughtSeconds);
-
         // The last level goes on to the ending by itself. The others wait for Enter.
-        string hint = level.isLastLevel ? "" : "Enter   continue";
-        BuildNextSceneHint(hud, game, font, hint, level.nextScene, level.isLastLevel);
+        if (isNewDay && !level.isLastLevel)
+        {
+            StoryHudBuilder.BuildEnd(hud, game, level, built);
+        }
+        else
+        {
+            AddThought(hud, thoughts, GameAssets.LevelWon, level.endThought, StoryThoughtSeconds);
+            BuildNextSceneHint(hud, game, font, level.isLastLevel ? "" : level.goOnWords, level.nextScene, level.isLastLevel);
+        }
 
         MenuBuilder.AddEventSystem();
         // Without a raycaster the canvas doesn't know which button of the pause window the mouse is over.
         hud.AddComponent<GraphicRaycaster>();
-        JournalBuilder.Build(hud, level, built, font);
+        JournalBuilder.Build(hud, level, built);
+        if (isNewDay)
+        {
+            StoryHudBuilder.BuildNews(hud, built);
+        }
         PauseMenuBuilder.Build(hud, game.GetComponent<GameSettings>(), null, TitleFont, font);
         PauseMenu pause = hud.GetComponent<PauseMenu>();
-        SetupTools.SetField(hud.GetComponent<JournalView>(), "pause", pause);
+        JournalView journal = hud.GetComponent<JournalView>();
+        SetupTools.SetField(journal, "pause", pause);
+        SetupTools.SetField(pause, "journal", journal);
         SetupTools.SetField(built.Verses, "pause", pause);
         SetupTools.SetField(built.Verses, "screen", hud.AddComponent<CanvasGroup>());
         PutOnTheUILayer(hud);
+    }
+
+    /// <summary>The bars, the marker and the words of the keys, in a level whose guards walk fixed routes.</summary>
+    private static void BuildOldStatus(GameObject hud, LevelSettings level, LevelGame built, Font font)
+    {
+        BuildHopeBar(hud.transform, built.Hope);
+        BuildHopeReason(hud, built.Hope, font);
+        BuildBatteryBar(hud, built.Lamp, font);
+        BuildJournalNews(hud, font);
+        BuildMarkers(hud, level, built, font);
+        BuildPrompt(hud, built.Hands, font);
     }
 
     /// <summary>The line of the hero's thoughts at the bottom of the screen, with a soft dark copy behind the letters.</summary>
@@ -293,22 +301,6 @@ public static class HudBuilder
         SetupTools.SetField(bar, "label", label);
         SetupTools.SetField(bar, "bar", back.gameObject);
         SetupTools.SetField(bar, "fill", fill);
-    }
-
-    /// <summary>The food he has in him, under the lamp's battery.</summary>
-    private static void BuildHungerBar(GameObject hud, Hunger hunger, Eating eating, Font font)
-    {
-        AddSmallBar(hud, "Hunger Bar", HungerBarPosition, Color.white, font, out Image _, out Image fill, out Text label);
-        HungerBar bar = hud.AddComponent<HungerBar>();
-        SetupTools.SetField(bar, "hunger", hunger);
-        SetupTools.SetField(bar, "fill", fill);
-        SetupTools.SetField(bar, "label", label);
-
-        Text hintLabel = AddText(hud.transform, "Eating Hint", TopLeft, EatingHintPosition, EatingHintSize, font, EatingHintFontSize, TextAnchor.MiddleLeft);
-        hintLabel.color = HopeColor;
-        EatingHint hint = hud.AddComponent<EatingHint>();
-        SetupTools.SetField(hint, "eating", eating);
-        SetupTools.SetField(hint, "label", hintLabel);
     }
 
     /// <summary>A small bar at the top left, with words next to it.</summary>
@@ -350,18 +342,17 @@ public static class HudBuilder
             SetupTools.SetField(marker, "indicator", taskIndicator);
             SetupTools.SetField(marker, "mattress", built.Mattress);
             SetupTools.SetField(marker, "carrier", built.Carrier);
-            SetupTools.SetFlag(marker, "pointsHomeWhileCarrying", built.Way == null);
         }
 
         Text keys = AddText(hud.transform, "Keys", BottomLeft, KeysLinePosition, KeysLineSize, font, KeysLineFontSize, TextAnchor.MiddleLeft);
         // The lamp key is shown in a level that has a lamp, or gets one.
         bool hasLamp = level.buildTheLamp || level.startsWithLamp;
-        keys.text = hasLamp ? KeysWithLamp : built.BlanketHands != null ? KeysWithBlanket : KeysWithoutLamp;
+        keys.text = hasLamp ? KeysWithLamp : KeysWithoutLamp;
         keys.color = QuietTextColor;
     }
 
     /// <summary>The words of the action key above the thoughts ("E  take the bread"), with a bar that fills while the key is held.</summary>
-    private static InteractionPrompt BuildPrompt(GameObject hud, Interactor hands, Font font)
+    private static void BuildPrompt(GameObject hud, Interactor hands, Font font)
     {
         RectTransform box = SetupTools.Child(hud.transform, "Action Prompt").AddComponent<RectTransform>();
         Place(box, BottomCenter, PromptPosition, PromptSize);
@@ -382,18 +373,6 @@ public static class HudBuilder
         SetupTools.SetField(prompt, "words", words);
         SetupTools.SetField(prompt, "bar", back.gameObject);
         SetupTools.SetField(prompt, "barFill", fill);
-        return prompt;
-    }
-
-    /// <summary>The same for the blanket, a line above the words of the action key: near the wall both keys can do something.</summary>
-    private static void BuildBlanketPrompt(GameObject hud, Interactor hands, Font font)
-    {
-        InteractionPrompt prompt = BuildPrompt(hud, hands, font);
-        SetupTools.SetText(prompt, "keyForOnePress", BlanketKey);
-        SetupTools.SetText(prompt, "keyForHolding", "hold " + BlanketKey);
-        // The box of this prompt is the last thing that was added to the screen.
-        var box = (RectTransform)hud.transform.GetChild(hud.transform.childCount - 1);
-        Place(box, BottomCenter, BlanketPromptPosition, PromptSize);
     }
 
     private static Font ThoughtFont => Resources.Load<Font>(ThoughtFontPath);
@@ -584,7 +563,7 @@ public static class HudBuilder
         fields.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    private static Image AddImage(Transform parent, string name, Color color)
+    public static Image AddImage(Transform parent, string name, Color color)
     {
         Image image = SetupTools.Child(parent, name).AddComponent<Image>();
         image.color = color;
@@ -592,7 +571,7 @@ public static class HudBuilder
         return image;
     }
 
-    private static Text AddText(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size, Font font, int fontSize, TextAnchor alignment)
+    public static Text AddText(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size, Font font, int fontSize, TextAnchor alignment)
     {
         Text text = SetupTools.Child(parent, name).AddComponent<Text>();
         text.font = font;
@@ -605,7 +584,7 @@ public static class HudBuilder
     }
 
     /// <summary>Puts a UI rectangle at a distance from an anchor point of its parent. The pivot is the same point of the rectangle.</summary>
-    private static void Place(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size)
+    public static void Place(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size)
     {
         rect.anchorMin = anchor;
         rect.anchorMax = anchor;
@@ -615,7 +594,7 @@ public static class HudBuilder
     }
 
     /// <summary>Makes a UI rectangle cover its whole parent.</summary>
-    private static void Stretch(RectTransform rect)
+    public static void Stretch(RectTransform rect)
     {
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;

@@ -185,6 +185,7 @@ public static class LevelSceneBuilder
             SetupTools.SetField(danger, "wallWatch", wallWatch);
         }
         ConnectLastCatch(game, built.Round, eyes);
+        CatchReportBuilder.Build(level, game, built);
         // A guard who hears him dig is a danger too: the screen edges and the heartbeat show it.
         SetupTools.SetField(danger, "hearing", built.Hearing);
         PlayerFreeze freeze = hero.GetComponent<PlayerFreeze>();

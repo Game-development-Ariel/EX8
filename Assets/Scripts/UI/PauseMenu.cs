@@ -20,6 +20,9 @@ public class PauseMenu : MonoBehaviour
     [Tooltip("The main menu. While it is showing there is nothing to pause. Empty in a level, which has no menu of its own")]
     [SerializeField] private GameObject mainMenu;
 
+    [Tooltip("The hero's journal. While it is open, Escape closes it and doesn't open the window. Empty in the tutorial")]
+    [SerializeField] private JournalView journal;
+
     [Header("Buttons")]
     [SerializeField] private Button resumeButton;
     [SerializeField] private Button restartButton;
@@ -87,6 +90,14 @@ public class PauseMenu : MonoBehaviour
 
         if (mainMenu != null && mainMenu.activeInHierarchy)
         {
+            return;
+        }
+        if (journal != null && journal.IsOpen)
+        {
+            if (pauseAction.WasPressedThisFrame() || mouseJustFreed)
+            {
+                journal.Close();
+            }
             return;
         }
         if (IsOpen && pauseAction.WasPressedThisFrame())
