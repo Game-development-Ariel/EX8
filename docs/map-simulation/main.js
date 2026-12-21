@@ -19,18 +19,18 @@
     lampOn: () => lit && lampOn && (!story?.rules.battery || story.battery > 0),
     bite(kind) { ears.bite(kind, story.meal?.taken ?? 0); },
     bottle(v) { ears.bottle(v); },
-    blast() { shake = calm ? 0 : 1; ears.play('Rumble', { vol: 1, wet: .5 }); },
+    blast() { shake = calm ? 0 : 1; ears.play('Rumble', { vol: .7, wet: .2 }); },
     returned(s) { props[s.id] ??= makeProp(s.prop); },
     closed(t) { plugs[t.join()] ??= makePlug(t); }, 
     wrote() { scene.remove(props.sack); props.sack = makeProp(['sack', SACK[0] + .3, .12, SACK[1] + .05, 'חטוף']); },
     note: (t, sec) => note(t, sec),
     verse(v, how) { $('said').textContent = v.join(', '); sight.show(v, player, world, how); }, verseHolds: () => sight.holds(player),
-    opened(key) { ears.play(key === '1,27' ? 'DigRootCrack' : many('DigThud', 2), { vol: .9, wet: .4 }); ears.play(many('DigFall', 4), { vol: .7, delay: .16 }); const g = plugs[key]; if (g) scene.remove(g); delete plugs[key]; if (key === '4,8') map.rooms.forEach(q => { q.shut = false; lock(q); }); },
-    taken(s) { if (props[s.id]) { scene.remove(props[s.id]); delete props[s.id]; } if (s.id === 'build') lit = true; if (s.id === 'power') clunk(); else ears.play('CrateTouch', { vol: .8 }); if (s.id === 'build') ears.play('Click', { delay: .3 }); if (s.hold !== undefined && s.id !== 'power') ears.play('Memory', { vol: .3, delay: .15, music: true }); },
-    ended(d) { if (day !== 738 || d.said) ears.play('Win', { vol: .6, music: true }); if (day === 738 && !d.said) { world.ceilings.visible = false; Object.assign(player, { eye: EYE + .5, pitch: .3 }); camera.position.set(player.x, player.eye, player.z); camera.rotation.set(player.pitch, -player.yaw, 0); camera.updateMatrixWorld(); return sim.verse(NARROW, { stays: false, all: true, then: () => sim.ended({ ...d, said: true }) }); } read(false); const left = story.stash.filter(m => m.left > 0), then = NEXT_DAY[day]; if (then) kept[then] = left.map(m => ({ kind: m.kind, left: m.left })); $('endtext').textContent = d.end + (then && left.length ? '\nבקופסה נשמרו ליום הבא: ' + inWords(left) + '.' : ''); $('endtitle').textContent = d.title; $('next').textContent = day === 23 ? 'ליום 140' : day === 140 ? 'ללילה' : 'להתחיל מההתחלה'; $('end').hidden = false; $('end').classList.toggle('sky', day === 738); if (document.pointerLockElement) document.exitPointerLock(); } };
+    opened(key) { ears.play(key === '1,27' ? 'DigRootCrack' : many('DigThud', 2), { vol: .6, wet: .3 }); const g = plugs[key]; if (g) scene.remove(g); delete plugs[key]; if (key === '4,8') map.rooms.forEach(q => { q.shut = false; lock(q); }); },
+    taken(s) { if (props[s.id]) { scene.remove(props[s.id]); delete props[s.id]; } if (s.id === 'build') lit = true; if (s.id === 'power') clunk(); else if (s.hope || s.id === 'note') ears.play('Memory', { vol: .22, music: true }); else ears.play('CrateTouch', { vol: .5, wet: .15 }); },
+    ended(d) { if (day !== 738 || d.said) ears.play('Win', { vol: .4, music: true }); if (day === 738 && !d.said) { world.ceilings.visible = false; Object.assign(player, { eye: EYE + .5, pitch: .3 }); camera.position.set(player.x, player.eye, player.z); camera.rotation.set(player.pitch, -player.yaw, 0); camera.updateMatrixWorld(); return sim.verse(NARROW, { stays: false, all: true, then: () => sim.ended({ ...d, said: true }) }); } read(false); const left = story.stash.filter(m => m.left > 0), then = NEXT_DAY[day]; if (then) kept[then] = left.map(m => ({ kind: m.kind, left: m.left })); $('endtext').textContent = d.end + (then && left.length ? '\nבקופסה נשמרו ליום הבא: ' + inWords(left) + '.' : ''); $('endtitle').textContent = d.title; $('next').textContent = day === 23 ? 'ליום 140' : day === 140 ? 'ללילה' : 'להתחיל מההתחלה'; $('end').hidden = false; $('end').classList.toggle('sky', day === 738); if (document.pointerLockElement) document.exitPointerLock(); } };
   // What was left in the box when a day ended waits there on the next day, also if that day starts again.
   const NEXT_DAY = { 23: 140, 140: 738 }, kept = {}, NAMES = { bread: 'לחם', water: 'מים' }, inWords = list => [...new Set(list.map(m => NAMES[m.kind]))].join(' ו');
-  const sight = new VerseSight(scene, camera, calm); sight.onCarve = () => { ears.play(many('DigKnock', 3), { vol: .6, rate: .8, wet: .7 }); };
+  const sight = new VerseSight(scene, camera, calm); sight.onCarve = () => { ears.play(many('DigKnock', 3), { vol: .22, rate: .8, wet: .5 }); };
   let shake = 0, lit = false, lampOn = false, touring = false, playing = null;
   const lock = q => { for (const b of [q.el, q.chip]) if (b) b.disabled = !!q.shut; };
 
@@ -194,7 +194,7 @@
   choose('maps', v => { isNew = v === 'new'; load(); }); choose('views', v => view(v === 'top')); choose('days', v => { day = +v; load(); }); choose('speeds', v => speed = +v);
   $('trails').onclick = () => { showTrails = !showTrails; $('trails').setAttribute('aria-pressed', showTrails); };
   $('sound').onclick = () => { sound = !sound; ears.mute(!sound); $('sound').setAttribute('aria-pressed', sound); };
-  $('play').onclick = () => { listen(); const back = playing; touring = false; if (back) Object.assign(player, back, { safe: 0 }); else { sendToCell(); player.pitch = -.1; note(opening(), 9); ears.play('Wake', { vol: .45, music: true }); } playing = back ?? { x: player.x, z: player.z, yaw: player.yaw }; view(false); document.activeElement?.blur(); };
+  $('play').onclick = () => { listen(); const back = playing; touring = false; if (back) Object.assign(player, back, { safe: 0 }); else { sendToCell(); player.pitch = -.1; note(opening(), 9); } playing = back ?? { x: player.x, z: player.z, yaw: player.yaw }; view(false); document.activeElement?.blur(); };
   $('next').onclick = () => { day = day === 23 ? 140 : day === 140 ? 738 : 23; press('days', String(day)); load(); $('play').onclick(); };
   $('journal').onclick = () => { read(!reads); document.activeElement?.blur(); }; $('story').onclick = () => read(false);
   addEventListener('keydown', e => { if (e.code === 'KeyJ' && !e.repeat) return read(!reads); if (reads) { if (e.code === 'Escape') read(false); return; } keys[e.code] = true; if (isTop || e.repeat) return; if (sight.active) { if (e.code === 'KeyE') sight.hurry(); return; } if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyM') { if (playing && !touring) playing = { x: player.x, z: player.z, yaw: player.yaw }; view(true); if (playing) note('המשחק מחכה לך: גם השומרים עצרו. בחירת יום מתחילה אותו מחדש.', 7); } if (e.code === 'KeyF' && lit) { lampOn = !lampOn; ears.play('Click'); if (lampOn && !sim.lampOn()) note('הסוללה נגמרה. אפשר לחפור גם בחושך, לאט פי שלושה.'); } });
@@ -264,7 +264,7 @@ const q = touring ? null : story?.near ?? story?.side, inside = story?.inTunnel(
   }
   function mood(dt) {
     const plays = !isTop && !touring && !!story, act = story?.near ?? story?.side, chased = plays && (guards.some(g => g.mode === 'chase') || !!story.wanted); inDanger = plays ? peril() : 0;
-    if (chased && !hadChase) ears.play('seen', { vol: .7, music: true }); hadChase = chased;
+    if (chased && !hadChase) ears.play('seen', { vol: .5, music: true }); hadChase = chased;
     ears.follow(dt, { danger: inDanger, chase: chased, praying: plays && !!player.working && act?.text === 'להתפלל', verse: sight.active, beaten: beaten > 0, away: isTop || reads, still: !plays, hope: story?.hope, power: !story?.powerless(), out: !!story?.ended && !sight.active });
     if (ears.hum && map.camera) ears.move(ears.hum, { x: map.camera.at[0] * TILE, y: map.camera.h, z: map.camera.at[1] * TILE });
   }
@@ -287,8 +287,8 @@ const q = touring ? null : story?.near ?? story?.side, inside = story?.inTunnel(
   function hear() {
     const keysNow = !!story?.checksOn && !story.checking && story.toCheck < KEYS_BEFORE && !story.ended; if (keysNow && !hadKeys && !isTop && !touring) jingle(); hadKeys = keysNow;
     if (!ears.ctx) return; if (!isTop) ears.listen(player, player.yaw);
-    guards.forEach((g, i) => { const n = Math.floor(g.step * 3.4 / Math.PI), d = Math.hypot(g.x - player.x, g.z - player.z); if (n !== feet[i] && !isTop && g.moving && d < STEPS_HEARD) { const runs = g.mode === 'chase' || g.errand?.run; ears.play(many('GuardStep', 4), { vol: (runs ? 1 : .8) * (listens ? 1.5 : 1), rate: (runs ? 1.1 : 1) * (.96 + Math.random() * .08), at: { x: g.x, y: .1, z: g.z }, walls: !listens && !clearLine(map, g.x, g.z, player.x, player.z, seeThrough), wet: .45, near: 2, fall: 1.25 }); } feet[i] = n; });
-    const mine = Math.floor(player.walked / (player.eye < LOW_EYE ? .55 : .74)); if (mine !== myFoot && !isTop) player.eye < LOW_EYE ? ears.play(many('DigFall', 4), { vol: .12, rate: .7, wet: .2 }) : ears.play(many('Step', 4), { vol: .3, wet: .15 }); myFoot = mine;
+    guards.forEach((g, i) => { const n = Math.floor(g.step * 3.4 / Math.PI), d = Math.hypot(g.x - player.x, g.z - player.z); if (n !== feet[i] && !isTop && g.moving && d < STEPS_HEARD) { const runs = g.mode === 'chase' || g.errand?.run; ears.play(many('GuardStep', 4), { vol: (runs ? .8 : .6) * (listens ? 1.6 : 1), rate: (runs ? 1.1 : 1) * (.96 + Math.random() * .08), at: { x: g.x, y: .1, z: g.z }, walls: !listens && !clearLine(map, g.x, g.z, player.x, player.z, seeThrough), wet: .2, near: 2, fall: 1.25 }); } feet[i] = n; });
+    const mine = Math.floor(player.walked / (player.eye < LOW_EYE ? .55 : .74)); if (mine !== myFoot && !isTop) player.eye < LOW_EYE ? ears.play(many('DigFall', 4), { vol: .07, rate: .7, wet: 0 }) : ears.play(many('Step', 4), { vol: .14, wet: 0 }); myFoot = mine;
   }
 
   let shown = null;

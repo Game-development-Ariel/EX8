@@ -52,12 +52,12 @@
 | `hands.js` | הידיים של השחקן ושל השומרים, ואת החפירה |
 | `blood.js` | סימני הדם על דפי היומן |
 | `verses.js` | 50 הפסוקים, איך הם מופיעים בתוך המנהרה ואיך הם נחרתים בקיר |
-| `audio.js` | כל הצלילים: צעדים ממקום מסוים, דופק, חפירה, ושכבות המוזיקה |
+| `audio.js` | כל הצלילים: צעדים ממקום מסוים, דופק, חפירה, ושכבות המוזיקה. הכלל: רקע אחד שקט, קול מוביל אחד, וצליל אחד לכל פעולה |
 | `look.js`, `textures.js`, `sounds.js` | המראה, הטקסטורות וקובצי הצליל |
 | `three.min.js` | הספרייה [three.js](https://threejs.org), גרסה 128, רישיון MIT |
 
 ## מאיפה הצלילים והפסוקים
-- **מהמשחק** (`Assets/Resources/Audio`): המכות, הדופק, הנשימה, צעדי השומרים והגיבור, החפירה, ההפצצה, זמזום המצלמה, אווירת המנהרה, הלגימה וצלילי הסיום.
-- **הקלטות מ-OpenGameArt, ברישיון CC0:** [נגיסות](https://opengameart.org/content/7-eating-crunches) (StarNinjas), [בקבוק ובליעות](https://opengameart.org/content/liquid-bottle-drink-set) (qubodup), [את חפירה](https://opengameart.org/content/shovel-sound) (themightyglider).
+- **מהמשחק** (`Assets/Resources/Audio`): המכות, הדופק, הנשימה, צעדי השומרים והגיבור, החפירה, ההפצצה, זמזום המצלמה וצלילי הסיום.
+- **הקלטות מ-OpenGameArt, ברישיון CC0:** [נגיסות](https://opengameart.org/content/7-eating-crunches) (StarNinjas), [בקבוק ובליעות](https://opengameart.org/content/liquid-bottle-drink-set) (qubodup).
 - **המוזיקה הדינאמית** (`tunnel`, `hunted`, `chase`, `prayer`, `seen`) נוצרה בקוד עם Claude, במיוחד לסימולציה.
 - **הפסוקים** הושוו מילה במילה לנוסח המסורה באתר [ספריא](https://www.sefaria.org). שם ה' נכתב ה׳. מספרי הפסוקים בירמיהו לא הם לפי התנ״ך המודפס.
