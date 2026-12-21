@@ -88,14 +88,18 @@ const GUARDS_ARE_BUSY = 45;          // seconds: while they talk and laugh nobod
 const SACK = [7, 18.4], SACK_HOPE = 30, SECONDS_TO_WRITE = 4;
 const QUIET_FROM_GUARD = 7.5;        // meters: five tiles
 const MATTRESS = [3.6, 4.4], REACH = 1.5;
-// What waits in the dead end on each day.
-const FOUND = {
-  23:  { text: 'להיזכר', hope: 15, say: 'ערב שבת. כולם סביב השולחן. הם שומרים לי את הכיסא.' },
-  140: { text: 'לקרוא את הדף', hope: 5, say: 'דף של מי שהיה כאן לפניך: ״כאן שקט״. אפשר להתפלל כאן.' },
-  738: { text: 'לקרוא את הדף', hope: 5, say: '״אם אתה קורא את זה, תמשיך לחפור מהמקום שבו אני הפסקתי.״' },
+// What he can find besides the tasks. On day 23 every place has one thing: the dead end has the marks and their verse, the first niche is for a prayer,
+// the niche behind the hall has an empty chair, and the corner of the hall a note.
+const CHAIR = [12, 21];
+const FINDS = {
+  23: [
+    { id: 'chair', at: CHAIR, text: 'להסתכל על הכיסא הריק', hope: 15, say: 'ערב שבת. כולם סביב השולחן. הם שומרים לי את הכיסא.' },
+    { id: 'note', at: [22.6, 17.6], prop: ['note', 23, .5, 18], text: 'לקרוא את הפתק', hope: 15, say: 'פתק עם השמות של המשפחה שלי. קראתי אותם אחד אחד, בלי קול.' },
+  ],
+  140: [{ id: 'page', at: DEAD_END, text: 'לקרוא את הדף', hope: 5, say: 'דף של מי שהיה כאן לפניך: ״כאן שקט״. אפשר להתפלל כאן.' }],
+  738: [{ id: 'page', at: DEAD_END, text: 'לקרוא את הדף', hope: 5, say: '״אם אתה קורא את זה, תמשיך לחפור מהמקום שבו אני הפסקתי.״' }],
 };
-// The second memory of day 23. It waits in the first niche, next to the junction.
-const NOTE = { day: 23, at: [12, 3], prop: ['note', 12.28, .5, 2.72], hope: 15, say: 'פתק עם השמות של המשפחה שלי. קראתי אותם אחד אחד, בלי קול.' };
+const PRAYS_NOT = { 23: [DEAD_END, CHAIR] };   // niches that have something else
 // What a guard understands. He remembers what he saw and heard, so stopping in front of him does not help.
 const SECONDS_TO_UNDERSTAND = 0.35;  // from the moment he sees the work, or a sign that it was done
 const SAME_ROOM = 7;                 // meters: noise this close, with nothing between them, is as good as seeing
@@ -113,7 +117,7 @@ class Story {
   constructor(map, sim) { Object.assign(this, { map, sim, day: STORY[map.day], done: new Set(), work: {}, dug: 0, heard: 0, rest: 0, dark: false, near: null, steps: false, ended: false, toCheck: CELL_CHECK_EVERY[map.day], checking: false, checksOn: map.day === 738, carried: [], fresh: 0 });
     if (map.day === 738) this.toCheck = FIRST_NIGHT_CHECK;
     if (map.day > 23) map.blocked.add(HOLE);
-    Object.assign(this, { found: map.day > 23, covered: map.day > 23, sealed: false, rules: HOPE[map.day], hope: HOPE[map.day].start, food: FOOD_AT_START, battery: HOPE[map.day].battery, toBlast: HOPE[map.day].bombs || Infinity, blast: 0, catches: 0, lost: '', prayers: 0, prayWait: 0, shema: false, foundIt: false, meals: (map.day === 23 ? this.day.steps.filter(s => KIND[s.id]).map(s => ({ id: s.id, kind: s.id, step: true })) : [MEALS[0], MEALS[1 + Math.floor(Math.random() * 2)]]).map(m => ({ ...m, left: BITES })), bag: [], stash: [], meal: null, hadR: false, broke: -1, isBroken: false, wrote: false, rushing: null, doubts: 0, doubtLeft: 0, hideWork: 0, carries: 0, noticed: new Set(), side: null, sideWork: 0, letGo: false, wanted: null }); }
+    Object.assign(this, { found: map.day > 23, covered: map.day > 23, sealed: false, rules: HOPE[map.day], hope: HOPE[map.day].start, food: FOOD_AT_START, battery: HOPE[map.day].battery, toBlast: HOPE[map.day].bombs || Infinity, blast: 0, catches: 0, lost: '', prayers: 0, prayWait: 0, shema: false, finds: new Set(), meals: (map.day === 23 ? this.day.steps.filter(s => KIND[s.id]).map(s => ({ id: s.id, kind: s.id, step: true })) : [MEALS[0], MEALS[1 + Math.floor(Math.random() * 2)]]).map(m => ({ ...m, left: BITES })), bag: [], stash: [], meal: null, hadR: false, broke: -1, isBroken: false, wrote: false, rushing: null, doubts: 0, doubtLeft: 0, hideWork: 0, carries: 0, noticed: new Set(), side: null, sideWork: 0, letGo: false, wanted: null }); }
   open() { return this.day.steps.filter(s => !this.done.has(s.id) && (s.after ?? []).every(a => this.done.has(a))); }
   nextDig() { return DIG_WAY.find(t => this.map.blocked.has(t.join())); }
   /** Where to stand for a step: a digging step moves on with the digging. */
@@ -226,14 +230,14 @@ class Story {
 
   /** What he can do for himself: pray in a quiet place, eat, and take what the dead end keeps. */
   comfort() {
-    const p = this.sim.player, by = ([x, y]) => Math.hypot(p.x - x * TILE, p.z - y * TILE) < REACH, r = this.rules, found = FOUND[this.map.day];
+    const p = this.sim.player, by = ([x, y]) => Math.hypot(p.x - x * TILE, p.z - y * TILE) < REACH, r = this.rules;
     const meal = this.meals.find(m => !m.step && !m.taken && by(m.at));
     if (meal) return { text: KIND[meal.kind].take, tap: true, run: () => { meal.taken = true; this.bag.push(meal); this.sim.taken(meal); this.sim.note(`R ${KIND[meal.kind].eat} עכשיו, או לשמור לקופסה שבתא.`); } };
     if (this.bag.length && this.atBox()) return { text: 'לשים בקופסה', tap: true, run: () => { this.store(); if (this.map.day > 23 && !this.fed && this.meals.every(m => this.stash.includes(m))) { this.fed = true; this.raise(10); } this.sim.note('בקופסה זה שמור. לידה: R לאכול ולשתות, מתי שרוצים.'); } };
     if (this.map.day === 738 && !this.wrote && by(SACK)) return { text: 'לכתוב ״חטוף״ על השק', hold: SECONDS_TO_WRITE, run: () => { this.wrote = true; this.raise(SACK_HOPE); this.sim.wrote(); this.sim.note('״חטוף״. שיידעו שאני כאן.', 7); } };
-    if (!this.foundIt && by(DEAD_END)) return { text: found.text, hold: 1.5, run: () => { this.foundIt = true; this.raise(found.hope); this.sim.note(found.say, 7); } };
-    if (this.map.day === NOTE.day && !this.readNote && by(NOTE.at)) return { text: 'לקרוא את הפתק', hold: 1.5, run: () => { this.readNote = true; this.raise(NOTE.hope); this.sim.taken({ id: 'note' }); this.sim.note(NOTE.say, 9); } };
-    if (!by(MATTRESS) && !(r.quiet && this.area() === 'niche')) return null;
+    const find = FINDS[this.map.day].find(f => !this.finds.has(f.id) && by(f.at));
+    if (find) return { text: find.text, hold: 1.5, run: () => { this.finds.add(find.id); this.raise(find.hope); this.sim.taken({ id: find.id, hope: find.hope }); this.sim.note(find.say, 9); } };
+    if (!by(MATTRESS) && !(r.quiet && this.area() === 'niche' && !PRAYS_NOT[this.map.day]?.some(by))) return null;
     if (this.prayWait > 0) return { text: '', wait: 'אפשר יהיה להתפלל שוב עוד מעט', hold: 0 };
     if (this.hope >= r.most - 1) return null;
     const near = this.sim.guards.some(g => Math.hypot(g.x - p.x, g.z - p.z) < QUIET_FROM_GUARD), worth = VERSE_HOPE[Math.min(2, this.prayers)];

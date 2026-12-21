@@ -26,7 +26,7 @@
     note: (t, sec) => note(t, sec),
     verse(v, how) { $('said').textContent = v.join(', '); sight.show(v, player, world, how); }, verseHolds: () => sight.holds(player),
     opened(key) { ears.play(key === '1,27' ? 'DigRootCrack' : many('DigThud', 2), { vol: .6, wet: .3 }); const g = plugs[key]; if (g) scene.remove(g); delete plugs[key]; if (key === '4,8') map.rooms.forEach(q => { q.shut = false; lock(q); }); },
-    taken(s) { if (props[s.id]) { scene.remove(props[s.id]); delete props[s.id]; } if (s.id === 'build') lit = true; if (s.id === 'power') clunk(); else if (s.hope || s.id === 'note') ears.play('Memory', { vol: .22, music: true }); else ears.play('CrateTouch', { vol: .5, wet: .15 }); },
+    taken(s) { if (props[s.id]) { scene.remove(props[s.id]); delete props[s.id]; } if (s.id === 'build') lit = true; if (s.id === 'power') clunk(); else if (s.hope) ears.play('Memory', { vol: .22, music: true }); else ears.play('CrateTouch', { vol: .5, wet: .15 }); },
     ended(d) { if (day !== 738 || d.said) ears.play('Win', { vol: .4, music: true }); if (day === 738 && !d.said) { world.ceilings.visible = false; Object.assign(player, { eye: EYE + .5, pitch: .3 }); camera.position.set(player.x, player.eye, player.z); camera.rotation.set(player.pitch, -player.yaw, 0); camera.updateMatrixWorld(); return sim.verse(NARROW, { stays: false, all: true, then: () => sim.ended({ ...d, said: true }) }); } read(false); const left = story.stash.filter(m => m.left > 0), then = NEXT_DAY[day]; if (then) kept[then] = left.map(m => ({ kind: m.kind, left: m.left })); $('endtext').textContent = d.end + (then && left.length ? '\nבקופסה נשמרו ליום הבא: ' + inWords(left) + '.' : ''); $('endtitle').textContent = d.title; $('next').textContent = day === 23 ? 'ליום 140' : day === 140 ? 'ללילה' : 'להתחיל מההתחלה'; $('end').hidden = false; $('end').classList.toggle('sky', day === 738); if (document.pointerLockElement) document.exitPointerLock(); } };
   // What was left in the box when a day ended waits there on the next day, also if that day starts again.
   const NEXT_DAY = { 23: 140, 140: 738 }, kept = {}, NAMES = { bread: 'לחם', water: 'מים' }, inWords = list => [...new Set(list.map(m => NAMES[m.kind]))].join(' ו');
@@ -162,7 +162,7 @@
     map = isNew ? newMap(day) : todayMap(); world = buildWorld(map); scene.add(world.group);
     guards = map.guards.map((d, i) => new Guard(map, d, i)); bodies = guards.map((g, i) => makeBody(i));
     for (const q of [...Object.values(plugs), ...Object.values(props)]) scene.remove(q); plugs = {}; props = {}; $('end').hidden = true; lit = day === 738; camAlarm = 0; camSees = 0; sim.cause = ''; lampOn = false; touring = false; playing = null;
-    story = isNew ? new Story(map, sim) : null; if (story) story.stash = (kept[day] ?? []).map((m, i) => ({ id: 'kept' + i, ...m })); for (const t of map.plugs) plugs[t.join()] = makePlug(t); if (story) for (const q of story.day.steps) if (q.prop) props[q.id] = makeProp(q.prop); if (story) for (const q of story.meals) if (!q.step) props[q.id] = makeProp(q.prop); if (day === NOTE.day && story) props.note = makeProp(NOTE.prop); if (day === 738 && story) props.sack = makeProp(['sack', SACK[0] + .3, .12, SACK[1] + .05]); pan = { x: 0, z: 0, zoom: 1 };
+    story = isNew ? new Story(map, sim) : null; if (story) story.stash = (kept[day] ?? []).map((m, i) => ({ id: 'kept' + i, ...m })); for (const t of map.plugs) plugs[t.join()] = makePlug(t); if (story) for (const q of story.day.steps) if (q.prop) props[q.id] = makeProp(q.prop); if (story) for (const q of story.meals) if (!q.step) props[q.id] = makeProp(q.prop); if (story) for (const f of FINDS[day]) if (f.prop) props[f.id] = makeProp(f.prop); if (day === 738 && story) props.sack = makeProp(['sack', SACK[0] + .3, .12, SACK[1] + .05]); pan = { x: 0, z: 0, zoom: 1 };
     // Let the guards live for four minutes first, so the page opens on a tunnel in motion, with trails.
     const was = player.visible; player.visible = false; for (let i = 0; i < 2400; i++) guards.forEach(g => g.update(.1, sim)); player.visible = was;
     $('labels').querySelectorAll('.room').forEach(e => e.remove());
@@ -272,22 +272,11 @@ const q = touring ? null : story?.near ?? story?.side, inside = story?.inTunnel(
   function jingle() { if (!audio || !sound) return; for (let i = 0; i < 9; i++) { const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + i * .13 + Math.random() * .05; o.type = 'triangle'; o.frequency.value = 2600 + Math.random() * 2400; v.gain.setValueAtTime(.05, t); v.gain.exponentialRampToValueAtTime(.0005, t + .16); o.connect(v).connect(audio.destination); o.start(t); o.stop(t + .18); } }
   function clunk() { if (!audio || !sound) return; ears.play('DigThud1', { vol: 1, rate: .7 }); const t = audio.currentTime; for (const [f, len] of [[310, .22], [527, .16], [1240, .09]]) { const o = audio.createOscillator(), v = audio.createGain(); o.type = 'square'; o.frequency.value = f; v.gain.setValueAtTime(.09, t); v.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(v).connect(audio.destination); o.start(t); o.stop(t + len); } }
   function rustle() { if (!audio || !sound) return; const t = audio.currentTime, n = Math.floor(audio.sampleRate * .32), buf = audio.createBuffer(1, n, audio.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(i / n * Math.PI) * (.4 + .6 * Math.abs(Math.sin(i / n * 17))); const o = audio.createBufferSource(), v = audio.createGain(), f = audio.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1800; o.buffer = buf; v.gain.value = .16; o.connect(f).connect(v).connect(audio.destination); o.start(t); }
-  // Shift, while he stands: he holds his breath and hears where the guards are, also behind walls (Listening.cs). His own steps would cover theirs.
-  const LISTENS_TO = 16, signs = []; let listens = false, stood = 0, walkedTo = 0;
-  function hearGuards(dt) {
-    stood = player.walked === walkedTo ? stood + dt : 0; walkedTo = player.walked; listens = (keys.ShiftLeft || keys.ShiftRight) && !isTop && !touring && !!story && stood > .15 && !player.working && dt > 0; ears.listens = listens;
-    guards.forEach((g, i) => {
-      signs[i] ??= Object.assign($('goals').appendChild(document.createElement('span')), { className: 'ear' }); const el = signs[i], d = Math.hypot(g.x - player.x, g.z - player.z); el.style.display = 'none'; if (!listens || d > LISTENS_TO) return;
-      const side = turnTo(player.yaw, Math.atan2(g.x - player.x, -(g.z - player.z))), wide = canvas.clientWidth, half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect); el.textContent = '((●)) ' + Math.round(d) + ' מ׳'; el.style.opacity = .45 + .55 * (1 - d / LISTENS_TO); el.style.display = '';
-      const x = Math.abs(side) < half * .92 ? wide / 2 * (1 + Math.tan(side) / Math.tan(half)) : side > 0 ? wide - 70 : 70; el.style.transform = `translate(${x}px,${canvas.clientHeight * .42}px) translate(-50%,-50%)`;
-    });
-    for (let i = guards.length; i < signs.length; i++) signs[i].style.display = 'none';
-  }
   let hadKeys = false;
   function hear() {
     const keysNow = !!story?.checksOn && !story.checking && story.toCheck < KEYS_BEFORE && !story.ended; if (keysNow && !hadKeys && !isTop && !touring) jingle(); hadKeys = keysNow;
     if (!ears.ctx) return; if (!isTop) ears.listen(player, player.yaw);
-    guards.forEach((g, i) => { const n = Math.floor(g.step * 3.4 / Math.PI), d = Math.hypot(g.x - player.x, g.z - player.z); if (n !== feet[i] && !isTop && g.moving && d < STEPS_HEARD) { const runs = g.mode === 'chase' || g.errand?.run; ears.play(many('GuardStep', 4), { vol: (runs ? .8 : .6) * (listens ? 1.6 : 1), rate: (runs ? 1.1 : 1) * (.96 + Math.random() * .08), at: { x: g.x, y: .1, z: g.z }, walls: !listens && !clearLine(map, g.x, g.z, player.x, player.z, seeThrough), wet: .2, near: 2, fall: 1.25 }); } feet[i] = n; });
+    guards.forEach((g, i) => { const n = Math.floor(g.step * 3.4 / Math.PI), d = Math.hypot(g.x - player.x, g.z - player.z); if (n !== feet[i] && !isTop && g.moving && d < STEPS_HEARD) { const runs = g.mode === 'chase' || g.errand?.run; ears.play(many('GuardStep', 4), { vol: (runs ? .8 : .6), rate: (runs ? 1.1 : 1) * (.96 + Math.random() * .08), at: { x: g.x, y: .1, z: g.z }, walls: !clearLine(map, g.x, g.z, player.x, player.z, seeThrough), wet: .2, near: 2, fall: 1.25 }); } feet[i] = n; });
     const mine = Math.floor(player.walked / (player.eye < LOW_EYE ? .55 : .74)); if (mine !== myFoot && !isTop) player.eye < LOW_EYE ? ears.play(many('DigFall', 4), { vol: .07, rate: .7, wet: 0 }) : ears.play(many('Step', 4), { vol: .14, wet: 0 }); myFoot = mine;
   }
 
@@ -378,7 +367,7 @@ const q = touring ? null : story?.near ?? story?.side, inside = story?.inTunnel(
     cover.visible = !!story && (story.found || story.covered); drawn += ((story?.covered ? 0 : 1) - drawn) * Math.min(1, dt * 6); blanket.scale.x = 1 - .74 * drawn; blanket.position.set(-.53 * drawn, .67, 0); foot.position.set(-.55 * drawn, .16, .2);
     if (plugs['4,8']) { const k = story.sealed ? story.sideWork / SECONDS_TO_REOPEN : (story.work.open ?? 0) / 12, st = plugs['4,8'].children.filter(o => o.userData.stone); st.forEach((o, i) => o.visible = i < st.length * (1 - k)); }
     const now = story ? story.bag.length + '-' + [...story.done].join() + story.dug + story.open().length + story.carried.length + '/' + story.meals.filter(m => m.taken).length + story.wrote : ''; if (now !== shown) { if (shown !== null && !isTop && story) news('היומן התעדכן · J'); shown = now; showStory(); }
-    hopeNewsLeft -= dt; showBody(); hearGuards(dt); hear(); showLever(dt); showHand(dt); showBox(dt);
+    hopeNewsLeft -= dt; showBody(); hear(); showLever(dt); showHand(dt); showBox(dt);
     hand.position.y = -.5 * sight.deep; if (!isTop) UNI.uGain.value = (isNew ? 2.7 : 1.2) * (1 - .72 * sight.deep);
     const off = !!story?.powerless(); shake = Math.max(0, shake - dt / 1.6); UNI.uPow.value += ((off ? .07 : 1) - UNI.uPow.value) * Math.min(1, dt * 14);
     UNI.uFlick.value = calm ? 1 : Math.sin(time * .9) + Math.sin(time * 2.3) > 1.75 ? .45 : 1;

@@ -46,7 +46,7 @@ class Ears {
    */
   follow(dt, { danger = 0, chase = false, praying = false, verse = false, beaten = false, away = false, still = false, hope = 100, power = true, out = false }) {
     this.level += Math.max(-HEART_CALMS * dt, Math.min(HEART_RISES * dt, (verse || beaten ? 0 : danger) - this.level)); this.chased = chase && !beaten ? 1 : Math.max(0, this.chased - dt / 2.5);
-    const near = Math.max(0, Math.min(1, (this.level - .2) / .5)), silent = beaten || out ? 0 : 1, far = away ? .4 : this.listens ? .15 : 1, calm = 1 - this.chased, prays = verse || praying, w = this.want = {
+    const near = Math.max(0, Math.min(1, (this.level - .2) / .5)), silent = beaten || out ? 0 : 1, far = away ? .4 : 1, calm = 1 - this.chased, prays = verse || praying, w = this.want = {
       tunnel: .42 * calm * (1 - .5 * near) * (prays ? .15 : 1) * silent * far, hunted: near * calm * .6 * (prays ? 0 : 1) * silent * far, chase: this.chased * .7 * (verse ? 0 : 1) * silent * far,
       prayer: (verse ? .85 : praying ? .3 : 0) * silent, CameraHum: power && silent && !still && !prays ? .22 * calm : 0,
       Breathing: silent && !still && !prays && hope < 25 ? .25 * calm * (1 - near) : 0 };   // his breath is heard only when the hope is almost gone and nobody is near

@@ -197,7 +197,7 @@ function buildWorld(m) {
     for (const x of [15, 18, 21, 23]) rib(x, x < 19 ? 5 : 3, true); for (const y of [7, 9]) rib(17, y, false); rib(12, 9, true); rib(14, 9, true); rib(10, 8, false);
     wallCables(14, 18.6, 4.56, 1.95); sacks(19.6, 7.7, 3, 1, 0); stones(16.6, 9.7, 5, 0.12, 0.12);
     // a memory, at the end of the dead end: a warm light between the stones
-    lamp(21.1, 8, 0.7, 0xffc98a, 1.5, 4); box('wood', 0.42, 0.3, 0.3, 21.1, 0, 8, 1.4, 0x8a6a45); box('plain', 0.16, 0.012, 0.22, 21.05, 0.31, 8, 0.3, 0xf3ead6);
+    lamp(21.1, 8, 0.7, 0xffc98a, 1.5, 4); if (late) { box('wood', 0.42, 0.3, 0.3, 21.1, 0, 8, 1.4, 0x8a6a45); box('plain', 0.16, 0.012, 0.22, 21.05, 0.31, 8, 0.3, 0xf3ead6); }   // the page of those who were here
     // the guards' room: warm, full, lived in
     bulb(28.5, 4, 0xffc27a, 3.4, 10); bulb(35, 4, 0xff9b52, 1.1, 5); lamp(32.9, 6, 1.1, 0x5f9dff, 2.0, 6, true);
     box('cloth', 5.6, 0.02, 3.2, 28.6, 0.01, 4.3, 0, 0x8c2f2a, 2); box('cloth', 5.1, 0.025, 2.7, 28.6, 0.012, 4.3, 0, 0xb0713f, 2);
@@ -235,7 +235,7 @@ function buildWorld(m) {
     sacks(24, 26.1, 5, 2, 0, 0xf2ead8); sacks(18.7, 26.25, 3, 3, 0, 0xf2ead8); bottles(15, 26.2); bottles(15.5, 26.25, .3); bottles(15.2, 26, .1); box('wood', 1.0, .5, .5, 17, 0, 26.2, 0, 0xa5855c); box('sack', .3, .13, .18, 16.9, .5, 26.2, .4, 0xd49a55); box('sack', .3, .13, .18, 17.15, .5, 26.2, -.2, 0xd49a55);
     for (const x of [17.55, 18.45]) box('metal', .1, 2.06, .2, x, 0, 21.46, 0, 0x5d6663); box('metal', 1.45, .12, .2, 18, 2.02, 21.46, 0, 0x5d6663);
     { const [x, y, turn] = [17.08, 21.62, .09]; box('metal', 1.18, 1.96, .05, x, .04, y, turn, 0x6f7a72); for (const h of [.35, 1.05, 1.75]) box('metal', 1.1, .07, .075, x, h, y, turn, 0x4c5450); for (const h of [.4, 1.62]) tube('metal', .022, .16, 17.49, h + .05, 21.55, [0, 0, 0], 0x8a8f8c); box('metal', .05, .2, .13, 16.78, .98, 21.68, turn, 0x9a9f9a); }   // the leaf, three bars, two hinges and a handle
-    bulb(18, 20, 0xffb66b, 1, 5, true); bulb(11, 21, 0xff9a50, 1.2, 7); if (late) bulb(9, 24, 0xff9a50, .9, 5); rib(18, 20, false); rib(13, 24, true); rib(11, 20, false); rib(11, 22, false); crate(12.1, 21, .6); if (late) { rib(8, 22, false); stones(8, 21.4, 6, .3, .2); }
+    bulb(18, 20, 0xffb66b, 1, 5, true); bulb(11, 21, 0xff9a50, 1.2, 7); if (late) bulb(9, 24, 0xff9a50, .9, 5); rib(18, 20, false); rib(13, 24, true); rib(11, 20, false); rib(11, 22, false); if (late) crate(12.1, 21, .6); else { chair(12.2, 21, Math.PI / 2, 0x8f8672); lamp(12, 21, 1.3, 0xffc98a, .7, 2.6); } if (late) { rib(8, 22, false); stones(8, 21.4, 6, .3, .2); }
     if (!late) return;
     // the electrical room: green and red points of light, cabinets, cables like a spider's web
     lamp(30, 14, 2.4, 0x49e0a8, 2.6, 8); lamp(28.4, 12.2, 1.3, 0x4dffb0, 1.3, 4.5); lamp(33, 15.6, 1, 0xff5038, 1.6, 5, true); strip(31.5, 13, 0x9fffdc, 1.3, 7, 0, true);
