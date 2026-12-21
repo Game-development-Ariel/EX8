@@ -21,6 +21,8 @@ public class VerseLetters : MonoBehaviour
     private const float MiddleOfLetters = 0.3f;
     private const float Half = 0.5f;
     private const int Corners = 4;
+    // The two triangles of a letter, by the numbers of its corners.
+    private static readonly int[] TriangleCorners = { 0, 1, 2, 0, 2, 3 };
     private const FontStyle Style = FontStyle.Bold;
 
     // How much of the writing is the source line, compared to a line of the verse.
@@ -232,11 +234,10 @@ public class VerseLetters : MonoBehaviour
     /// <summary>Two triangles for every letter, from its four corners.</summary>
     private int[] Triangles()
     {
-        int[] ofOneLetter = { 0, 1, 2, 0, 2, 3 };
         var triangles = new List<int>();
         for (int first = 0; first < letters.Count * layers.Length * Corners; first += Corners)
         {
-            foreach (int corner in ofOneLetter)
+            foreach (int corner in TriangleCorners)
             {
                 triangles.Add(first + corner);
             }
