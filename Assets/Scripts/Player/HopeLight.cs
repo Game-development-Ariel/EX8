@@ -10,11 +10,17 @@ public class HopeLight : MonoBehaviour
     [SerializeField] private Light lightAroundHero;
 
     [Header("With no hope at all")]
+    [Tooltip("How far the light reaches, in meters")]
     [SerializeField] private float rangeWithNoHope = 5f;
+
+    [Tooltip("How strong the light is")]
     [SerializeField] private float intensityWithNoHope = 0.7f;
 
     [Header("With full hope")]
+    [Tooltip("How far the light reaches, in meters")]
     [SerializeField] private float rangeWithFullHope = 11f;
+
+    [Tooltip("How strong the light is")]
     [SerializeField] private float intensityWithFullHope = 2.2f;
 
     [Tooltip("How fast the light follows a change of hope, as a part of the whole way per second")]

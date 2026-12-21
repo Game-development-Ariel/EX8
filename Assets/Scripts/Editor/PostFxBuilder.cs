@@ -5,52 +5,38 @@ using UnityEngine.Rendering.Universal;
 
 /// <summary>
 /// The look of the picture after it is drawn, like the settings of a film camera:
-/// bright things glow (bloom), the corners are darker (vignette), there is a little grain,
-/// and the colors are a bit faded and warm. All of it is in one Volume Profile asset that can be tuned in the Inspector.
+/// bright things glow (bloom), the corners are darker (vignette), there is a little grain, and the colors are set.
+/// There are two looks (see PictureLook), and each is one Volume Profile asset that can be tuned in the Inspector.
 /// </summary>
 public static class PostFxBuilder
 {
-    private const string ProfilePath = "Assets/Settings/TunnelLook.asset";
-
-    // Only things brighter than this glow. The bulbs' glass, the water and the flashlight's lens are above it.
-    private const float BloomThreshold = 1f;
-    private const float BloomIntensity = 1.1f;
-    private const float BloomScatter = 0.72f;
-    private const float VignetteIntensity = 0.34f;
-    private const float VignetteSmoothness = 0.45f;
-    private const float GrainIntensity = 0.32f;
-    private const float Exposure = 0.3f;      // In stops: +1 is twice as bright.
-    private const float Contrast = 14f;
-    private const float Saturation = -14f;
-    private static readonly Color WarmFilter = new Color(1f, 0.96f, 0.9f);
-
-    public static Volume Build(Camera camera)
+    public static Volume Build(Camera camera, PictureLook look)
     {
-        AssetDatabase.DeleteAsset(ProfilePath);
+        AssetDatabase.DeleteAsset(look.Path);
         VolumeProfile profile = ScriptableObject.CreateInstance<VolumeProfile>();
-        AssetDatabase.CreateAsset(profile, ProfilePath);
+        AssetDatabase.CreateAsset(profile, look.Path);
 
         Bloom bloom = Add<Bloom>(profile);
-        bloom.threshold.Override(BloomThreshold);
-        bloom.intensity.Override(BloomIntensity);
-        bloom.scatter.Override(BloomScatter);
+        bloom.threshold.Override(look.BloomThreshold);
+        bloom.intensity.Override(look.BloomIntensity);
+        bloom.scatter.Override(look.BloomScatter);
 
         Vignette vignette = Add<Vignette>(profile);
-        vignette.intensity.Override(VignetteIntensity);
-        vignette.smoothness.Override(VignetteSmoothness);
+        vignette.intensity.Override(look.VignetteIntensity);
+        vignette.smoothness.Override(look.VignetteSmoothness);
 
         FilmGrain grain = Add<FilmGrain>(profile);
         grain.type.Override(FilmGrainLookup.Thin1);
-        grain.intensity.Override(GrainIntensity);
+        grain.intensity.Override(look.GrainIntensity);
 
         ColorAdjustments colors = Add<ColorAdjustments>(profile);
-        colors.postExposure.Override(Exposure);
-        colors.contrast.Override(Contrast);
-        colors.saturation.Override(Saturation);
-        colors.colorFilter.Override(WarmFilter);
+        colors.postExposure.Override(look.Exposure);
+        colors.contrast.Override(look.Contrast);
+        colors.saturation.Override(look.Saturation);
+        colors.colorFilter.Override(look.Filter);
 
         // Squeezes very bright light into what a screen can show, without burning it to flat white.
-        Add<Tonemapping>(profile).mode.Override(TonemappingMode.Neutral);
+        Add<Tonemapping>(profile).mode.Override(look.Squeeze);
         EditorUtility.SetDirty(profile);
 
         Volume volume = new GameObject("Picture Look").AddComponent<Volume>();

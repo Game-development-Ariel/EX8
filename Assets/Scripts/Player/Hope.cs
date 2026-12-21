@@ -13,6 +13,7 @@ public class Hope : MonoBehaviour
     // Written before a rise of the hope. A fall already has its minus sign.
     private const string PlusSign = "+";
 
+    [Tooltip("The most hope there can be: a full bar")]
     [SerializeField] private int maximum = 100;
 
     [Tooltip("The hope when the hero first opens his eyes in the tunnel: 15 in the design")]
@@ -26,8 +27,8 @@ public class Hope : MonoBehaviour
 
     public int Current { get; private set; }
 
-    /// <summary>True when the hope can't go higher in this level.</summary>
-    public bool IsAtTheTop => Current >= Mathf.Min(maximum, ceiling);
+    /// <summary>True when the hope can't really go higher in this level: it is full, or one point is missing.</summary>
+    public bool IsAtTheTop => Current >= Mathf.Min(maximum, ceiling) - 1;
 
     /// <summary>The hope as a part of the maximum, from 0 to 1.</summary>
     public float Part => (float)Current / maximum;

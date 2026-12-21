@@ -1,0 +1,98 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fca3b87eb97b9882a530cb8f8b60fbe, type: 3}
+  m_Name: MediumLaterDay
+  m_EditorClassIdentifier: LightInTheTunnel::LaterDayPlan
+  lampParts:
+  - kind: 2
+    title: "Take the cable off the transformer"
+    why: "the first part of the light"
+    prompt: "take the cable off the transformer"
+    thought: "I have a cable. Out of here, before the guard comes."
+    holdSeconds: 2
+    hasCurrent: 1
+    isMissed: 1
+    places:
+    - letter: 
+      standAt: {x: 30, y: 14}
+      place: {x: 29.75, y: 14}
+      height: 0.75
+  - kind: 3
+    title: "Take a bulb from the guards' room"
+    why: "no bulb, no light. When the power falls a guard goes out to repair it, and the room is empty"
+    prompt: "take the bulb"
+    thought: "I have a bulb."
+    holdSeconds: 0
+    hasCurrent: 0
+    isMissed: 1
+    places:
+    - letter: 
+      standAt: {x: 32, y: 3}
+      place: {x: 32.2, y: 2.7}
+      height: 0.72
+  - kind: 2
+    title: "Find a torn cable in the part that fell in"
+    why: "the collapse tore the cables there. One more part is missing"
+    prompt: "take the torn cable"
+    thought: "The second cable is mine."
+    holdSeconds: 0
+    hasCurrent: 0
+    isMissed: 0
+    places:
+    - letter: 
+      standAt: {x: 7, y: 18}
+      place: {x: 7.4, y: 18.4}
+      height: 0.2
+  food:
+  - kind: 0
+    title: "Bread"
+    why: ""
+    prompt: "take the bread"
+    thought: ""
+    holdSeconds: 0
+    hasCurrent: 0
+    isMissed: 0
+    places:
+    - letter: 
+      standAt: {x: 17, y: 25.6}
+      place: {x: 17, y: 26.15}
+      height: 0.55
+  - kind: 1
+    title: "Water"
+    why: ""
+    prompt: "take the water"
+    thought: ""
+    holdSeconds: 0
+    hasCurrent: 0
+    isMissed: 0
+    places:
+    - letter: 
+      standAt: {x: 28.5, y: 5}
+      place: {x: 28.5, y: 4.1}
+      height: 0.78
+    - letter: 
+      standAt: {x: 22.6, y: 17.6}
+      place: {x: 23, y: 18}
+      height: 0.1
+  hasLever: 1
+  panelTile: {x: 28, y: 13}
+  checksFromTheStart: 0
+  secondsToFirstCheck: 75
+  secondsBetweenChecks: 75
+  keysBeforeCheck: 0
+  digTitle: "Dig three meters behind the sandbags"
+  digWhy: "digging is heard. When there are steps: let go of E, light out ( F ), and wait. Before a check: go back and hide the shaft"
+  rootSeconds: 5
+  endsAtHome: 1
+  page: "A page of someone who was here before me: \"It is quiet here.\"\nI can pray here."
+  pagePlace: {x: 21, y: 8}
+  whiteSandbagPlace: {x: 0, y: 0}

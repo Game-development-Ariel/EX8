@@ -22,7 +22,7 @@ public class EyesOpening : MonoBehaviour
 
     [SerializeField] private GameEvent levelWon;
 
-    [Tooltip("Raised in a level when the hope ran out and the day is lost. The eyes close for good then too. Empty in the tutorial")]
+    [Tooltip("Raised in a level when the day is lost. The eyes stay closed until it starts again. Empty in the tutorial")]
     [SerializeField] private GameEvent dayLost;
 
     [Header("Waking up")]
@@ -37,14 +37,20 @@ public class EyesOpening : MonoBehaviour
     [SerializeField] private float secondsOfBlink = 0.7f;
 
     [Header("Caught, and the end of the stage")]
-    [Tooltip("Seconds the eyes take to shut when he is caught, and to open again after it")]
-    [SerializeField] private float secondsToClose = 0.5f;
+    [Tooltip("Seconds the eyes take to shut when he is caught")]
+    [SerializeField] private float secondsToClose = 0.12f;
 
-    [Tooltip("Seconds the eyes stay fully shut after being caught. The builder sets it so the black lasts as long as the blows")]
-    [SerializeField] private float blackSecondsWhenCaught = 0.6f;
+    [Tooltip("Seconds from the first blow until he can move again. The eyes are shut all this time")]
+    [SerializeField] private float secondsOfBlows = 3.4f;
+
+    [Tooltip("Seconds the eyes take to open after the blows. He already controls himself")]
+    [SerializeField] private float secondsToOpenAfterBlows = 1.4f;
 
     [Tooltip("Seconds after the stage ends before the eyes start to close for good")]
     [SerializeField] private float secondsBeforeEndFade = 2f;
+
+    // True from a catch until the blows are over.
+    private bool isBeaten;
 
     private void OnEnable()
     {
@@ -53,7 +59,7 @@ public class EyesOpening : MonoBehaviour
         levelWon.Subscribe(CloseForTheNight);
         if (dayLost != null)
         {
-            dayLost.Subscribe(CloseForTheNight);
+            dayLost.Subscribe(StayShut);
         }
     }
 
@@ -64,7 +70,7 @@ public class EyesOpening : MonoBehaviour
         levelWon.Unsubscribe(CloseForTheNight);
         if (dayLost != null)
         {
-            dayLost.Unsubscribe(CloseForTheNight);
+            dayLost.Unsubscribe(StayShut);
         }
     }
 
@@ -81,6 +87,18 @@ public class EyesOpening : MonoBehaviour
     private void CloseForTheNight()
     {
         Restart(CloseSlowly());
+    }
+
+    // The level starts again in a moment. When it was lost with a catch the eyes are already closing, and the blows go on.
+    private void StayShut()
+    {
+        if (!isBeaten)
+        {
+            StopAllCoroutines();
+            Color color = black.color;
+            color.a = 1f;
+            black.color = color;
+        }
     }
 
     private void Restart(IEnumerator fade)
@@ -100,10 +118,12 @@ public class EyesOpening : MonoBehaviour
 
     private IEnumerator BlinkWhenCaught()
     {
+        isBeaten = true;
         yield return FadeTo(1f, secondsToClose);
-        yield return new WaitForSeconds(blackSecondsWhenCaught);
-        yield return FadeTo(0f, secondsToClose);
+        yield return new WaitForSeconds(secondsOfBlows - secondsToClose);
+        isBeaten = false;
         heroRecovered.Raise();
+        yield return FadeTo(0f, secondsToOpenAfterBlows, true);
     }
 
     private IEnumerator CloseSlowly()
@@ -112,13 +132,15 @@ public class EyesOpening : MonoBehaviour
         yield return FadeTo(1f, secondsToOpen);
     }
 
-    private IEnumerator FadeTo(float alpha, float seconds)
+    // startsSlowly is for eyes that are heavy at first, and then open at once.
+    private IEnumerator FadeTo(float alpha, float seconds, bool startsSlowly = false)
     {
         Color color = black.color;
         float start = color.a;
         for (float passed = 0f; passed < seconds; passed += Time.deltaTime)
         {
-            color.a = Mathf.Lerp(start, alpha, passed / seconds);
+            float part = passed / seconds;
+            color.a = Mathf.Lerp(start, alpha, startsSlowly ? part * part : part);
             black.color = color;
             yield return null;
         }

@@ -3,14 +3,16 @@ using UnityEngine;
 
 /// <summary>
 /// The bombings of the later levels: every minute and a half or so a far explosion shakes the tunnel, and the power falls
-/// for a few seconds. PowerOut is raised, and then PowerBack. When the script is turned off (the day ended) the bombings stop. While the power is out the security cameras are blind
-/// and the bulbs are dark: a chance to cross, not a must.
+/// for a few seconds. When the script is turned off (the day ended) the bombings stop. While the power is out the security cameras
+/// are blind and the bulbs are dark: a chance to cross, not a must.
 /// </summary>
 public class Bombing : MonoBehaviour
 {
     [SerializeField] private GameEvent heroAwake;
-    [SerializeField] private GameEvent powerOut;
-    [SerializeField] private GameEvent powerBack;
+    [SerializeField] private MainPower power;
+
+    [Tooltip("Raised with every explosion. The sound, the shaking and the hero's thought listen to it")]
+    [SerializeField] private GameEvent explosion;
 
     [Tooltip("Seconds from one bombing to the next. About 90 in the design")]
     [SerializeField] private float secondsBetween = 90f;
@@ -41,9 +43,10 @@ public class Bombing : MonoBehaviour
         while (true)
         {
             yield return new WaitForSeconds(secondsBetween);
-            powerOut.Raise();
+            explosion.Raise();
+            power.SetBlasted(true);
             yield return new WaitForSeconds(secondsOfDarkness);
-            powerBack.Raise();
+            power.SetBlasted(false);
         }
     }
 }

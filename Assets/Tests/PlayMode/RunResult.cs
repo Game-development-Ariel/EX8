@@ -1,17 +1,11 @@
 /// <summary>
-/// The numbers of one run of a bot through a level. The recorder fills them, the tests check them,
-/// and the experiments write them as a row of a results table.
+/// The numbers of one run of a bot through a level. The recorder fills them, and the tests check them.
 /// </summary>
 public class RunResult
 {
     public string Level = "";
     public string Bot = "";
 
-    /// <summary>The changed numbers of this run, for example "hopeLostPerMinute=5". "default" when nothing was changed.</summary>
-    public string Tuning = "";
-
-    /// <summary>The number of the run among the runs with the same numbers. It sets when the bot starts and the simple bot's pauses.</summary>
-    public int Seed;
     public bool Won;
     public bool DayLost;
 
@@ -51,7 +45,7 @@ public class RunResult
     /// <summary>The run in one line, for the message of a test that failed.</summary>
     public override string ToString()
     {
-        return $"{Level}, {Bot} bot, {Tuning}, run {Seed}: won {Won}, day lost {DayLost}, {Seconds:0} seconds, {Catches} catches, "
+        return $"{Level}, {Bot} bot: won {Won}, day lost {DayLost}, {Seconds:0} seconds, {Catches} catches, "
             + $"hope {HopeAtStart} at the start, {LowestHope} to {HighestHope}, {HopeAtEnd} at the end, {TasksDone} tasks, {Prayers} prayers";
     }
 

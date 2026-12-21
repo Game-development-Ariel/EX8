@@ -13,6 +13,8 @@ public static class TextureFactory
 {
     public const string Folder = "Assets/Textures/Generated/";
     private const int Size = 512;
+    // Keeps a texture sharp when it is seen from the side, like a floor or the wall of a corridor: how many times it is read for every point.
+    private const int SharpFromTheSide = 8;
 
     // How strongly the height differences tilt the normals. Higher looks rougher.
     private const float BumpStrength = 2.5f;
@@ -22,7 +24,7 @@ public static class TextureFactory
     private const float NormalToColorOffset = 0.5f;
 
     // Bump this number after changing how a texture is painted, so the scene builder paints them again.
-    private const int Version = 7;
+    private const int Version = 8;
     private const string VersionFile = Folder + "version.txt";
 
     // The height of a flat surface: halfway between the lowest (0) and the highest (1).
@@ -246,6 +248,36 @@ public static class TextureFactory
     private const float TallyCrossLength = 0.19f;
     private const float TallyCrossEndHeight = 0.22f;
 
+    // ---- the sign of a place to pray: a star of David above the words "quiet here" in Hebrew
+    private static readonly Color SignScratchColor = new Color(1f, 0.95f, 0.8f);
+    private static readonly Vector2 StarCenter = new Vector2(0.5f, 0.68f);
+    private const float StarRadius = 0.27f;
+    private const int TriangleCorners = 3;
+    private const float FullTurn = 2f * Mathf.PI;       // In radians.
+    private const float QuarterTurn = Mathf.PI / 2f;
+    private const float FirstLetterLeft = 0.83f;        // Hebrew goes from right to left, so the first letter is the rightmost.
+    private const float LettersBottom = 0.12f;
+    private const float LetterStep = 0.135f;            // From one letter to the next.
+    private const float SpaceBetweenWords = 0.06f;
+    private const int LettersInFirstWord = 3;
+    private static readonly Vector2 LetterSize = new Vector2(0.1f, 0.18f);
+    private const int SignLineRepeats = 3;              // Every line is scratched again and again, each time a little to the side.
+    private const float SignLineShift = 0.006f;
+
+    // The letters of the sign, in the order they are read. Every four numbers are one line inside the letter's box:
+    // x and y of its start, x and y of its end. 0 is the left or the bottom, 1 the right or the top. Below 0 is under the line.
+    private static readonly float[][] SignLetters =
+    {
+        new[] { 0.1f, 1f, 0.8f, 1f, 0.8f, 1f, 1f, 0.75f, 1f, 0.75f, 1f, 0.25f, 1f, 0.25f, 0.8f, 0f, 0.8f, 0f, 0.1f, 0f },   // kaf
+        new[] { 0.05f, 1f, 1f, 0f, 1f, 1f, 0.68f, 0.38f, 0.32f, 0.68f, 0f, 0f },                                            // alef
+        new[] { 0.3f, 1f, 0.65f, 1f, 0.65f, 1f, 0.6f, -0.4f },                                                              // final nun
+        new[] { 1f, 1f, 0.8f, 0f, 0.8f, 0f, 0.2f, 0f, 0.2f, 0f, 0f, 1f, 0.5f, 1f, 0.35f, 0f },                              // shin
+        new[] { 0f, 1f, 1f, 1f, 1f, 1f, 1f, 0.5f, 1f, 0.5f, 0.6f, 0f, 0.15f, 0.6f, 0.15f, -0.4f },                          // qof
+        new[] { 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 1f, 0f, 1f, 0.85f, 1f, 0.85f, 0.6f, 1f, 0.6f, 1f, 0.5f, 0.65f },            // tet
+    };
+    private const int NumbersInPoint = 2;               // x and y.
+    private const int NumbersInLine = 2 * NumbersInPoint;
+
     // ---- one scratched line, in pixels
     private const float ScratchHalfWidth = 3f;
     private const int ScratchReach = 4;                 // Pixels around the line that are checked, each way.
@@ -288,11 +320,13 @@ public static class TextureFactory
         Paint("HamasFlag", PaintHamasFlag);
         Paint("WallMap", PaintWallMap);
         PaintTallyMarks();
+        PaintPrayerSign();
         File.WriteAllText(VersionFile, Version.ToString());
         AssetDatabase.Refresh();
         foreach (string name in new[] { "Concrete", "Earth", "Metal", "Wood", "Cloth", "Sack", "WhiteSack", "PalestinianFlag", "HamasFlag", "WallMap" })
         {
-            ImportAsNormalMap(Folder + name + "_Normal.png");
+            Import(Folder + name + ".png", TextureImporterType.Default);
+            Import(Folder + name + "_Normal.png", TextureImporterType.NormalMap);
         }
     }
 
@@ -346,12 +380,14 @@ public static class TextureFactory
         UnityEngine.Object.DestroyImmediate(texture);
     }
 
-    private static void ImportAsNormalMap(string path)
+    /// <summary>Sets how a painted texture is read: its kind, and sharp also from the side.</summary>
+    private static void Import(string path, TextureImporterType type)
     {
         var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-        if (importer != null && importer.textureType != TextureImporterType.NormalMap)
+        if (importer != null && (importer.textureType != type || importer.anisoLevel != SharpFromTheSide))
         {
-            importer.textureType = TextureImporterType.NormalMap;
+            importer.textureType = type;
+            importer.anisoLevel = SharpFromTheSide;
             importer.SaveAndReimport();
         }
     }
@@ -537,6 +573,54 @@ public static class TextureFactory
             DrawScratch(pixels, crossStart, crossEnd, TallyScratchColor);
         }
         Save("TallyMarks.png", pixels);
+    }
+
+    private static void PaintPrayerSign()
+    {
+        var pixels = new Color[Size * Size];
+        // Two triangles, one pointing up and one down, make the star.
+        foreach (float firstCorner in new[] { QuarterTurn, -QuarterTurn })
+        {
+            for (int corner = 0; corner < TriangleCorners; corner++)
+            {
+                DrawSignLine(pixels, StarCorner(firstCorner, corner), StarCorner(firstCorner, corner + 1));
+            }
+        }
+        for (int i = 0; i < SignLetters.Length; i++)
+        {
+            float left = FirstLetterLeft - i * LetterStep - (i >= LettersInFirstWord ? SpaceBetweenWords : 0f);
+            Vector2 box = new Vector2(left, LettersBottom);
+            float[] letter = SignLetters[i];
+            for (int n = 0; n < letter.Length; n += NumbersInLine)
+            {
+                DrawSignLine(pixels,
+                    box + LetterPoint(letter, n),
+                    box + LetterPoint(letter, n + NumbersInPoint));
+            }
+        }
+        Save("PrayerSign.png", pixels);
+    }
+
+    /// <summary>A point of a letter, from the corner of its box. Its x is at the given place in the list, and its y is right after it.</summary>
+    private static Vector2 LetterPoint(float[] letter, int place)
+    {
+        return Vector2.Scale(new Vector2(letter[place], letter[place + 1]), LetterSize);
+    }
+
+    private static Vector2 StarCorner(float firstCorner, int corner)
+    {
+        float angle = firstCorner + corner * FullTurn / TriangleCorners;
+        return StarCenter + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * StarRadius;
+    }
+
+    /// <summary>A line of the sign: scratched a few times side by side, so it is thick enough to be seen from far.</summary>
+    private static void DrawSignLine(Color[] pixels, Vector2 from, Vector2 to)
+    {
+        for (int i = 0; i < SignLineRepeats; i++)
+        {
+            Vector2 shift = Vector2.one * (i * SignLineShift);
+            DrawScratch(pixels, from + shift, to + shift, SignScratchColor);
+        }
     }
 
     /// <summary>Draws one scratched line into a see-through picture. The ends are given from 0 to 1 across the picture.</summary>

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -11,6 +12,9 @@ using UnityEngine;
 /// </summary>
 public static class TunnelBuilder
 {
+    // The object that all the tiles are under.
+    public const string TilesName = "Tiles";
+
     // The two materials of every tile's mesh, in this order.
     private const int Floor = 0;
     private const int Concrete = 1;
@@ -18,6 +22,8 @@ public static class TunnelBuilder
 
     // One copy of a texture covers this many meters, so the casting lines of the concrete are 0.6 meters apart.
     private const float MetersPerTexture = 2.4f;
+    // In the levels with flat corridors the texture is smaller, as in the map simulation, so the walls look sharper.
+    private const float MetersPerSharpTexture = 1.8f;
 
     // The arch is drawn as this many flat strips. More strips look rounder.
     private const int ArchStrips = 10;
@@ -52,11 +58,13 @@ public static class TunnelBuilder
     public static GameObject Build(LevelLayout layout, string meshesPath, System.Func<Vector2Int, Material[]> materialsOf)
     {
         var tunnel = new GameObject("Tunnel");
-        Transform tiles = SetupTools.Child(tunnel.transform, "Tiles").transform;
+        Transform tiles = SetupTools.Child(tunnel.transform, TilesName).transform;
         Transform colliders = SetupTools.Child(tunnel.transform, "Colliders").transform;
 
         AssetDatabase.DeleteAsset(meshesPath);
         Mesh firstMesh = null;
+        var tileMeshes = new List<CombineInstance>();
+        RockTileBuilder rockTiles = layout.flatCorridors ? new RockTileBuilder(layout, LevelZones.Rock(layout)) : null;
         for (int row = 0; row < layout.RowCount; row++)
         {
             for (int column = 0; column < layout.ColumnCount; column++)
@@ -70,7 +78,7 @@ public static class TunnelBuilder
                     continue;
                 }
 
-                Mesh mesh = BuildTile(layout, column, row);
+                Mesh mesh = rockTiles != null ? BuildRockTile(rockTiles, layout, column, row) : BuildTile(layout, column, row);
                 // All the meshes are saved inside one asset file: the first creates it and the others are added to it.
                 if (firstMesh == null)
                 {
@@ -87,15 +95,37 @@ public static class TunnelBuilder
                 tile.AddComponent<MeshFilter>().sharedMesh = mesh;
                 tile.AddComponent<MeshRenderer>().sharedMaterials = materialsOf(new Vector2Int(column, row));
                 tile.isStatic = true;
+                // Every tile has a few parts: the floor, the walls and the ceiling.
+                for (int part = 0; part < mesh.subMeshCount; part++)
+                {
+                    tileMeshes.Add(new CombineInstance { mesh = mesh, subMeshIndex = part, transform = tile.transform.localToWorldMatrix });
+                }
             }
         }
         AddFloorCollider(colliders, layout);
+        AddRockFace(tunnel.transform, tileMeshes, firstMesh);
         return tunnel;
     }
 
-    /// <summary>The direction a corridor tile runs in (+X or +Z), or zero for a tile that is not a corridor.</summary>
+    /// <summary>The walls as they look, in one shape, for the marks and the verses that lie on them (see RockFace).</summary>
+    private static void AddRockFace(Transform tunnel, List<CombineInstance> tileMeshes, Mesh assetFile)
+    {
+        var rock = new Mesh { name = "Rock Face", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+        rock.CombineMeshes(tileMeshes.ToArray(), true, true);
+        AssetDatabase.AddObjectToAsset(rock, assetFile);
+        MeshCollider shape = SetupTools.Child(tunnel, "Rock Face").AddComponent<MeshCollider>();
+        shape.sharedMesh = rock;
+        shape.enabled = false;
+        shape.gameObject.AddComponent<RockFace>();
+    }
+
+    /// <summary>The direction an arched corridor tile runs in (+X or +Z), or zero for any other tile.</summary>
     public static Vector3 CorridorDirection(LevelLayout layout, int column, int row)
     {
+        if (layout.flatCorridors)
+        {
+            return Vector3.zero;
+        }
         switch (CeilingOf(layout, column, row))
         {
             case Ceiling.ArchAlongX:
@@ -110,6 +140,12 @@ public static class TunnelBuilder
     private static bool IsDoor(LevelLayout layout, int column, int row)
     {
         return layout.IsDoor(column, row);
+    }
+
+    /// <summary>The height of the ceiling over a tile: a door is low, and every room has its own height.</summary>
+    private static float CeilingHeight(LevelLayout layout, int column, int row)
+    {
+        return IsDoor(layout, column, row) ? DoorHeight : layout.HeightAt(new Vector2Int(column, row));
     }
 
     /// <summary>Which ceiling a tile gets. A corridor (a passage one tile wide) gets an arch, and a door or anything else a flat one.</summary>
@@ -128,6 +164,14 @@ public static class TunnelBuilder
             default:
                 return Ceiling.Flat;
         }
+    }
+
+    /// <summary>A tile with shade in its corners and walls that are not flat (see RockTileBuilder).</summary>
+    private static Mesh BuildRockTile(RockTileBuilder rockTiles, LevelLayout layout, int column, int row)
+    {
+        var parts = new MeshParts(TunnelMaterials, MetersPerSharpTexture);
+        rockTiles.Build(parts, new Vector2Int(column, row), Floor, Concrete, tile => CeilingHeight(layout, tile.x, tile.y));
+        return parts.ToMesh($"Tile {column},{row}");
     }
 
     private static Mesh BuildTile(LevelLayout layout, int column, int row)
@@ -155,7 +199,7 @@ public static class TunnelBuilder
 
     private static void BuildFlatTile(MeshParts parts, LevelLayout layout, int column, int row, Vector3 center, float half)
     {
-        float height = IsDoor(layout, column, row) ? DoorHeight : layout.wallHeight;
+        float height = CeilingHeight(layout, column, row);
         Vector3 up = Vector3.up * height;
         Vector3 east = Vector3.right * half;
         Vector3 north = Vector3.forward * half;
@@ -173,15 +217,15 @@ public static class TunnelBuilder
             {
                 parts.AddQuad(Concrete, edge - sideways, edge + sideways, edge + sideways + up, edge - sideways + up, -direction);
             }
-            else if (IsDoor(layout, nextColumn, nextRow) && !IsDoor(layout, column, row))
-            {
-                // The wall above the door: from the top of the door to the ceiling.
-                Vector3 doorTop = Vector3.up * DoorHeight;
-                parts.AddQuad(Concrete, edge - sideways + doorTop, edge + sideways + doorTop, edge + sideways + up, edge - sideways + up, -direction);
-            }
             else if (ArchPointsAt(layout, nextColumn, nextRow, direction))
             {
-                AddWallAboveArch(parts, layout, edge, sideways, -direction);
+                AddWallAboveArch(parts, edge, sideways, -direction, CeilingHeight(layout, nextColumn, nextRow), height);
+            }
+            else if (CeilingHeight(layout, nextColumn, nextRow) < height)
+            {
+                // The wall above a door, or above the way into a lower room: from the lower ceiling to this one.
+                Vector3 lowerTop = Vector3.up * CeilingHeight(layout, nextColumn, nextRow);
+                parts.AddQuad(Concrete, edge - sideways + lowerTop, edge + sideways + lowerTop, edge + sideways + up, edge - sideways + up, -direction);
             }
         }
     }
@@ -195,21 +239,21 @@ public static class TunnelBuilder
     }
 
     /// <summary>A point on the arch: angle 0 is where it meets one wall, 180 degrees is the other wall, and 90 is the top.</summary>
-    private static Vector3 ArchPoint(LevelLayout layout, Vector3 middleOfFloor, Vector3 sideways, float angle)
+    private static Vector3 ArchPoint(float archHeight, Vector3 middleOfFloor, Vector3 sideways, float angle)
     {
-        float springHeight = layout.wallHeight - sideways.magnitude;
+        float springHeight = archHeight - sideways.magnitude;
         return middleOfFloor + sideways * Mathf.Cos(angle) + Vector3.up * (springHeight + sideways.magnitude * Mathf.Sin(angle));
     }
 
     /// <summary>Where a flat-ceiling tile meets the end of a corridor: fills the wall between the arch and the flat ceiling.</summary>
-    private static void AddWallAboveArch(MeshParts parts, LevelLayout layout, Vector3 edge, Vector3 sideways, Vector3 facing)
+    private static void AddWallAboveArch(MeshParts parts, Vector3 edge, Vector3 sideways, Vector3 facing, float archHeight, float ceilingHeight)
     {
         for (int i = 0; i < ArchStrips; i++)
         {
-            Vector3 a = ArchPoint(layout, edge, sideways, Mathf.PI * i / ArchStrips);
-            Vector3 b = ArchPoint(layout, edge, sideways, Mathf.PI * (i + 1) / ArchStrips);
-            Vector3 aTop = new Vector3(a.x, layout.wallHeight, a.z);
-            Vector3 bTop = new Vector3(b.x, layout.wallHeight, b.z);
+            Vector3 a = ArchPoint(archHeight, edge, sideways, Mathf.PI * i / ArchStrips);
+            Vector3 b = ArchPoint(archHeight, edge, sideways, Mathf.PI * (i + 1) / ArchStrips);
+            Vector3 aTop = new Vector3(a.x, ceilingHeight, a.z);
+            Vector3 bTop = new Vector3(b.x, ceilingHeight, b.z);
             parts.AddQuad(Concrete, a, b, bTop, aTop, facing);
         }
     }
@@ -218,7 +262,8 @@ public static class TunnelBuilder
     {
         Vector3 sideways = Vector3.Cross(Vector3.up, along) * half;
         Vector3 alongHalf = along * half;
-        float springHeight = layout.wallHeight - half;
+        float height = CeilingHeight(layout, column, row);
+        float springHeight = height - half;
         Vector3 spring = Vector3.up * springHeight;
 
         // The two straight walls, from the floor up to where the arch starts.
@@ -233,8 +278,8 @@ public static class TunnelBuilder
         {
             float angleA = Mathf.PI * i / ArchStrips;
             float angleB = Mathf.PI * (i + 1) / ArchStrips;
-            Vector3 a = ArchPoint(layout, center, sideways, angleA);
-            Vector3 b = ArchPoint(layout, center, sideways, angleB);
+            Vector3 a = ArchPoint(height, center, sideways, angleA);
+            Vector3 b = ArchPoint(height, center, sideways, angleB);
             // The normal of a round ceiling points to the middle of the circle. Smooth normals hide the flat strips.
             Vector3 normalA = (center + spring - a).normalized;
             Vector3 normalB = (center + spring - b).normalized;
@@ -261,8 +306,8 @@ public static class TunnelBuilder
             parts.AddQuad(Concrete, edge - sideways, edge + sideways, edge + sideways + spring, edge - sideways + spring, -direction);
             for (int i = 0; i < ArchStrips; i++)
             {
-                Vector3 a = ArchPoint(layout, edge, sideways, Mathf.PI * i / ArchStrips);
-                Vector3 b = ArchPoint(layout, edge, sideways, Mathf.PI * (i + 1) / ArchStrips);
+                Vector3 a = ArchPoint(height, edge, sideways, Mathf.PI * i / ArchStrips);
+                Vector3 b = ArchPoint(height, edge, sideways, Mathf.PI * (i + 1) / ArchStrips);
                 parts.AddTriangle(Concrete, edge + spring, a, b, -direction);
             }
         }
@@ -271,8 +316,8 @@ public static class TunnelBuilder
     private static void AddWallCollider(Transform parent, LevelLayout layout, int column, int row)
     {
         GameObject wall = SetupTools.Child(parent, $"Wall {column},{row}");
-        wall.transform.position = layout.TileCenter(column, row) + Vector3.up * (layout.wallHeight * Proportions.Half);
-        wall.AddComponent<BoxCollider>().size = new Vector3(layout.tileSize, layout.wallHeight, layout.tileSize);
+        wall.transform.position = layout.TileCenter(column, row) + Vector3.up * (layout.TallestRoom * Proportions.Half);
+        wall.AddComponent<BoxCollider>().size = new Vector3(layout.tileSize, layout.TallestRoom, layout.tileSize);
         // On the walls layer, so the guard's eyes are blocked by it.
         wall.layer = LayerMask.NameToLayer(GameAssets.WallsLayer);
         wall.isStatic = true;

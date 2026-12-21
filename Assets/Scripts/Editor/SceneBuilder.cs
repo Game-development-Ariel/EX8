@@ -65,6 +65,10 @@ public static class SceneBuilder
         var materials = new[] { GameAssets.EarthFloor, GameAssets.ConcreteWall };
         GameObject tunnel = TunnelBuilder.Build(layout, TunnelMeshesPath, tile => materials);
         LevelPropBuilder.MapProps(layout, tunnel.transform);
+        foreach (LightFlicker bulb in tunnel.GetComponentsInChildren<LightFlicker>())
+        {
+            PropBuilder.AddHum(bulb.gameObject);
+        }
 
         GameObject hero = BuildHero(layout, out Transform head);
         GameObject mattress = BuildMattress(layout, tunnel.transform);
@@ -100,7 +104,7 @@ public static class SceneBuilder
         // The settings need the picture's look (for brightness), and the HUD's pause window needs the settings.
         GameSettings settings = game.AddComponent<GameSettings>();
         SetupTools.SetField(settings, "mouseLook", hero.GetComponent<MouseLook>());
-        SetupTools.SetField(settings, "pictureLook", PostFxBuilder.Build(head.GetComponent<Camera>()));
+        SetupTools.SetField(settings, "pictureLook", PostFxBuilder.Build(head.GetComponent<Camera>(), PictureLook.Film));
         HudBuilder.Build(game, hero, director, film, danger, days);
         HeroBuilder.ConnectToScene(hero, head);
 

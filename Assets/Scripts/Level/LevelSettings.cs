@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -17,7 +18,19 @@ public class LevelSettings : ScriptableObject
     [Tooltip("The line shown when the hero opens his eyes, like the caption of the stage in the design")]
     public string caption = "";
 
+    [Tooltip("The first line in the journal and on the screen at the end of the day. Empty: the caption")]
+    public string title = "";
+
     public LevelLayout layout;
+
+    [Tooltip("The things and the lamps of the rooms, each in its place. Without it the rooms are dressed by the list of the areas (LevelDressing)")]
+    public SceneryPlan scenery;
+
+    [Tooltip("The things, the switch, the checks and the tunnel of a day after day 23. Empty on day 23")]
+    public LaterDayPlan laterDay;
+
+    [Tooltip("True for the tunnel of assignment 7: a sack cloth over its mouth, black dark inside, stones in the earth and heaps of it. False for the tunnel of the map simulation")]
+    public bool hasOldTunnel;
 
     [Header("Security cameras")]
     [Tooltip("The width of a camera's cone, in degrees. The design: 45 easy, 60 medium, 75 hard. After the playtest bots: 45, 45, 60")]
@@ -32,6 +45,9 @@ public class LevelSettings : ScriptableObject
     [Tooltip("How far a camera sees, in meters")]
     [Min(0.1f)] public float cameraRange = 9f;
 
+    [Tooltip("How far a camera is turned from the straight look off its wall, in degrees. In a corner it looks into the room this way")]
+    [Range(-90f, 90f)] public float cameraTurn;
+
     [Header("The story of the level")]
     [Tooltip("The hero's first thought when he can move. It says what the day asks of him")]
     [TextArea] public string openingThought = "";
@@ -42,24 +58,18 @@ public class LevelSettings : ScriptableObject
     [Tooltip("The scene that comes after this level. The last level goes on to the ending by itself, without a key")]
     public string nextScene = "";
 
+    [Tooltip("The words of the key that goes on to the next scene after the end")]
+    public string goOnWords = "Enter   continue";
+
     [Tooltip("True for the last level: it ends at the way out and not on the mattress, and the ending starts by itself")]
     public bool isLastLevel;
 
-    [Tooltip("True to mark the next task on the screen, and the mattress while he carries something")]
-    public bool showsTaskMarker;
+    [Tooltip("True when the day ends where the last task is done, and not back on the mattress")]
+    public bool endsAtTheLastTask;
 
     [Header("Tasks")]
     [Tooltip("The task of day 23: find the tally marks of those who were here before")]
     public bool findTheMarks;
-
-    [Tooltip("The task of bringing food and water from the storeroom")]
-    public bool bringFood = true;
-
-    [Tooltip("True when the food only gives hope and the level can be won without it")]
-    public bool foodIsOptional;
-
-    [Tooltip("The task of day 140: bring the cables and the bulb, and build the lamp")]
-    public bool buildTheLamp;
 
     [Tooltip("The breaking point of day 140: the guards' words when he takes the bulb")]
     public bool hasBreakingPoint;
@@ -80,15 +90,46 @@ public class LevelSettings : ScriptableObject
     [Tooltip("How much hope a catch costs. The design: 5, 10, 20")]
     public int hopeLostWhenCaught = 10;
 
+    [Tooltip("With this catch the day is lost and starts again. 0 means a catch never ends the day by itself")]
+    [Min(0)] public int catchesThatLoseTheDay;
+
+    [Header("Small things")]
+    [Tooltip("The exact places of the things he takes, one line for every thing")]
+    public List<ThingPlace> thingPlaces = new List<ThingPlace>();
+
+    [Header("Hunger")]
+    [Tooltip("The food in him when he wakes up, from 0 to 100. The design: 30 on day 23. 0 means the level has no hunger")]
+    [Range(0f, 100f)] public float foodAtStart;
+
+    [Tooltip("How much of the food a minute takes")]
+    [Min(0f)] public float foodLostPerMinute = 5f;
+
+    [Header("Guards")]
+    [Tooltip("The guards who think for themselves. Empty for a level whose guards walk the fixed routes of its map")]
+    public GuardPlan guardPlan;
+
+    [Tooltip("Closer than this, in meters, a guard feels the hero in front of him or beside him, also outside his light. 0 turns it off")]
+    [Min(0f)] public float guardsFeelWithinMeters;
+
+    [Header("Memories")]
+    [Tooltip("The memories of the level, in the order of their places on the map, row by row from the top")]
+    [TextArea] public string[] memories = new string[0];
+
     [Header("Prayer")]
     [Tooltip("Seconds the key is held for a prayer. The design: 4, 5, 6")]
     [Min(0.1f)] public float prayerSeconds = 4f;
 
+    [Tooltip("True when he can pray in the hiding places too. False: only on his mattress, as in the design of the last night")]
+    public bool praysInHidingPlaces;
+
     [Tooltip("Seconds between one prayer and the next. The design: 60, 90, 120")]
     [Min(0f)] public float secondsBetweenPrayers = 60f;
 
-    [Tooltip("The verses of the level, in the order they are said")]
-    [TextArea] public string[] verses = new string[0];
+    [Tooltip("The verse he sees at the tally marks. After it a prayer gives everything again. Empty for none")]
+    public Verse verseAtTheMarks = new Verse();
+
+    [Tooltip("True when the marks cover all the walls of their dead end, with the old blood of whoever scratched them")]
+    public bool bloodAtTheMarks;
 
     [Header("Digging and the lamp")]
     [Tooltip("Seconds to dig one meter with light. 6 in the design")]
@@ -107,10 +148,23 @@ public class LevelSettings : ScriptableObject
     [Tooltip("Seconds the power stays out after a bombing. 5 in the design")]
     [Min(0f)] public float secondsWithoutPower = 5f;
 
-    [Header("The cell check")]
-    [Tooltip("The number of the guard who checks the cell, counted from 1. 0 means nobody does")]
-    [Min(0)] public int guardWhoChecksTheCell;
+    /// <summary>The name of the day, for the journal and for its end.</summary>
+    public string Title => title != "" ? title : caption;
 
-    [Tooltip("The number of the stop on his route that is the cell door, counted from 1")]
-    [Min(1)] public int cellDoorStop = 3;
+    /// <summary>The exact places of the things with this letter on the map. Empty when their tiles are enough.</summary>
+    public List<ThingPlace> PlacesOf(char letter)
+    {
+        return thingPlaces.FindAll(thing => thing.letter == letter.ToString());
+    }
+
+    /// <summary>The tiles where he can pray: his mattress, and the hiding places if the level allows it.</summary>
+    public List<Vector2Int> PrayerTiles()
+    {
+        List<Vector2Int> tiles = layout.FindAll(LevelLayout.Mattress);
+        if (praysInHidingPlaces)
+        {
+            tiles.AddRange(layout.FindAll(LevelLayout.Hiding));
+        }
+        return tiles;
+    }
 }

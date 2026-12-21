@@ -1,12 +1,14 @@
 <div dir="rtl" lang="he">
 
-# Light in the Tunnel — מטלה 7: מימוש ובדיקת המשחק
+# Light in the Tunnel — מטלה 8: כניסה, שמירה בענן ובדיקות עם שחקנים
 
-מאגר של מטלה 7 (חלקים א, ב ו-ג) בקורס פיתוח משחקי מחשב (5787) באוניברסיטת אריאל. כאן המשחק "אור במנהרה", **בתלת-ממד ובגוף ראשון**, עם כל ארבע הרמות: שלב הלימוד, הרמה הקלה, הבינונית והקשה, והסוף.
+מאגר של מטלה 8 בקורס פיתוח משחקי מחשב (5787) באוניברסיטת אריאל. כאן המשחק "אור במנהרה", **בתלת-ממד ובגוף ראשון**, עם כל ארבע הרמות: שלב הלימוד, הרמה הקלה, הבינונית והקשה, והסוף.
 
-המאגר ממשיך את [מטלה 6](https://github.com/Game-development-Ariel/ex6), שבה נבנו תהליך הפתיחה, שלב הלימוד והמפות של שלוש הרמות. במטלה הזאת נבנה המשחק עצמו בתוך הרמות (משימות, תקווה, חפירה, הפצצות, בדיקת התא והסוף), ותוקנו התקלות שהתגלו.
+המאגר ממשיך את [מטלה 7](https://github.com/Game-development-Ariel/EX7). במטלה 8 נוספו [כניסה עם שם ושמירה בענן](#כניסה-ושמירה-בענן-מטלה-8).
 
-* **לשחק בדפדפן:** https://game-dev-ariel.itch.io/ex7-light-in-the-tunnel
+מטלה 7 המשיכה את [מטלה 6](https://github.com/Game-development-Ariel/ex6), שבה נבנו תהליך הפתיחה, שלב הלימוד והמפות של שלוש הרמות. במטלה 7 נבנה המשחק עצמו בתוך הרמות (משימות, תקווה, חפירה, הפצצות, בדיקת התא והסוף), ותוקנו התקלות שהתגלו.
+
+* **לשחק בדפדפן:** https://game-dev-ariel.itch.io/ex8-light-in-the-tunnel
 * מסמך העיצוב של המשחק: [dramatic-elements.md](https://github.com/Game-development-Ariel/ex5/blob/main/dramatic-elements.md)
 * הרכיבים הרשמיים (מטלה 4), עם חוויית השחקן והגבולות: [docs/formal-elements.md](docs/formal-elements.md)
 * שאלות ה-playtest, המדידות של הבוטים והתשובות (חלקים ב ו-ג): [docs/playtest-questions.md](docs/playtest-questions.md)
@@ -80,6 +82,7 @@
 * **עכבר:** מבט. הלחיצה הראשונה תופסת את העכבר, ו-Esc משחרר אותו.
 * **WASD או חצים:** הליכה.
 * **E:** להשתמש במה שמולך: לפתוח דלת, לקחת חפץ, לגעת בסימנים. בדברים שלוקחים זמן (לחפור, להזיז שקים, להתפלל) **מחזיקים** את E עד שהפס מתמלא. מה שנעשה עד עכשיו נשמר גם אם עוזבים באמצע.
+* **R:** לאכול או לשתות (ביום 23): ממה שביד, ועל המזרן גם ממה ששמור מתחתיו. תמיד נשאר חלק למשימה.
 * **F:** להדליק ולכבות את המנורה (מיום 140, אחרי שבונים אותה). במנהרה שהגיבור חופר אין אור אחר.
 * **Shift שמאלי (בעמידה):** להקשיב. כל עוד מקשיבים רואים סימן קטן בכיוון של כל שומר קרוב, גם מאחורי קיר.
 * **Esc או P:** חלון עצירה, עם הגדרות מהירות (עוצמת קול, מהירות עכבר, בהירות), Restart ו-Main menu.
@@ -145,7 +148,7 @@
 | [GuardVision](Assets/Scripts/Guard/GuardVision.cs) | רואה רק את מה שבתוך אור הפנס (מרחק, זווית, ו-Linecast שבודק שאין קיר באמצע), וממלא את החשיפה. מחפש את כל הגוף: ראש, חזה וברכיים, ומספיק שאחד מהם באור ([הבדיקה](Assets/Scripts/Guard/GuardVision.cs#L90)). רואה רק עד 70% מטווח האור, כי הקצה של האור חלש מכדי לראות בו מישהו |
 | [GuardSight](Assets/Scripts/Guard/GuardSight.cs) | החשבון של העיניים, בלי אובייקטים של יוניטי כדי שאפשר לבדוק אותו: האם מקום בתוך החרוט של הפנס, ואיך החשיפה מתמלאת ומתרוקנת |
 | [DangerMeter](Assets/Scripts/Game/DangerMeter.cs) | הסכנה כרגע, מ-0 עד 1: החשיפה הגבוהה ביותר מכל השומרים והמצלמות |
-| [DangerVignette](Assets/Scripts/UI/DangerVignette.cs), [Heartbeat](Assets/Scripts/Audio/Heartbeat.cs) | שולי המסך מתכהים והדופק מתגבר לפי הסכנה |
+| [DangerVignette](Assets/Scripts/UI/DangerVignette.cs), [Heartbeat](Assets/Scripts/Audio/Heartbeat.cs) | שולי המסך מתכהים, ובשלב הלימוד הדופק מתגבר לפי הסכנה |
 
 ### העולם, החוקים והשאר
 
@@ -173,7 +176,7 @@
 | מחלקה | מה היא בונה |
 |---|---|
 | [SceneBuilder](Assets/Scripts/Editor/SceneBuilder.cs) | את כל הסצנה של שלב הלימוד: מבקש את החלקים משאר הבונים ומחבר אותם |
-| [LevelSceneBuilder](Assets/Scripts/Editor/LevelSceneBuilder.cs) | את הסצנה של כל רמה מהנכס שלה ([הבנייה](Assets/Scripts/Editor/LevelSceneBuilder.cs#L72)). לפני הבנייה [בודק את המפה](Assets/Scripts/Editor/LevelSceneBuilder.cs#L40) וכותב כל בעיה |
+| [LevelSceneBuilder](Assets/Scripts/Editor/LevelSceneBuilder.cs) | את הסצנה של כל רמה מהנכס שלה ([הבנייה](Assets/Scripts/Editor/LevelSceneBuilder.cs#L76)). לפני הבנייה [בודק את המפה](Assets/Scripts/Editor/LevelSceneBuilder.cs#L44) וכותב כל בעיה |
 | [LevelDefaults](Assets/Scripts/Editor/LevelDefaults.cs) | את הערכים הראשונים של נכסי הרמות: [המפות מהחזון](Assets/Scripts/Editor/LevelDefaults.cs#L59), [המסלולים](Assets/Scripts/Editor/LevelDefaults.cs#L141) מהטקסט שמתחת לכל מפה, ו[התפאורה](Assets/Scripts/Editor/LevelDefaults.cs#L210) מנושא 8. רץ רק כשנכס חסר |
 | [LevelPropBuilder](Assets/Scripts/Editor/LevelPropBuilder.cs) | את החפצים של הרמות: [מסתורים](Assets/Scripts/Editor/LevelPropBuilder.cs#L353), [שקי חול](Assets/Scripts/Editor/LevelPropBuilder.cs#L389), [הריסות](Assets/Scripts/Editor/LevelPropBuilder.cs#L513), [אדמה שעוד לא נחפרה](Assets/Scripts/Editor/DigPropBuilder.cs#L149), ו[התפאורה של כל אזור](Assets/Scripts/Editor/LevelPropBuilder.cs#L220) |
 | [CameraBuilder](Assets/Scripts/Editor/CameraBuilder.cs), [HeroBuilder](Assets/Scripts/Editor/HeroBuilder.cs) | את מצלמת האבטחה (גוף, עדשה, חרוט אור וזמזום), ואת הגיבור שמשותף לכל הסצנות |
@@ -252,11 +255,11 @@ flowchart LR
 
 ## שלוש הרמות והתפריט (א2)
 
-שלוש הרמות הן השלבים 2, 3 ו-4 בחזון של המשחק (`story-and-levels.md`), ו"מפת המשחק" ב[מסמך העיצוב](https://github.com/Game-development-Ariel/ex5/blob/main/dramatic-elements.md). התפאורה לקוחה מנושא 8 שם (בניית עולם), ורוחב החרוט של המצלמות מנושא 1.2. המפות הועתקו כמו שהן מהתרשימים, והמסלולים של השומרים מהטקסט שמתחת לכל תרשים. כל רמה היא סצנה נפרדת, ובתפריט הראשי יש כפתור לכל אחת. בחלון העצירה (Esc), "Main menu" חוזר לתפריט.
+שלוש הרמות הן השלבים 2, 3 ו-4 בחזון של המשחק (`story-and-levels.md`), ו"מפת המשחק" ב[מסמך העיצוב](https://github.com/Game-development-Ariel/ex5/blob/main/dramatic-elements.md). התפאורה לקוחה מנושא 8 שם (בניית עולם), ורוחב החרוט של המצלמות מנושא 1.2. המפות של הבינונית והקשה הועתקו כמו שהן מהתרשימים, והמסלולים של השומרים מהטקסט שמתחת לכל תרשים. המפה של הקלה השתנתה במטלה 8, ראו [יום 23 אחרי הבדיקה הראשונה](#יום-23-אחרי-הבדיקה-הראשונה-מטלה-8). כל רמה היא סצנה נפרדת, ובתפריט הראשי יש כפתור לכל אחת. בחלון העצירה (Esc), "Main menu" חוזר לתפריט.
 
 | רמה | בחזון | מה יש במפה | שומרים | מצלמות |
 |---|---|---|---|---|
-| **קלה** | שלב 2, "יום 23" | התא, המסדרון, חדר השומרים, המחסן, ופנייה עם קיר של שקי חול וסימני ספירה של הקודמים | אחד, מסייר מחדר השומרים עד המחסן ועוצר 5 שניות בכל קצה | אחת, חרוט של 30 מעלות |
+| **קלה** | שלב 2, "יום 23" | התא, ארבע דרכים למחסן, חדר השומרים, קיר של שקי חול, סימני ספירה של הקודמים ושני זיכרונות | שניים: אחד מקיף את המפה פעם לכל כיוון, ואחד יושב 20 שניות בחדר השומרים והולך במעבר האמצעי | אחת, חרוט של 30 מעלות |
 | **בינונית** | שלב 3, "יום 140" | אותה מנהרה שתי שורות נמוך יותר, ועוד חדר החשמל (עם כבל ושומר יושב) והמסדרון שקרס (הריסות שעוברים בהן בחצי מהירות, וכבל שני) | שניים: המסייר, ושומר שיושב 20 שניות בחדר החשמל ואז הולך עד הפנייה וחוזר | שתיים, 30 מעלות |
 | **קשה** | שלב 4, "הלילה" | הכול, ועוד המנהרה שהוא חופר: שלושה מטרים חפורים מאחורי השקים (שהוזזו הצידה), ואחריהם אדמה בשלוש שכבות (חול, חומה ולחה, כהה), השורש והיציאה. המזרן הוא המקום השקט היחיד | שלושה: השניים מהבינונית, ושומר שיוצא מחדר השומרים כל שתי דקות בערך ובודק את דלת התא | שתיים, 30 מעלות, מסתובבות מהר יותר |
 
@@ -346,7 +349,7 @@ flowchart LR
 | [StopOnEvent](Assets/Scripts/Game/StopOnEvent.cs) | מכבה סקריפטים כשאירוע עולה. ברמות: כשהיום נגמר (ניצחון או יום אבוד) השומרים והמצלמות מפסיקים לתפוס |
 | [Hope](Assets/Scripts/Player/Hope.cs), [HopeStates](Assets/Scripts/Player/HopeStates.cs), [HopeSpeed](Assets/Scripts/Player/HopeSpeed.cs) | התקווה (עם תקרה לכל רמה וסיבה לכל שינוי), ארבעת המצבים שלה, והשפעתה על מהירות ההליכה |
 | [HopeDrain](Assets/Scripts/Game/HopeDrain.cs), [LastPrayer](Assets/Scripts/Game/LastPrayer.cs), [DayEnd](Assets/Scripts/Game/DayEnd.cs) | התקווה שיורדת עם הזמן, "שמע ישראל" באפס הראשון, והיום שמתחיל מחדש באפס השני |
-| [Prayer](Assets/Scripts/Player/Prayer.cs), [PrayerRules](Assets/Scripts/Player/PrayerRules.cs), [QuietPlace](Assets/Scripts/Level/QuietPlace.cs) | התפילה: הכללים (כמה נותנת כל תפילה, כמה מחכים), והמקום השקט שמפעיל אותה |
+| [Prayer](Assets/Scripts/Player/Prayer.cs), [PrayerRules](Assets/Scripts/Player/PrayerRules.cs), [QuietPlace](Assets/Scripts/Level/QuietPlace.cs) | התפילה: הכללים (כמה נותנת כל תפילה, כמה מחכים), והמקום שמפעיל אותה: המזרן או מסתור, נעול כל עוד שומר קרוב |
 | [HebrewLine](Assets/Scripts/UI/HebrewLine.cs) | מחלקה סטטית בלי מצב: הופכת כל שורה עברית לסדר שה-Text הישן צריך, ומשאירה מספרים ומילים באנגלית בסדר שלהן. [ThoughtLine](Assets/Scripts/UI/ThoughtLine.cs) קורא לה ועובר לגופן העברי כשהמחשבה היא פסוק. נבדקת ב-[HebrewLineTests](Assets/Tests/EditMode/HebrewLineTests.cs) |
 | [Lamp](Assets/Scripts/Player/Lamp.cs) | המנורה של הגיבור: נבנית כשהמשימה נעשית, נדלקת ונכבית במקש F, נכבית כשנתפסים, ויש לה סוללה שמתרוקנת רק כשהיא דולקת |
 | [Listening](Assets/Scripts/Player/Listening.cs) | מקש ההקשבה: עובד רק בעמידה |
@@ -362,10 +365,15 @@ flowchart LR
 | [BreakingPoint](Assets/Scripts/Game/BreakingPoint.cs) | נקודת השבירה של יום 140 |
 | [CellCheck](Assets/Scripts/Guard/CellCheck.cs) | בדיקת התא ברמה הקשה: אזהרה, ואז מי שלא על המזרן נתפס |
 | [TaskList](Assets/Scripts/UI/TaskList.cs), [TaskMarker](Assets/Scripts/UI/TaskMarker.cs), [InteractionPrompt](Assets/Scripts/UI/InteractionPrompt.cs), [HopeReason](Assets/Scripts/UI/HopeReason.cs), [BatteryBar](Assets/Scripts/UI/BatteryBar.cs), [ListenMarkers](Assets/Scripts/UI/ListenMarkers.cs) | המסך: רשימת המשימות, הסמן למשימה הבאה, הכיתוב "E ..." עם פס ההחזקה, הסיבה לשינוי בתקווה, מצב המנורה (דולקת, כבויה או ריקה, וכמה שניות נשארו בסוללה), וסימני השומרים בזמן הקשבה |
-| [DiggingSound](Assets/Scripts/Audio/DiggingSound.cs), [SoundSet](Assets/Scripts/Audio/SoundSet.cs) | הצלילים של החפירה, אחד לכל דבר שקורה: גירוד הכף בכל מכה, עפר שנופל, הכף על השורש, אבן, המכות שמשחררות אותה, מטר שנופל, ונשימה כל כמה מכות. SoundSet בוחר בכל פעם הקלטה אחרת מהקבוצה, ומשנה מעט את הגובה ואת העוצמה |
+| [HeroEars](Assets/Scripts/Audio/HeroEars.cs), [MusicLayers](Assets/Scripts/Audio/MusicLayers.cs), [MusicMix](Assets/Scripts/Audio/MusicMix.cs) | המוזיקה של הרמות: שכבות שמתחילות יחד ולא נעצרות (מנהרה, שומר קרוב, מרדף, תפילה, נשימה בייאוש), ורק העוצמה שלהן משתנה. HeroEars אוסף מה קורה עכשיו, ו-MusicMix הוא החוקים, בלי אובייקטים של Unity, ולכן יש לו בדיקות |
+| [HeartBeats](Assets/Scripts/Audio/HeartBeats.cs), [HeartRules](Assets/Scripts/Audio/HeartRules.cs), [ChaseSting](Assets/Scripts/Audio/ChaseSting.cs), [CameraHum](Assets/Scripts/Audio/CameraHum.cs) | הדופק ברמות (כל פעימה היא צליל אחד, 56 עד 148 בדקה), המכה ברגע שמתחיל מרדף, וזמזום המצלמה |
+| [GuardStepSounds](Assets/Scripts/Audio/GuardStepSounds.cs), [SoundFalloff](Assets/Scripts/Audio/SoundFalloff.cs) | צעדי השומרים ברמות: לפי המרחק, חזק יותר בריצה, ועמום כשיש קיר באמצע |
+| [StrokeSounds](Assets/Scripts/Audio/StrokeSounds.cs), [StrokeRhythm](Assets/Scripts/Audio/StrokeRhythm.cs), [WallWorkSound](Assets/Scripts/Audio/WallWorkSound.cs), [DiggingSound](Assets/Scripts/Audio/DiggingSound.cs) | העבודה של הידיים, על האבנים בתא ובחפירה: צליל אחד לכל מכה, ומדי כמה מכות עפר שנופל או נשימה, אף פעם לא שניהם |
+| [MealSounds](Assets/Scripts/Audio/MealSounds.cs), [FindingSounds](Assets/Scripts/Audio/FindingSounds.cs), [JournalRustle](Assets/Scripts/Audio/JournalRustle.cs), [SoundSetOnEvent](Assets/Scripts/Audio/SoundSetOnEvent.cs) | אכילה ושתייה, מה שלוקחים ומוצאים, דפי היומן, וצליל אחד לכל אירוע |
+| [SoundSet](Assets/Scripts/Audio/SoundSet.cs), [Voices](Assets/Scripts/Audio/Voices.cs) | SoundSet בוחר בכל פעם הקלטה אחרת מהקבוצה ומשנה מעט את הגובה. Voices הם כמה מקורות שמתחלפים, כדי שצליל חדש לא יחתוך את הקודם |
 | [EndingFilm](Assets/Scripts/Ending/EndingFilm.cs), [DayCounter](Assets/Scripts/Ending/DayCounter.cs), [StarSky](Assets/Scripts/Ending/StarSky.cs), [EndingHands](Assets/Scripts/Ending/EndingHands.cs), [TallyWall](Assets/Scripts/Ending/TallyWall.cs), [EndingLine](Assets/Scripts/Ending/EndingLine.cs), [Sunrise](Assets/Scripts/Ending/Sunrise.cs) | הסוף: לוח הזמנים של הסצנה, המונה עד 738 (מאיץ ואז מאט), הכוכבים, הידיים, קיר הסימנים, שורות הטקסט והזריחה |
 
-בצד העורך: [LevelGameBuilder](Assets/Scripts/Editor/LevelGameBuilder.cs) בונה את המשחק של רמה מעל המפה (חפצים, משימות, חפירה, חוקים) לפי הדגלים ב-LevelSettings, [DigBuilder](Assets/Scripts/Editor/DigBuilder.cs) בונה את החפירה עצמה (האדמה, האבנים, הכף, הבד, האוזניים של השומרים, היד והצלילים) מהצורות של [DigPropBuilder](Assets/Scripts/Editor/DigPropBuilder.cs), [HudBuilder](Assets/Scripts/Editor/HudBuilder.cs) בונה את המסך, ו-[EndingBuilder](Assets/Scripts/Editor/EndingBuilder.cs) את סצנת הסוף. הערכים של כל רמה נמצאים ב-[LevelDefaults](Assets/Scripts/Editor/LevelDefaults.cs), ואפשר לשנות אותם בנכס של הרמה בלי קוד.
+בצד העורך: [LevelGameBuilder](Assets/Scripts/Editor/LevelGameBuilder.cs) בונה את המשחק של רמה מעל המפה (חפצים, משימות, חפירה, חוקים) לפי הדגלים ב-LevelSettings, [DigBuilder](Assets/Scripts/Editor/DigBuilder.cs) בונה את החפירה עצמה (האדמה, האבנים, הכף, הבד, האוזניים של השומרים והיד) מהצורות של [DigPropBuilder](Assets/Scripts/Editor/DigPropBuilder.cs), [HudBuilder](Assets/Scripts/Editor/HudBuilder.cs) בונה את המסך, [LevelSoundBuilder](Assets/Scripts/Editor/LevelSoundBuilder.cs) את כל הסאונד של הרמה, ו-[EndingBuilder](Assets/Scripts/Editor/EndingBuilder.cs) את סצנת הסוף. הערכים של כל רמה נמצאים ב-[LevelDefaults](Assets/Scripts/Editor/LevelDefaults.cs), ואפשר לשנות אותם בנכס של הרמה בלי קוד.
 
 ### הבדלים מהחזון במספרים
 
@@ -389,6 +397,15 @@ flowchart LR
 
 **מתי נשמר:** כשהגיבור מתעורר, בכל תפיסה, כשהיום אבד, כשהשלב נגמר, כשיוצאים מהשלב, וכל דקה של משחק. כך יש נתונים גם על מי שהפסיק באמצע. לא שומרים את המקום של הגיבור בתוך השלב: כל שלב הוא יום אחד קצר, שמתחיל תמיד מאותו מצב.
 
+| הרשמה | אחרי כניסה חוזרת |
+|---|---|
+| ![דף הכניסה עם שם שהוקלד](docs/images/sign-up.png) | ![התפריט עם Continue ועם שם השחקן](docs/images/signed-in.png) |
+
+**איך בודקים שזה עובד:**
+1. מקלידים שם חדש ובוחרים New player. מסיימים שלב.
+2. מרעננים את הדף, מקלידים את אותו שם ובוחרים I played before. בתפריט מופיע Continue עם השלב הבא.
+3. ב-[Unity Cloud](https://cloud.unity.com), בפרויקט Light in the tunnel, רואים תחת Cloud Save את המפתח `progress` של השחקן.
+
 **אם אין חיבור** המשחק ממשיך כרגיל, והשמירה הבאה שולחת הכול. אם אי אפשר לקרוא שמירה קיימת, השחקן לא נכנס, כדי ששמירה ריקה לא תדרוס את האמיתית.
 
 | מחלקה | התפקיד שלה |
@@ -402,6 +419,22 @@ flowchart LR
 | [LoginPage](Assets/Scripts/UI/LoginPage.cs), [LoginPageBuilder](Assets/Scripts/Editor/LoginPageBuilder.cs) | דף הכניסה, והקוד שבונה אותו |
 
 הבדיקות משתמשות בענן מדומה ([FakeAccount](Assets/Tests/EditMode/FakeAccount.cs)), ולכן רצות בלי אינטרנט.
+
+## יום 23 אחרי הבדיקה הראשונה (מטלה 8)
+
+ההערות של עומרי מהמשחק ברמה הקלה, ומה עשינו עם כל אחת:
+
+| מה הפריע | מה השתנה | איפה בקוד |
+|---|---|---|
+| יש רק דרך אחת, היא גם הדרך של השומר, וכל יציאה עוברת מול אותה מצלמה | ארבע דרכים למחסן, ולכל אחת סכנה אחרת: מצלמה, שומר, חדר השומרים, או פיר צר ואיטי. שומר אחד מקיף את המפה פעם לכל כיוון, והשני הולך באמצע | [LevelDefaults](Assets/Scripts/Editor/LevelDefaults.cs), `EasyLayout` |
+| אחרי הרבה היתפסויות זוחלים, ועדיף להתחיל מחדש | אחרי 4 היתפסויות היום מתחיל מחדש. המספר מהחזון: 100 חיים, 25 לכל היתפסות | [LevelRound](Assets/Scripts/Game/LevelRound.cs) |
+| אין דרך מעניינת להחזיר תקווה | שני זיכרונות בפינות צדדיות (15 תקווה כל אחד), ופסוק חדש ליד סימני הספירה, שמחזיר לתפילה את מלוא הכוח | [HopeMemory](Assets/Scripts/Items/HopeMemory.cs), [VerseOnTheWall](Assets/Scripts/Player/VerseOnTheWall.cs), [Prayer](Assets/Scripts/Player/Prayer.cs) |
+| האוכל לא מרגיש חשוב | מד אוכל ומים. מתחילים מ-30, ומתחת ל-25 התקווה יורדת פי שניים. לוקחים לחם או מים עם E, ובוחרים מתי לאכול ולשתות עם R: בדרך, או מאוחר יותר ממה ששמור במזרן. המד עולה עם כל ביס ולגימה | [Hunger](Assets/Scripts/Game/Hunger.cs), [Eating](Assets/Scripts/Player/Eating.cs), [Meal](Assets/Scripts/Items/Meal.cs), [MealInHand](Assets/Scripts/Player/MealInHand.cs), [HungerRules](Assets/Scripts/Game/HungerRules.cs), [HungerBar](Assets/Scripts/UI/HungerBar.cs) |
+| עומדים צמוד לקיר ליד השומר והוא לא רואה | השומר מרגיש מי שקרוב אליו (עד 1.6 מטר), לפניו או לצידו. לא מאחוריו, ולא בגומחת מסתור | [GuardVision](Assets/Scripts/Guard/GuardVision.cs), [HidingPlaces](Assets/Scripts/Guard/HidingPlaces.cs) |
+| אפשר להתפלל סתם באמצע המפה, בלי שום סימן | מתפללים רק על המזרן ובמקומות המסתור (ברמה הקשה: רק על המזרן, כמו בחזון). בכל מקום כזה חרוטים על הקיר מגן דוד והמילים "כאן שקט", עם אור חם. כששומר קרוב כתוב "someone is too close to pray" | [QuietPlace](Assets/Scripts/Level/QuietPlace.cs), [LevelPropBuilder](Assets/Scripts/Editor/LevelPropBuilder.cs), `PrayerSigns` |
+| לא ברור למה נתפסתי | ליד פס התקווה כתובה הסיבה, למשל "caught 2 of 4: a camera saw me". הסיבה מופיעה בכל שלוש הרמות | [LastCatch](Assets/Scripts/Game/LastCatch.cs) |
+
+המספרים נמצאים בהגדרות של כל רמה ([LevelSettings](Assets/Scripts/Level/LevelSettings.cs)), והערך 0 מכבה את הכלל. לכן הבינונית והקשה נשארו כמו שהיו, חוץ מהסיבה להיתפסות ומהמקומות שבהם מתפללים.
 
 ## תקלות שתוקנו
 
@@ -440,6 +473,7 @@ flowchart LR
 | [OpeningLookTests](Assets/Tests/EditMode/OpeningLookTests.cs) | המראה של הסרט מתקרב ליעד בלי לעבור אותו, לשני הכיוונים |
 | [GuardSightTests](Assets/Tests/EditMode/GuardSightTests.cs) | מה בתוך החרוט של הפנס (קרוב, רחוק מדי, בצד, מאחור), ולמה בודקים את כל הגוף (הראש יכול להיות מעל החרוט כשהחזה בתוכו), והחשיפה: מתמלאת מהר יותר מקרוב, מתרוקנת, ונשארת בין 0 ל-1 |
 | [ScreenEdgeTests](Assets/Tests/EditMode/ScreenEdgeTests.cs) | הסמן: נשאר על היעד כשהוא בשדה הראייה, נדחף לשוליים כשהוא בצד או מאחור, והחץ פונה לכיוון הנכון |
+| [MusicMixTests](Assets/Tests/EditMode/MusicMixTests.cs), [HeartRulesTests](Assets/Tests/EditMode/HeartRulesTests.cs), [StepAndStrokeSoundTests](Assets/Tests/EditMode/StepAndStrokeSoundTests.cs) | הסאונד של הרמות: העוצמה של כל שכבת מוזיקה בכל מצב, הדופק, ההחלשה עם המרחק, והקצב של מכות הידיים |
 | [WavesTests](Assets/Tests/EditMode/WavesTests.cs) | קצב המוזיקה, גלי הסינוס, הפיזור על רשימה, הרעש, והמעבר על רשימה שחוזרת (כולל רשימה ריקה) |
 | [GuardRouteTests](Assets/Tests/EditMode/GuardRouteTests.cs) | מסלול סביב טבעת תקין, קטע דרך סלע או באלכסון הוא בעיה (גם הקטע שחוזר להתחלה), ואילו משבצות השומר דורך עליהן |
 | [LevelZonesTests](Assets/Tests/EditMode/LevelZonesTests.cs) | התא והמסדרון נבדלים בדלת, חפץ שייך לאזור שסביבו, אין חפצים בפתח, במעבר צר או בדרך של שומר, הפיזור השווה, ושכבות האדמה |
@@ -531,7 +565,17 @@ Unity -batchmode -projectPath <התיקייה> -runTests -testPlatform PlayMode 
 
 ## קרדיטים
 
-צלילי החפירה (`DigScrape`, `DigFall`, `DigClink`, `DigKnock`, `DigThud`, `DigBreath`, `DigRoot`, `DigRootCrack`), הצעדים של השומרים (`GuardStep`) וצליל הפיצוץ הרחוק (`Rumble.wav`) נוצרו בקוד, מרעש מסונן, בלי הקלטות. לכל צליל חפירה יש כמה גרסאות, כדי שהעבודה לא תישמע כמו לולאה.
+צלילי החפירה (`DigScrape`, `DigFall`, `DigClink`, `DigKnock`, `DigThud`, `DigBreath`, `DigRoot`, `DigRootCrack`), הצעדים של השומרים (`GuardStep`) וצליל הפיצוץ הרחוק (`Rumble.wav`) נוצרו בקוד, מרעש מסונן, בלי הקלטות. גם צלצול המפתחות (`KeysJingle`), ידית החשמל (`LeverClunk`) ורשרוש הדפים (`PageRustle`) נוצרו בקוד. לכל צליל חפירה יש כמה גרסאות, כדי שהעבודה לא תישמע כמו לולאה.
+
+הצלילים של הרמות נמצאים ב-`Assets/Resources/Audio/Level`, והם הצלילים של סימולציית המפה. ההד של המנהרה וההחלשה מאחורי קיר כבר בתוך הקבצים, כי בדפדפן Unity לא יכול להוסיף אותם תוך כדי משחק: `GuardStepWall` הוא `GuardStep` דרך קיר, `Crawl` הוא `DigFall` לאט, `Carve` הוא `DigKnock` לאט ועם יותר הד, ו-`Muffled` הוא אותה מוזיקה מרחוק.
+
+המוזיקה של הרמות (`MusicTunnel`, `MusicHunted`, `MusicChase`, `MusicPrayer`) והמכה כשמתחיל מרדף (`Seen`) נוצרו בקוד עם Claude.
+
+הקלטות ברישיון CC0 (שימוש חופשי, בלי חובת קרדיט):
+
+- הנגיסות (`Crunch`): [7 Eating Crunches](https://opengameart.org/content/7-eating-crunches) של StarNinjas.
+- הבליעות ופתיחת הבקבוק (`Swallow`, `BottleOpen`): [Liquid Bottle Drink Set](https://opengameart.org/content/liquid-bottle-drink-set) של qubodup.
+- הנגיעה בארגז (`CrateTouch`): [Impact Sounds](https://kenney.nl/assets/impact-sounds) של Kenney.
 
 צליל המכות כשנתפסים (`Beating.wav`) נבנה משני צלילים חינמיים של [Mixkit](https://mixkit.co/free-sound-effects/punch/), ברישיון Mixkit (בלי חובת קרדיט): "Strong punches to the body" ו-"Body cutting impact".
 

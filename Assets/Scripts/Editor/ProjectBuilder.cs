@@ -10,8 +10,11 @@ using UnityEngine;
 public static class ProjectBuilder
 {
     // Outside the project folder (next to it), so the build never gets into git.
-    private const string WebGLFolder = "../ex8-webgl-build";
-    private const string TestWebGLFolder = "../ex8-webgl-build-test";
+    private const string WebGLFolder = "../ex8-new-webgl-build";
+    private const string TestWebGLFolder = "../ex8-new-webgl-build-test";
+
+    // The most pixels the game draws in the place of one, in every direction.
+    private const float MostPixels = 1.5f;
 
     // With this word the test menu (Assets/Testing) is compiled into the build. Without it the menu does not exist.
     private const string TestMenuDefine = "TUNNEL_TEST_MENU";
@@ -28,14 +31,14 @@ public static class ProjectBuilder
         SceneBuilder.Build();
     }
 
-    /// <summary>Builds the game into ../ex8-webgl-build, ready to zip and upload to itch.io.</summary>
+    /// <summary>Builds the game into ../ex8-new-webgl-build, ready to zip and upload to itch.io.</summary>
     [MenuItem("Tools/Tunnel/Build WebGL")]
     public static void BuildWebGL()
     {
         BuildWebGL(WebGLFolder);
     }
 
-    /// <summary>Builds the game with the test menu (the T key) into ../ex8-webgl-build-test. For us only: never upload it.</summary>
+    /// <summary>Builds the game with the test menu (the T key) into ../ex8-new-webgl-build-test. For us only: never upload it.</summary>
     [MenuItem("Tools/Tunnel/Build Test WebGL")]
     public static void BuildTestWebGL()
     {
@@ -62,7 +65,28 @@ public static class ProjectBuilder
         if (result == BuildResult.Succeeded)
         {
             MakeThePageFillTheWindow(folder);
+            LimitThePixels(folder);
         }
+    }
+
+    /// <summary>
+    /// A sharp screen (like a Mac's) has four pixels in the place of one, and drawing them all makes the game slow.
+    /// The map simulation draws up to one and a half in every direction, and so does the game, on every computer and phone.
+    /// Unity's page has a line for it only for phones, so the limit goes where the page starts loading the game, for everyone.
+    /// </summary>
+    private static void LimitThePixels(string folder)
+    {
+        string page = folder + "/index.html";
+        const string startsLoading = "document.querySelector(\"#unity-loading-bar\").style.display = \"block\";";
+        string limit = $"config.devicePixelRatio = Math.min(window.devicePixelRatio, {MostPixels.ToString(System.Globalization.CultureInfo.InvariantCulture)});";
+        string html = File.ReadAllText(page);
+        if (!html.Contains(startsLoading))
+        {
+            Debug.LogWarning("WebGL page: the place of the pixel limit was not found, so the game draws every pixel of the screen.");
+            return;
+        }
+        File.WriteAllText(page, html.Replace(startsLoading, limit + "\n      " + startsLoading));
+        Debug.Log("WebGL page: the pixels are limited.");
     }
 
     /// <summary>

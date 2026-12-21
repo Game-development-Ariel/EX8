@@ -83,4 +83,25 @@ public class GuardSightTests
         Assert.AreEqual(1f, GuardSight.NextExposure(0.9f, true, 0f, SecondsNear, SecondsFar, SecondsToForget, 5f), Tolerance);
         Assert.AreEqual(0f, GuardSight.NextExposure(0.1f, false, 0f, SecondsNear, SecondsFar, SecondsToForget, 5f), Tolerance);
     }
+
+    [Test]
+    public void AGuardFeelsSomeoneCloseInFrontOfHimOrBesideHimButNotBehindHim()
+    {
+        const float Distance = 1.6f;
+
+        Assert.IsTrue(GuardSight.Feels(Vector3.forward, Vector3.forward, Distance));
+        Assert.IsTrue(GuardSight.Feels(Vector3.forward, Vector3.right, Distance));
+        Assert.IsFalse(GuardSight.Feels(Vector3.forward, Vector3.back, Distance));
+        Assert.IsFalse(GuardSight.Feels(Vector3.forward, Vector3.forward * 2f, Distance));
+    }
+
+    [Test]
+    public void AFacingIsCountedFromTheNorthToTheEast()
+    {
+        const float East = 90f;
+
+        Assert.AreEqual(0f, GuardSight.FacingOf(Vector3.forward), Tolerance);
+        Assert.AreEqual(East, GuardSight.FacingOf(Vector3.right * 3f), Tolerance);
+        Assert.AreEqual(-East, GuardSight.FacingOf(Vector3.left), Tolerance);
+    }
 }

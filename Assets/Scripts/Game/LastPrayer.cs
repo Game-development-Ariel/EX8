@@ -8,7 +8,7 @@ using UnityEngine;
 public class LastPrayer : MonoBehaviour
 {
     [SerializeField] private Hope hope;
-    [SerializeField] private ThoughtLine thoughts;
+    [SerializeField] private VerseSight verses;
 
     [Tooltip("Raised when the hope runs out for the second time")]
     [SerializeField] private GameEvent dayLost;
@@ -16,15 +16,8 @@ public class LastPrayer : MonoBehaviour
     [Tooltip("The hope after the verse. 25 in the design")]
     [SerializeField] private int hopeAfterVerse = 25;
 
-    // Deuteronomy 6:4: "Hear, O Israel: the Lord our God, the Lord is one."
-    [Tooltip("The verse, in normal Hebrew order. The thought line turns it for the screen")]
-    [TextArea]
-    [SerializeField] private string verse = "\"שמע ישראל ה' א-להינו ה' אחד\"";
-
     [Tooltip("The short reason shown next to the hope bar when the hope changes")]
     [SerializeField] private string reason = "Shema Yisrael";
-
-    [SerializeField] private float verseSeconds = 8f;
 
     private bool verseWasSaid;
     private bool dayIsLost;
@@ -63,7 +56,7 @@ public class LastPrayer : MonoBehaviour
         if (!verseWasSaid)
         {
             verseWasSaid = true;
-            thoughts.Show(verse, verseSeconds);
+            verses.ShowLastPrayer();
             hope.SetTo(hopeAfterVerse, reason);
         }
         else

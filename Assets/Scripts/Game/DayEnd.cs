@@ -3,19 +3,24 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// What happens when the day is lost (the hope ran out twice): the hero says one line, the eyes close,
-/// and after a few seconds the level starts again from its beginning. Every try starts from the same state, as the design asks.
+/// What happens when the day is lost: his eyes are closed, and the level starts again from its beginning. Every try starts from the
+/// same state, as the design asks. There are two ways to lose a day, and the new try begins with the words that say which one it was.
 /// </summary>
 public class DayEnd : MonoBehaviour
 {
     [SerializeField] private GameEvent dayLost;
-    [SerializeField] private ThoughtLine thoughts;
 
-    [TextArea]
-    [SerializeField] private string thought = "No strength left. Not today.\nTomorrow I try again.";
+    [Tooltip("Knows if the day was lost because of too many catches")]
+    [SerializeField] private LevelRound round;
 
-    [Tooltip("Seconds from the moment the day is lost until the level starts again")]
-    [SerializeField] private float secondsUntilRestart = 7f;
+    [Tooltip("The words when the hope ran out for the second time")]
+    [SerializeField] private string wordsWhenHopeIsGone = "The hope is gone, and my eyes closed. The day is lost. Trying again.";
+
+    [Tooltip("The words after too many catches. {0} is how many")]
+    [SerializeField] private string wordsAfterCatches = "They caught me {0} times. The day is lost, and it starts again from the beginning.";
+
+    [Tooltip("Seconds until the level starts again after a catch: as long as the blows are heard")]
+    [SerializeField] private float secondsOfBlows = 3.4f;
 
     private void OnEnable()
     {
@@ -29,13 +34,14 @@ public class DayEnd : MonoBehaviour
 
     private void End()
     {
-        thoughts.Show(thought, secondsUntilRestart);
-        StartCoroutine(RestartAfterWait());
+        DayNote.Leave(round.WasCaughtTooOften ? string.Format(wordsAfterCatches, round.Catches) : wordsWhenHopeIsGone);
+        StartCoroutine(Restart(round.WasCaughtTooOften ? secondsOfBlows : 0f));
     }
 
-    private IEnumerator RestartAfterWait()
+    private IEnumerator Restart(float seconds)
     {
-        yield return new WaitForSeconds(secondsUntilRestart);
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        yield return new WaitForSeconds(seconds);
+        // The new scene begins with closed eyes.
+        SceneManager.LoadScene(gameObject.scene.buildIndex);
     }
 }

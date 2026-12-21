@@ -67,8 +67,10 @@ public static class SetupTools
         SerializedProperty property = Property(target, field);
         if (property != null)
         {
-            // A whole-number field and a decimal field are saved in different ways. A choice from a list (an enum) is saved as a whole number.
-            if (property.propertyType == SerializedPropertyType.Integer || property.propertyType == SerializedPropertyType.Enum)
+            // A whole-number field and a decimal field are saved in different ways.
+            // A choice from a list (an enum) and a choice of layers are saved as whole numbers.
+            if (property.propertyType == SerializedPropertyType.Integer || property.propertyType == SerializedPropertyType.Enum
+                || property.propertyType == SerializedPropertyType.LayerMask)
             {
                 property.intValue = Mathf.RoundToInt(value);
             }
@@ -117,6 +119,32 @@ public static class SetupTools
         }
     }
 
+    /// <summary>Sets a private [SerializeField] array of numbers.</summary>
+    public static void SetNumbers(Object target, string field, float[] values)
+    {
+        SerializedProperty property = Property(target, field);
+        if (property != null)
+        {
+            property.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+            {
+                property.GetArrayElementAtIndex(i).floatValue = values[i];
+            }
+            property.serializedObject.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
+    /// <summary>Sets a private [SerializeField] color.</summary>
+    public static void SetColor(Object target, string field, Color value)
+    {
+        SerializedProperty property = Property(target, field);
+        if (property != null)
+        {
+            property.colorValue = value;
+            property.serializedObject.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
     /// <summary>Finds a serialized field by name, and writes an error if the script has no such field.</summary>
     private static SerializedProperty Property(Object target, string field)
     {
@@ -139,6 +167,43 @@ public static class SetupTools
         SetNumber(interactable, "holdSeconds", holdSeconds);
         SetFlag(interactable, "worksOnce", worksOnce);
         return interactable;
+    }
+
+    /// <summary>Sets a private [SerializeField] vector.</summary>
+    public static void SetVector(Object target, string field, Vector3 value)
+    {
+        SerializedProperty property = Property(target, field);
+        if (property != null)
+        {
+            property.vector3Value = value;
+            property.serializedObject.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
+    /// <summary>Sets a private [SerializeField] vector of the screen.</summary>
+    public static void SetVector2(Object target, string field, Vector2 value)
+    {
+        SerializedProperty property = Property(target, field);
+        if (property != null)
+        {
+            property.vector2Value = value;
+            property.serializedObject.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
+    /// <summary>Sets a private [SerializeField] array of vectors.</summary>
+    public static void SetVectors(Object target, string field, Vector3[] values)
+    {
+        SerializedProperty property = Property(target, field);
+        if (property != null)
+        {
+            property.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+            {
+                property.GetArrayElementAtIndex(i).vector3Value = values[i];
+            }
+            property.serializedObject.ApplyModifiedPropertiesWithoutUndo();
+        }
     }
 
     /// <summary>A new object that is a child of the parent (or a root object when the parent is null).</summary>

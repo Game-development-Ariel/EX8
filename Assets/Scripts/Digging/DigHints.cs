@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>
 /// What the hero tells himself about his tunnel, so the player learns its rules without reading them anywhere:
 /// the first time it is dark around him, the first time steps come close (the whole rule, once) and every time after that
-/// (two words), the moment the steps are gone, why he was caught when a guard heard him or saw his light, and the moment the battery dies.
+/// (two words), the moment the steps are gone, and the moment the battery dies.
 /// </summary>
 public class DigHints : MonoBehaviour
 {
@@ -13,22 +13,16 @@ public class DigHints : MonoBehaviour
     [SerializeField] private Lamp lamp;
 
     [TextArea]
-    [SerializeField] private string firstDarkness = "Behind the cloth it is black. I can't see my own hands.\nF lights my lamp.";
+    [SerializeField] private string firstDarkness = "It is black in here. I can't see my own hands.\nF lights my lamp.";
 
     [TextArea]
-    [SerializeField] private string firstSteps = "Steps. If he hears the spoon or sees my light through the cloth, he will come.\nStop. Light out ( F ). Wait in the dark until he is gone.";
+    [SerializeField] private string firstSteps = "Steps. If he hears me dig or sees my light, he will come.\nStop. Light out ( F ). Wait in the dark until he is gone.";
 
     [TextArea]
     [SerializeField] private string stepsAgain = "Steps. Close.";
 
     [TextArea]
     [SerializeField] private string stepsGone = "Gone. Back to work.";
-
-    [TextArea]
-    [SerializeField] private string caughtByNoise = "He heard the spoon.\nWhen steps come close: stop, light out, wait.";
-
-    [TextArea]
-    [SerializeField] private string caughtByLight = "He saw my light through the cloth.\nWhen steps come close: light out, and wait.";
 
     [TextArea]
     [SerializeField] private string batteryDied = "The lamp is dead.\nFrom here I dig blind.";
@@ -47,14 +41,12 @@ public class DigHints : MonoBehaviour
     {
         hearing.StepsCameClose += OnStepsCameClose;
         hearing.StepsWentAway += OnStepsWentAway;
-        hearing.GaveHimAway += OnGaveHimAway;
     }
 
     private void OnDisable()
     {
         hearing.StepsCameClose -= OnStepsCameClose;
         hearing.StepsWentAway -= OnStepsWentAway;
-        hearing.GaveHimAway -= OnGaveHimAway;
     }
 
     private void Update()
@@ -80,10 +72,5 @@ public class DigHints : MonoBehaviour
     private void OnStepsWentAway()
     {
         thoughts.Show(stepsGone, shortSeconds);
-    }
-
-    private void OnGaveHimAway(bool lightOnly)
-    {
-        thoughts.Show(lightOnly ? caughtByLight : caughtByNoise, longSeconds);
     }
 }

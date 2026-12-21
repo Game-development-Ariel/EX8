@@ -8,13 +8,16 @@ using UnityEngine;
 /// Solid tiles (nothing walks through them):
 ///  #  rock wall          C V  a security camera on the wall          T  tally marks scratched on the wall
 /// Floor tiles. The floor's letter says which area it belongs to:
-///  .  floor (the cell, or a corridor)      r  the guards' room      s  the storeroom      e  the electrical room
+///  .  floor (the cell, or a corridor)      o  the junction outside the cell      r  the guards' room      s  the storeroom      e  the electrical room
+///  h  the big hall      u  the part that fell in      f  the low shaft, where the hero crawls
 /// Things on the floor:
 ///  @  where the hero wakes up (without it, he wakes up on the mattress)      S  the mattress
 ///  N  the journal      D  the cell door      d  the electrical room's door      W  water      F  food
 ///  L  floor with a bulb above it      M  a broken lamp      K  the bucket      P  a puddle
-///  H  a hiding place      Q  a quiet corner      B  sandbags      c  a cable      g  where a guard sits
-///  x  rubble (slow to cross)
+///  H  a hiding place      B  sandbags      c  a cable      g  where a guard sits
+///  x  rubble (slow to cross)      m  a memory of the family
+///  j  loose stones that close the shaft      b  a pile of crates      t  a low table, which is seen over
+///  k  the hero's box of food      i  the folding spade
 /// The tunnel the hero digs:
 ///  =  already dug      ~  earth not dug yet      Y  the root that blocks the last meter      O  the way out
 ///
@@ -32,6 +35,11 @@ public class LevelLayout : ScriptableObject
     public const char GuardRoomFloor = 'r';
     public const char StoreroomFloor = 's';
     public const char ElectricalRoomFloor = 'e';
+    public const char HallFloor = 'h';
+    public const char CollapsedFloor = 'u';
+    public const char ClearedFloor = 'v';
+    public const char ShaftFloor = 'f';
+    public const char JunctionFloor = 'o';
 
     public const char HeroStart = '@';
     public const char Mattress = 'S';
@@ -45,11 +53,16 @@ public class LevelLayout : ScriptableObject
     public const char Bucket = 'K';
     public const char Puddle = 'P';
     public const char Hiding = 'H';
-    public const char Quiet = 'Q';
     public const char Sandbags = 'B';
     public const char Cable = 'c';
     public const char GuardSeat = 'g';
     public const char Rubble = 'x';
+    public const char Memory = 'm';
+    public const char Stones = 'j';
+    public const char Crates = 'b';
+    public const char LowTable = 't';
+    public const char FoodBox = 'k';
+    public const char Spade = 'i';
 
     public const char Dug = '=';
     public const char Earth = '~';
@@ -57,9 +70,15 @@ public class LevelLayout : ScriptableObject
     public const char WayOut = 'O';
 
     // Every character a map may use. A character that is not here is a typo, and a test looks for it.
-    private const string Legend = "#CVT.rseN@SDdWFLMKPHQBcgx=~YO";
+    private const string Legend = "#CVT.orsehufvN@SDdWFLMKPHBcgxmjbtki=~YO";
     private const string SolidSymbols = "#CVT";
     private const string DigSymbols = "=~YO";
+    // A person can't stand here: earth and a root that were not dug yet, stones, crates and a table.
+    private const string BlockedSymbols = "~Yjbt";
+    // A guard never walks here: the hero's own ways, and the tiles that a thing fills.
+    private const string NotForGuards = "=~YOfjbtSkFWBK";
+    private const string FloorSymbols = ".orsehufv";
+    private const int WallsOfNiche = 3;
 
     // North, east, south and west, as (column, row) steps. Row 0 is the north side.
     private static readonly Vector2Int[] Sides = { new Vector2Int(0, -1), new Vector2Int(1, 0), new Vector2Int(0, 1), new Vector2Int(-1, 0) };
@@ -80,6 +99,12 @@ public class LevelLayout : ScriptableObject
 
     [Tooltip("The height of the walls, in meters")]
     public float wallHeight = 2.5f;
+
+    [Tooltip("True for corridors with a flat ceiling and concrete frames. False for arched corridors with a pipe and a cable")]
+    public bool flatCorridors;
+
+    [Tooltip("The rooms that are higher or lower than the walls' height, by the letter of their floor")]
+    public List<RoomHeight> roomHeights = new List<RoomHeight>();
 
     [Tooltip("The guards, each with his own route over the map")]
     public List<GuardRoute> guards = new List<GuardRoute>();
@@ -128,11 +153,70 @@ public class LevelLayout : ScriptableObject
         return DigSymbols.IndexOf(SymbolAt(tile)) >= 0;
     }
 
-    /// <summary>True where a person can stand: not a wall, and not earth or a root that has not been dug yet.</summary>
+    /// <summary>True where a person can stand: not a wall, not earth that has not been dug yet, and not a thing that fills the tile.</summary>
     public bool IsWalkable(Vector2Int tile)
     {
-        char symbol = SymbolAt(tile);
-        return !IsWall(tile) && symbol != Earth && symbol != Root;
+        return !IsWall(tile) && BlockedSymbols.IndexOf(SymbolAt(tile)) < 0;
+    }
+
+    /// <summary>True where a guard may walk: not in the hero's own low ways, and not through his things.</summary>
+    public bool IsForGuards(Vector2Int tile)
+    {
+        return !IsWall(tile) && NotForGuards.IndexOf(SymbolAt(tile)) < 0;
+    }
+
+    /// <summary>
+    /// The height of the ceiling over a tile. The letter of the floor says it. A tile with a thing on it (food, crates)
+    /// is as high as the first floor next to it, so the food in the storeroom has the storeroom's ceiling.
+    /// </summary>
+    public float HeightAt(Vector2Int tile)
+    {
+        if (HeightOf(SymbolAt(tile), out float height))
+        {
+            return height;
+        }
+        foreach (Vector2Int side in Sides)
+        {
+            if (HeightOf(SymbolAt(tile + side), out height))
+            {
+                return height;
+            }
+        }
+        return wallHeight;
+    }
+
+    private bool HeightOf(char symbol, out float height)
+    {
+        foreach (RoomHeight room in roomHeights)
+        {
+            if (room.symbol.IndexOf(symbol) >= 0)
+            {
+                height = room.height;
+                return true;
+            }
+        }
+        height = wallHeight;
+        return FloorSymbols.IndexOf(symbol) >= 0;
+    }
+
+    /// <summary>The height of the highest room. The boxes that stop the hero at the walls are this high.</summary>
+    public float TallestRoom
+    {
+        get
+        {
+            float tallest = wallHeight;
+            foreach (RoomHeight room in roomHeights)
+            {
+                tallest = Mathf.Max(tallest, room.height);
+            }
+            return tallest;
+        }
+    }
+
+    /// <summary>The tile under a place in the world: the opposite of TileCenter.</summary>
+    public Vector2Int TileAt(Vector3 place)
+    {
+        return new Vector2Int(Mathf.RoundToInt(place.x / tileSize), Mathf.RoundToInt(-place.z / tileSize));
     }
 
     /// <summary>True if one of the 8 tiles around this place is not a wall. A wall deep inside the rock is never seen.</summary>
@@ -182,6 +266,39 @@ public class LevelLayout : ScriptableObject
         return Vector2Int.zero;
     }
 
+    /// <summary>True for a dead end: a tile with walls on three sides. The rock itself hides whoever stands in it.</summary>
+    public bool IsNiche(Vector2Int tile)
+    {
+        int walls = 0;
+        foreach (Vector2Int side in Sides)
+        {
+            walls += IsWall(tile + side) ? 1 : 0;
+        }
+        return walls >= WallsOfNiche;
+    }
+
+    /// <summary>
+    /// The wall that a person who stands on this tile looks at. In a niche it is the back wall, across from the way in.
+    /// Anywhere else it is the closest wall in a straight line, but not the first wall of the tile: the hiding crates stand there.
+    /// </summary>
+    public Vector2Int WallToLookAt(Vector2Int tile)
+    {
+        bool isNiche = IsNiche(tile);
+        Vector2Int crates = isNiche ? Vector2Int.zero : FirstWallSide(tile);
+        for (int steps = 1; steps < Mathf.Max(RowCount, ColumnCount); steps++)
+        {
+            foreach (Vector2Int side in Sides)
+            {
+                bool isSideOfNiche = isNiche && IsWall(tile - side);
+                if (side != crates && !isSideOfNiche && IsWall(tile + side * steps))
+                {
+                    return tile + side * steps;
+                }
+            }
+        }
+        return tile;
+    }
+
     /// <summary>The first side of a wall tile that faces a tile one can stand on, or zero. A camera or a drawing on the wall faces that way.</summary>
     public Vector2Int FirstOpenSide(Vector2Int wallTile)
     {
@@ -207,6 +324,12 @@ public class LevelLayout : ScriptableObject
     public Vector3 TileCenter(Vector2Int tile)
     {
         return TileCenter(tile.x, tile.y);
+    }
+
+    /// <summary>The place in the world of a point on the map that is not the middle of a tile, like (28.5, 4.1).</summary>
+    public Vector3 PlaceOf(Vector2 point)
+    {
+        return new Vector3(point.x * tileSize, 0f, -point.y * tileSize);
     }
 
     /// <summary>A step on the map (a side) as a direction in the world. A step down the rows is south, which is -Z.</summary>
@@ -271,7 +394,7 @@ public class LevelLayout : ScriptableObject
     }
 
     /// <summary>
-    /// The cell: every tile that can be reached from the mattress without passing a door or a wall (a flood fill).
+    /// The cell: every tile that can be reached from the mattress without passing a door, a wall or the stones (a flood fill).
     /// The cell's floor is the same '.' as the corridors' floor, so this is how the two are told apart.
     /// </summary>
     public HashSet<Vector2Int> CellTiles()
@@ -287,7 +410,7 @@ public class LevelLayout : ScriptableObject
         while (waiting.Count > 0)
         {
             Vector2Int tile = waiting.Pop();
-            if (cell.Contains(tile) || IsWall(tile) || IsDoor(tile.x, tile.y))
+            if (cell.Contains(tile) || IsWall(tile) || IsDoor(tile.x, tile.y) || SymbolAt(tile) == Stones)
             {
                 continue;
             }

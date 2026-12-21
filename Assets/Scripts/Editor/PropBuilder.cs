@@ -54,6 +54,9 @@ public static class PropBuilder
     private static readonly Vector2 TallySize = new Vector2(1.1f, 0.9f);
     private const float TallyHeight = 1.25f;
     private const float TallySideways = 0.3f;
+    // The sign of a place to pray, at the height of the eyes.
+    private static readonly Vector2 PrayerSignSize = new Vector2(0.9f, 0.9f);
+    private const float PrayerSignHeight = 1.4f;
     // A decal floats this far in front of its wall, so the two don't flicker through each other.
     private const float DecalGap = 0.01f;
 
@@ -99,13 +102,12 @@ public static class PropBuilder
     private const float PuddleForward = -0.2f;
     private const float PuddleTurn = 30f;
 
-    // ---- how shiny the materials are (0 is chalk, 1 is a mirror), and how much of the metal is bare metal
+    // ---- how shiny the materials are (0 is chalk, 1 is a mirror)
     private const float MetalSmoothness = 0.45f;
-    private const float MetalMetallic = 0.6f;
     private const float WoodSmoothness = 0.2f;
     private const float ClothSmoothness = 0.05f;
 
-    public static Material Metal => GameAssets.Surface("Metal", "Metal", Color.white, MetalSmoothness, MetalMetallic);
+    public static Material Metal => GameAssets.Surface("Metal", "Metal", Color.white, MetalSmoothness);
     public static Material Wood => GameAssets.Surface("Wood", "Wood", Color.white, WoodSmoothness);
     public static Material Cloth => GameAssets.Surface("Cloth", "Cloth", Color.white, ClothSmoothness);
     public static Material CableBlack => GameAssets.Plain("Cable", CableColor);
@@ -135,7 +137,7 @@ public static class PropBuilder
     }
 
     /// <summary>
-    /// A bulb that hangs from the ceiling on a wire: the glass, the light with its flicker, a soft halo and a quiet hum.
+    /// A bulb that hangs from the ceiling on a wire: the glass, the light with its flicker, and a soft halo.
     /// Shadows cost a lot for a light that shines all around, so a level with many bulbs builds most of them without.
     /// </summary>
     public static void Bulb(Transform parent, Vector3 floorPlace, float ceilingHeight, bool castShadows = true)
@@ -159,7 +161,11 @@ public static class PropBuilder
         light.intensity = BulbIntensity;
         light.shadows = castShadows ? LightShadows.Soft : LightShadows.None;
         bulb.AddComponent<LightFlicker>();
+    }
 
+    /// <summary>The quiet hum of a bulb. Only the tutorial has it: in the levels the music is the bed of the sound.</summary>
+    public static void AddHum(GameObject bulb)
+    {
         AudioSource hum = bulb.AddComponent<AudioSource>();
         hum.clip = GameAssets.Sound("CameraHum");
         hum.loop = true;
@@ -212,12 +218,28 @@ public static class PropBuilder
     /// </summary>
     public static void TallyMarksOnWall(Transform parent, LevelLayout layout, Vector2Int wallTile)
     {
-        Vector3 toOpen = LevelLayout.WorldDirection(layout.FirstOpenSide(wallTile));
-        GameObject marks = Shape(parent, "Tally Marks", PrimitiveType.Quad, Vector3.zero, new Vector3(TallySize.x, TallySize.y, 1f),
-            GameAssets.Decal("TallyMarks", "TallyMarks"));
+        PictureOnWall(parent, "Tally Marks", TallySize, TallyHeight, layout, wallTile, LevelLayout.WorldDirection(layout.FirstOpenSide(wallTile)));
+    }
+
+    /// <summary>
+    /// The sign of a place to pray, on the face of a wall tile toward the place: a star of David and the words of the
+    /// captives who were here before, "quiet here" in Hebrew.
+    /// </summary>
+    public static Transform PrayerSignOnWall(Transform parent, LevelLayout layout, Vector2Int wallTile, Vector2Int place)
+    {
+        Vector3 toPlace = (layout.TileCenter(place) - layout.TileCenter(wallTile)).normalized;
+        return PictureOnWall(parent, "Prayer Sign", PrayerSignSize, PrayerSignHeight, layout, wallTile, toPlace);
+    }
+
+    /// <summary>A scratched picture on one face of a wall tile. The name without spaces is the name of its texture.</summary>
+    private static Transform PictureOnWall(Transform parent, string name, Vector2 size, float height, LevelLayout layout, Vector2Int wallTile, Vector3 toOpen)
+    {
+        string texture = name.Replace(" ", "");
+        GameObject picture = Shape(parent, name, PrimitiveType.Quad, Vector3.zero, new Vector3(size.x, size.y, 1f), GameAssets.Decal(texture, texture));
         // A quad is seen from its -Z side, so its -Z must face the open tile, where the player stands.
-        marks.transform.SetPositionAndRotation(
-            layout.TileCenter(wallTile) + toOpen * (layout.tileSize * Proportions.Half + DecalGap) + Vector3.up * TallyHeight, Quaternion.LookRotation(-toOpen));
+        picture.transform.SetPositionAndRotation(
+            layout.TileCenter(wallTile) + toOpen * (layout.tileSize * Proportions.Half + DecalGap) + Vector3.up * height, Quaternion.LookRotation(-toOpen));
+        return picture.transform;
     }
 
     /// <summary>

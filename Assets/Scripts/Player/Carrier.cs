@@ -18,6 +18,9 @@ public class Carrier : MonoBehaviour
     /// <summary>How many things he carries right now.</summary>
     public int Count => carried.Count;
 
+    /// <summary>The things he carries right now, in the order he took them.</summary>
+    public IReadOnlyList<Pickup> Things => carried;
+
     /// <summary>How many things of one kind he carries right now.</summary>
     public int CountOf(ItemKind kind)
     {
@@ -29,8 +32,17 @@ public class Carrier : MonoBehaviour
         return count;
     }
 
+    /// <summary>True while this thing is on him.</summary>
+    public bool Has(Pickup pickup)
+    {
+        return carried.Contains(pickup);
+    }
+
     /// <summary>Raised when what he carries changes, so the HUD can follow.</summary>
     public event Action Changed;
+
+    /// <summary>Raised with every thing that a guard took from him.</summary>
+    public event Action<Pickup> Taken;
 
     private void OnEnable()
     {
@@ -58,11 +70,34 @@ public class Carrier : MonoBehaviour
         return given;
     }
 
+    /// <summary>Hands over only the things of one kind, and keeps the rest in his hands.</summary>
+    public List<Pickup> Give(ItemKind kind)
+    {
+        List<Pickup> given = carried.FindAll(pickup => pickup.Kind == kind);
+        carried.RemoveAll(pickup => pickup.Kind == kind);
+        Changed?.Invoke();
+        return given;
+    }
+
+    /// <summary>He finished it on the way, and nothing is left of it.</summary>
+    public void Remove(Pickup pickup)
+    {
+        if (carried.Remove(pickup))
+        {
+            Changed?.Invoke();
+        }
+    }
+
     private void LoseEverything()
     {
         foreach (Pickup pickup in carried)
         {
-            pickup.PutBack();
+            // Food that he finished in this moment is gone, and nobody can put it back.
+            if (!pickup.IsEaten)
+            {
+                pickup.PutBack();
+                Taken?.Invoke(pickup);
+            }
         }
         carried.Clear();
         Changed?.Invoke();

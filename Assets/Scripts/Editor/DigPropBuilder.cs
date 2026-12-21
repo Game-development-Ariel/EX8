@@ -2,8 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Builds the shapes of the digging from a few simple shapes each: the rough face of a block of earth, the stone inside it,
-/// the heap of loose earth a dug meter leaves, the sack cloth over the mouth of the tunnel, the spoon (stuck in the earth,
-/// and in the hero's hand), the bulb of his lamp, and the earth and dust that fly when the spoon hits.
+/// the heap of loose earth a dug meter leaves, the sack cloth over the mouth of the tunnel, and the earth and dust that fly when the spade hits.
 /// Sizes are in meters.
 /// </summary>
 public static class DigPropBuilder
@@ -68,48 +67,6 @@ public static class DigPropBuilder
     // A cylinder stands up. Turned a quarter of a circle it lies across the passage.
     private const float QuarterTurn = 90f;
 
-    // ---- the spoon
-    private static readonly Vector3 HandleSize = new Vector3(0.018f, 0.005f, 0.15f);
-    private static readonly Vector3 BowlSize = new Vector3(0.05f, 0.012f, 0.07f);
-    // The bowl is bent up a little from the handle, in degrees, and its edge is worn from the digging.
-    private const float BowlBend = -14f;
-    // Until he takes it, the spoon stands in a small mound of earth with its handle up, so it is seen from the mouth of the tunnel.
-    private static readonly Vector3 SpoonMoundSize = new Vector3(0.5f, 0.3f, 0.45f);
-    // Its handle leans to the side. 90 degrees would be straight up.
-    private static readonly Vector3 StuckSpoonTurn = new Vector3(68f, 110f, 0f);
-    private const float StuckSpoonHandleHeight = 0.4f;
-    // A little bigger than the one in his hand, because it is seen from farther away.
-    private const float StuckSpoonSize = 1.4f;
-    // A weak light on it, like the one on the cables: behind the cloth there is no other light.
-    private static readonly Color SpoonGlowColor = new Color(1f, 0.85f, 0.6f);
-    private const float SpoonGlowRange = 1.6f;
-    private const float SpoonGlowIntensity = 0.6f;
-    private const float SpoonGlowHeight = 0.65f;
-
-    // ---- the hero's hand and arm, as he sees them
-    private static readonly Color SkinColor = new Color(0.27f, 0.2f, 0.155f);
-    private static readonly Color SleeveColor = new Color(0.1f, 0.095f, 0.09f);
-    private static readonly Vector3 FistSize = new Vector3(0.085f, 0.07f, 0.1f);
-    // A capsule primitive is 2 units long, so this arm is 0.7 meters long: its far end is always out of the view.
-    private static readonly Vector3 ArmSize = new Vector3(0.07f, 0.35f, 0.07f);
-    // The arm goes from the fist back, down and out to the side, toward his shoulder.
-    private static readonly Vector3 ArmPlace = new Vector3(0.05f, -0.09f, -0.36f);
-    private static readonly Vector3 ArmTurn = new Vector3(76f, -8f, 0f);
-    // The spoon sticks out of the front of the fist.
-    private static readonly Vector3 SpoonInFist = new Vector3(0f, 0.012f, 0.05f);
-
-    // ---- the bulb of his lamp, held low on the left
-    private static readonly Vector3 BulbPlace = new Vector3(-0.38f, -0.3f, 0.55f);
-    private const float BulbSize = 0.045f;
-    private static readonly Color BulbColor = new Color(1.6f, 1.25f, 0.8f); // Above 1, so the glass looks lit from inside.
-
-    // A soft glow around the glass. It is flat and faces his eyes, because it is under his head.
-    private const float BulbHaloSize = 0.3f;
-    private static readonly Color BulbHaloColor = new Color(1f, 0.7f, 0.4f, 0.3f);
-    private static readonly Vector3 BulbBaseSize = new Vector3(0.024f, 0.03f, 0.024f);
-    private static readonly Vector3 BulbBasePlace = new Vector3(0f, -0.04f, 0f);
-    private static readonly Vector3 BulbFistPlace = new Vector3(0f, -0.1f, -0.01f);
-
     // ---- the crumbs of earth that fall from a stroke
     private const int MostCrumbs = 160;
     private const float CrumbSmallest = 0.012f;
@@ -146,12 +103,12 @@ public static class DigPropBuilder
     /// The face of a block of earth: a grid of boxes under the block, each from the far end of the tile toward the digger.
     /// The block is turned so its forward (+Z) points at the digger. Returns the boxes, for EarthBlock to move.
     /// </summary>
-    public static Transform[] EarthFace(Transform block, LevelLayout layout, Material earth)
+    public static Transform[] EarthFace(Transform block, LevelLayout layout, float wallHeight, Material earth)
     {
         var pieces = new Transform[FaceColumns * FaceRows];
         var random = new System.Random(FaceSeed);
         float width = layout.tileSize / FaceColumns;
-        float height = layout.wallHeight / FaceRows;
+        float height = wallHeight / FaceRows;
         for (int row = 0; row < FaceRows; row++)
         {
             for (int column = 0; column < FaceColumns; column++)
@@ -171,14 +128,14 @@ public static class DigPropBuilder
     /// The lumps of earth on the face of a block: flat round clods at places spread over the face, each turned its own way.
     /// EarthBlock keeps each one at the end of the piece behind it.
     /// </summary>
-    public static Transform[] EarthLumps(Transform block, LevelLayout layout, Material earth)
+    public static Transform[] EarthLumps(Transform block, LevelLayout layout, float wallHeight, Material earth)
     {
         var lumps = new Transform[LumpsOnFace];
         var random = new System.Random(FaceSeed);
         float halfWidth = layout.tileSize * Proportions.Half - LumpFromTheEdge;
         for (int i = 0; i < LumpsOnFace; i++)
         {
-            var place = new Vector3(Between(random, -halfWidth, halfWidth), Between(random, LumpFromTheEdge, layout.wallHeight - LumpFromTheEdge), 0f);
+            var place = new Vector3(Between(random, -halfWidth, halfWidth), Between(random, LumpFromTheEdge, wallHeight - LumpFromTheEdge), 0f);
             var size = new Vector3(Between(random, LumpNarrowest, LumpWidest), Between(random, LumpNarrowest, LumpWidest), Between(random, LumpThinnest, LumpThickest));
             lumps[i] = PropBuilder.Shape(block, "Lump of Earth", PrimitiveType.Sphere, place, size, earth).transform;
             lumps[i].localRotation = Quaternion.Euler(Lean(random), Lean(random), Between(random, 0f, FullTurn));
@@ -258,62 +215,8 @@ public static class DigPropBuilder
         return cloth;
     }
 
-    /// <summary>A bent spoon with a worn edge. Its handle points back (-Z) and its bowl forward.</summary>
-    public static Transform Spoon(Transform parent, string name)
-    {
-        Transform spoon = SetupTools.Child(parent, name).transform;
-        PropBuilder.Shape(spoon, "Handle", PrimitiveType.Cube, Vector3.forward * (HandleSize.z * Proportions.Half), HandleSize, PropBuilder.Metal);
-        Transform bend = SetupTools.Child(spoon, "Bend").transform;
-        bend.localPosition = Vector3.forward * HandleSize.z;
-        bend.localRotation = Quaternion.Euler(BowlBend, 0f, 0f);
-        PropBuilder.Shape(bend, "Bowl", PrimitiveType.Sphere, Vector3.forward * (BowlSize.z * Proportions.Half), BowlSize, PropBuilder.Metal);
-        return spoon;
-    }
-
-    /// <summary>
-    /// The spoon stuck in a small mound of earth, where those before him left it, with a weak light on it.
-    /// Returns what is hidden when he takes it: the spoon with its light. The mound stays.
-    /// </summary>
-    public static GameObject SpoonInTheEarth(Transform parent, Material earth)
-    {
-        PropBuilder.Shape(parent, "Spoon Mound", PrimitiveType.Sphere, Vector3.zero, SpoonMoundSize, earth);
-        GameObject toTake = SetupTools.Child(parent, "Spoon in the Earth");
-        Transform spoon = Spoon(toTake.transform, "Spoon");
-        spoon.localPosition = Vector3.up * StuckSpoonHandleHeight;
-        spoon.localRotation = Quaternion.Euler(StuckSpoonTurn);
-        spoon.localScale = Vector3.one * StuckSpoonSize;
-        PropBuilder.Glow(toTake.transform, SpoonGlowColor, SpoonGlowRange, SpoonGlowIntensity).transform.localPosition = Vector3.up * SpoonGlowHeight;
-        return toTake;
-    }
-
-    /// <summary>The hero's right hand with the spoon, as he sees it: a sleeve, a fist, and the spoon out of its front.</summary>
-    public static GameObject HandWithSpoon(Transform rig)
-    {
-        Transform hand = SetupTools.Child(rig, "Hand with Spoon").transform;
-        PropBuilder.Shape(hand, "Arm", PrimitiveType.Capsule, ArmPlace, ArmSize, GameAssets.Plain("HeroSleeve", SleeveColor))
-            .transform.localRotation = Quaternion.Euler(ArmTurn);
-        PropBuilder.Shape(hand, "Fist", PrimitiveType.Sphere, Vector3.zero, FistSize, GameAssets.Plain("HeroSkin", SkinColor));
-        Spoon(hand, "Spoon").localPosition = SpoonInFist;
-        NoShadows(hand);
-        return hand.gameObject;
-    }
-
-    /// <summary>The bulb of his lamp in his left hand, low in the view: a glowing glass on its base, held in a fist.</summary>
-    public static GameObject BulbInHand(Transform head)
-    {
-        Transform bulb = SetupTools.Child(head, "Bulb in Hand").transform;
-        bulb.localPosition = BulbPlace;
-        PropBuilder.Shape(bulb, "Glass", PrimitiveType.Sphere, Vector3.zero, Vector3.one * BulbSize, GameAssets.Glowing("LampBulb", BulbColor));
-        PropBuilder.Shape(bulb, "Halo", PrimitiveType.Quad, Vector3.zero, Vector3.one * BulbHaloSize,
-            GameAssets.Additive("LampHalo", GameAssets.GlowTexture, BulbHaloColor));
-        PropBuilder.Shape(bulb, "Base", PrimitiveType.Cylinder, BulbBasePlace, BulbBaseSize, PropBuilder.CableBlack);
-        PropBuilder.Shape(bulb, "Fist", PrimitiveType.Sphere, BulbFistPlace, FistSize, GameAssets.Plain("HeroSkin", SkinColor));
-        NoShadows(bulb);
-        return bulb.gameObject;
-    }
-
     /// <summary>Things held in front of the eyes cast no shadow: a huge shadow of a hand on the wall would look wrong.</summary>
-    private static void NoShadows(Transform parent)
+    public static void NoShadows(Transform parent)
     {
         foreach (MeshRenderer renderer in parent.GetComponentsInChildren<MeshRenderer>())
         {

@@ -15,11 +15,26 @@ public class LevelRound : MonoBehaviour
     [SerializeField] private GameEvent playerCaught;
     [SerializeField] private GameEvent levelWon;
 
+    [Tooltip("Raised when he was caught too many times in one day. The level then starts again")]
+    [SerializeField] private GameEvent dayLost;
+
     [Tooltip("How much hope is lost every time the hero is caught. The design: 5 on the easy level, 10 on the medium, 20 on the hard")]
     [SerializeField] private int hopeLostWhenCaught = 10;
 
-    [Tooltip("Why the hope went down after a catch, shown next to the hope bar")]
+    [Tooltip("The first words of why the hope went down after a catch, shown next to the hope bar")]
     [SerializeField] private string reasonWhenCaught = "caught";
+
+    [Tooltip("Knows who caught him, and how")]
+    [SerializeField] private LastCatch lastCatch;
+
+    [Tooltip("With this catch the day is lost and starts again from its beginning. 0 means a catch never ends the day by itself")]
+    [SerializeField] private int catchesThatLoseTheDay;
+
+    [Tooltip("Written between the number of catches and the number that loses the day, like the word in \"2 of 4\"")]
+    [SerializeField] private string wordBetweenNumbers = " of ";
+
+    [Tooltip("Written before the reason of the catch")]
+    [SerializeField] private string beforeTheReason = ": ";
 
     [Tooltip("True when the level ends only on the mattress. False for the last level, which ends at the way out")]
     [SerializeField] private bool endsOnMattress = true;
@@ -38,6 +53,12 @@ public class LevelRound : MonoBehaviour
 
     /// <summary>True when the tasks are done and all that is left is to get back to the mattress.</summary>
     public bool OnlyTheWayBackIsLeft => !isWon && endsOnMattress && tasks.AllDone;
+
+    /// <summary>How many times he was caught today.</summary>
+    public int Catches { get; private set; }
+
+    /// <summary>True when the day was lost because of the catches, and not because the hope ran out.</summary>
+    public bool WasCaughtTooOften => catchesThatLoseTheDay > 0 && Catches >= catchesThatLoseTheDay;
 
     private void OnEnable()
     {
@@ -70,12 +91,36 @@ public class LevelRound : MonoBehaviour
         waitsToPayForCatch = true;
     }
 
+    private void PayForCatch()
+    {
+        Catches++;
+        if (WasCaughtTooOften)
+        {
+            // The day is over, so there is no hope to take: the level starts again with the hope of a new day.
+            dayLost.Raise();
+            return;
+        }
+        hope.Lose(hopeLostWhenCaught, WhyCaught());
+    }
+
+    /// <summary>For example "caught 2 of 4: a guard saw me".</summary>
+    private string WhyCaught()
+    {
+        string why = reasonWhenCaught;
+        if (catchesThatLoseTheDay > 0)
+        {
+            why += " " + Catches + wordBetweenNumbers + catchesThatLoseTheDay;
+        }
+        return lastCatch.Reason.Length > 0 ? why + beforeTheReason + lastCatch.Reason : why;
+    }
+
     private void Update()
     {
         if (waitsToPayForCatch)
         {
             waitsToPayForCatch = false;
-            hope.Lose(hopeLostWhenCaught, reasonWhenCaught);
+            PayForCatch();
+            return;
         }
         bool isAtTheEnd = tasks.AllDone && (mattress.HeroIsOnIt || !endsOnMattress);
         if (!isAtTheEnd)

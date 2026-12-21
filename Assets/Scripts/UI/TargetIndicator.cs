@@ -1,9 +1,8 @@
 using UnityEngine;
-using UnityEngine.UI;
 
 /// <summary>
-/// A small marker on the screen for one place in the tunnel, with the distance to it: the place the current tutorial step
-/// points at, the next task of a level, or a guard the hero hears.
+/// A small marker on the screen for one place in the tunnel: the place the current tutorial step
+/// points at, or the next task of a level.
 /// When the place is in view the marker sits on it. When it is to the side or behind, the marker waits at the edge of the screen
 /// and points the way, so the player always knows where to turn, even through walls.
 /// </summary>
@@ -13,16 +12,11 @@ public class TargetIndicator : MonoBehaviour
     [SerializeField] private TutorialDirector director;
     [SerializeField] private Transform hero;
 
-    [Tooltip("The object that is shown and hidden: the marker with its text")]
+    [Tooltip("The object that is shown and hidden")]
     [SerializeField] private RectTransform marker;
 
     [Tooltip("The arrow picture. It points down when it is not turned")]
     [SerializeField] private RectTransform arrow;
-
-    [SerializeField] private Text distanceText;
-
-    [Tooltip("Written after the distance: meters")]
-    [SerializeField] private string distanceUnit = " m";
 
     [Tooltip("The hero's camera. The marker is placed where the camera sees the place")]
     [SerializeField] private Camera view;
@@ -91,6 +85,5 @@ public class TargetIndicator : MonoBehaviour
         Vector2 anchor = ScreenEdge.Middle + fromMiddle;
         marker.anchorMin = anchor;
         marker.anchorMax = anchor;
-        distanceText.text = Mathf.RoundToInt(distance) + distanceUnit;
     }
 }

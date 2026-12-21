@@ -1,8 +1,9 @@
 using UnityEngine;
 
 /// <summary>
-/// Makes the guard's body walk: the legs and the arms swing forward and back with every step, and the body rises and falls a little.
-/// The swing follows the distance he really moved, so the feet don't slide and he stands still when he stops.
+/// Makes the guard's body walk: the legs swing forward and back with every step, the hand on the rifle moves a little with them,
+/// and the body rises and falls. The swing follows the distance he really moved, so the feet don't slide and he stands still when he stops.
+/// How a guard who thinks sits, sleeps, smokes and talks is in GuardPoses, which comes after it in every frame.
 /// </summary>
 public class GuardBody : MonoBehaviour
 {
@@ -11,58 +12,41 @@ public class GuardBody : MonoBehaviour
     [SerializeField] private Transform rightLeg;
     [SerializeField] private Transform freeArm;
 
-    [Tooltip("The part that rises and falls: everything above the legs")]
-    [SerializeField] private Transform upperBody;
+    [Tooltip("All of his body, which rises and falls")]
+    [SerializeField] private Transform body;
 
     [Tooltip("How far a leg swings to each side, in degrees")]
-    [SerializeField] private float legSwing = 28f;
+    [SerializeField] private float legSwing = 28.6f;
 
     [Tooltip("How far the free arm swings, in degrees")]
-    [SerializeField] private float armSwing = 18f;
+    [SerializeField] private float armSwing = 4.3f;
 
     [Tooltip("How many meters of walking two steps are (left and right)")]
-    [SerializeField] private float strideLength = 1.5f;
+    [SerializeField] private float strideLength = 1.85f;
 
     [Tooltip("How far the body rises and falls, in meters")]
-    [SerializeField] private float bobHeight = 0.03f;
-
-    [Tooltip("How fast the limbs return to rest when he stops, in degrees per second")]
-    [SerializeField] private float returnSpeed = 120f;
+    [SerializeField] private float bobHeight = 0.025f;
 
     private Vector3 lastPosition;
     private float stridePart; // How far into the current pair of steps he is, from 0 to 1.
-    private float swing;      // From -1 to 1: where the limbs are in their swing.
-    private float upperBodyRestHeight;
 
     private void Awake()
     {
         lastPosition = transform.position;
-        upperBodyRestHeight = upperBody.localPosition.y;
     }
 
     private void Update()
     {
         float moved = (transform.position - lastPosition).magnitude;
         lastPosition = transform.position;
+        stridePart = Mathf.Repeat(stridePart + moved / strideLength, 1f);
+        float wave = Waves.Sine(stridePart);
+        float swing = moved > Waves.Tiny ? wave : 0f;
 
-        if (moved > Waves.Tiny)
-        {
-            stridePart = Mathf.Repeat(stridePart + moved / strideLength, 1f);
-            swing = Waves.Sine(stridePart);
-        }
-        else
-        {
-            swing = Mathf.MoveTowards(swing, 0f, returnSpeed / legSwing * Time.deltaTime);
-        }
-
-        // The legs swing opposite to each other, and the free arm swings with the opposite leg.
-        leftLeg.localRotation = Quaternion.Euler(swing * legSwing, 0f, 0f);
-        rightLeg.localRotation = Quaternion.Euler(-swing * legSwing, 0f, 0f);
+        // The legs swing opposite to each other. A negative turn around the hip brings a leg forward.
+        leftLeg.localRotation = Quaternion.Euler(-swing * legSwing, 0f, 0f);
+        rightLeg.localRotation = Quaternion.Euler(swing * legSwing, 0f, 0f);
         freeArm.localRotation = Quaternion.Euler(-swing * armSwing, 0f, 0f);
-
-        // The body is highest when the legs pass each other, twice in every pair of steps.
-        Vector3 position = upperBody.localPosition;
-        position.y = upperBodyRestHeight + (1f - Mathf.Abs(swing)) * bobHeight;
-        upperBody.localPosition = position;
+        body.SetLocalPositionAndRotation(Vector3.up * (Mathf.Abs(wave) * bobHeight), Quaternion.identity);
     }
 }

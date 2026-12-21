@@ -34,14 +34,16 @@ public static class MenuBuilder
     private const string Keys =
         "MOUSE      look around\n" +
         "W A S D    walk\n" +
-        "E          use what is in front of you. Hold it to dig or to pray\n" +
-        "SHIFT      stand still and listen for the guards\n" +
+        "E          use what is in front of you. Hold it for work, like digging or praying\n" +
+        "Q          hide the opening in the wall with the blanket, or push it aside\n" +
+        "R          eat or drink what you carry. In your cell: what is in the box\n" +
+        "J          your journal: what to do, and why\n" +
         "F          your lamp, on and off (from day 140)\n" +
         "ENTER      skip the opening, and go on after a day\n" +
         "ESC        pause\n\n" +
-        "Do the tasks of the day, and come back to the mattress.\n" +
+        "Do the tasks in your journal, and keep food in the box in your cell.\n" +
         "Stay out of the light of the guards and the cameras.\n" +
-        "On the mattress you are safe. In a quiet corner you can pray.\n" +
+        "Come back before they look into the cell, and hide the opening. You can pray on the mattress.\n" +
         "In your tunnel you need the lamp to dig. When steps come close: stop, light out, wait.\n" +
         "Hope keeps you moving. Do not let it run out.";
 
@@ -68,14 +70,14 @@ public static class MenuBuilder
     private const int WarningFontSize = 20;
 
     // The second page: its heading, the list of keys, and the Back button under the list.
-    private static readonly Vector2 HeadingPosition = new Vector2(0f, 300f);
+    private static readonly Vector2 HeadingPosition = new Vector2(0f, 390f);
     private static readonly Vector2 HeadingSize = new Vector2(1200f, 90f);
     private const int HeadingFontSize = 60;
     private static readonly Vector2 KeysPosition = new Vector2(0f, 10f);
-    private static readonly Vector2 KeysSize = new Vector2(1300f, 480f);
+    private static readonly Vector2 KeysSize = new Vector2(1540f, 640f);
     private const int KeysFontSize = 26;
     private const float KeysLineSpacing = 1.25f;
-    private static readonly Vector2 BackButtonPosition = new Vector2(0f, -300f);
+    private static readonly Vector2 BackButtonPosition = new Vector2(0f, -370f);
 
     public static GameObject Build(GameObject hud, Font titleFont, Font smallFont)
     {

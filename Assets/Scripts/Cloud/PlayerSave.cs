@@ -17,6 +17,26 @@ public class PlayerSave
 
     [Preserve] public List<StageRecord> stages = new List<StageRecord>();
 
+    /// <summary>The food that waits in his box, for every stage that has some.</summary>
+    [Preserve] public List<FoodBoxRecord> boxes = new List<FoodBoxRecord>();
+
+    /// <summary>What waits in the box when this stage begins. A copy, so the save stays for the next try.</summary>
+    public List<KeptMeal> FoodFor(string stageName)
+    {
+        FoodBoxRecord box = boxes.Find(one => one.stage == stageName);
+        return box != null ? new List<KeptMeal>(box.meals) : new List<KeptMeal>();
+    }
+
+    /// <summary>What will wait in the box when this stage begins. It takes the place of what was there before.</summary>
+    public void KeepFoodFor(string stageName, List<KeptMeal> meals)
+    {
+        boxes.RemoveAll(one => one.stage == stageName);
+        if (meals.Count > 0)
+        {
+            boxes.Add(new FoodBoxRecord { stage = stageName, meals = meals });
+        }
+    }
+
     /// <summary>The record of a stage. A stage that was never played gets a new empty record.</summary>
     public StageRecord Stage(string stageName)
     {

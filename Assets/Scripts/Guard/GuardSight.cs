@@ -35,4 +35,16 @@ public static class GuardSight
         }
         return Mathf.Clamp01(exposure);
     }
+
+    /// <summary>True for someone close to the guard who is in front of him or beside him, and not behind his back.</summary>
+    public static bool Feels(Vector3 forward, Vector3 toPlace, float distance)
+    {
+        return toPlace.magnitude <= distance && Vector3.Dot(forward, toPlace) >= 0f;
+    }
+
+    /// <summary>The way a direction faces, in degrees around the up axis: 0 is north, 90 is east.</summary>
+    public static float FacingOf(Vector3 direction)
+    {
+        return Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+    }
 }

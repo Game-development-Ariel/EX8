@@ -47,9 +47,9 @@ public static class GameAssets
     private const string GlowTexturePath = "Assets/Resources/UI/Glow.png";
 
     private const string EventsFolder = "Assets/Data/Events/";
+    private const string LevelsFolder = "Assets/Data/Levels/";
     private const string MaterialsFolder = "Assets/Materials/";
     public const string AudioFolder = "Assets/Resources/Audio/";
-    private const string LitShader = "Universal Render Pipeline/Lit";
     private const string UnlitShader = "Universal Render Pipeline/Unlit";
     private const string ParticleShader = "Universal Render Pipeline/Particles/Unlit";
 
@@ -63,25 +63,23 @@ public static class GameAssets
     // The names of the numbers, the textures and the switches ("keywords") of the URP shaders.
     private const string NormalMapProperty = "_BumpMap";
     private const string NormalMapKeyword = "_NORMALMAP";
-    private const string MetallicProperty = "_Metallic";
     private const string SurfaceTypeProperty = "_Surface";
     private const string BlendModeProperty = "_Blend";
     private const string SourceBlendProperty = "_SrcBlend";
     private const string DestinationBlendProperty = "_DstBlend";
     private const string DepthWriteProperty = "_ZWrite";
     private const string CullProperty = "_Cull";
+    private const string DepthTestProperty = "_ZTest";
+    // The walls, the floors and the things: the light of the map simulation.
+    public const string SurfaceShader = "Tunnel/Worn Surface";
+    private const string VerseShader = "Tunnel/Verse Letters";
+    private const string SmallThingsShader = "Tunnel/Small Things";
     private const string TransparentKeyword = "_SURFACE_TYPE_TRANSPARENT";
-    private const string AlphaClipProperty = "_AlphaClip";
-    private const string AlphaCutoffProperty = "_Cutoff";
-    private const string AlphaTestKeyword = "_ALPHATEST_ON";
 
     // The values the shaders expect in those numbers.
     private const float TransparentSurface = 1f;
     private const float AdditiveBlend = 2f;
     private const float SwitchedOff = 0f;
-    private const float SwitchedOn = 1f;
-    // A pixel of a decal that is more see-through than this is not drawn.
-    private const float DecalAlphaCutoff = 0.35f;
 
     // The sky of every look of the opening film: the color at the top of the screen and at the bottom.
     private static readonly Color NightSkyTop = new Color(0.03f, 0.02f, 0.1f);
@@ -144,11 +142,17 @@ public static class GameAssets
     public static GameEvent DayLost => Event("DayLost");
     public static GameEvent ItemTaken => Event("ItemTaken");
     public static GameEvent TaskDone => Event("TaskDone");
+    public static GameEvent BiteTaken => Event("BiteTaken");
+    public static GameEvent GulpTaken => Event("GulpTaken");
+    public static GameEvent MemoryFound => Event("MemoryFound");
     public static GameEvent Prayed => Event("Prayed");
+    public static GameEvent VerseCarved => Event("VerseCarved");
     public static GameEvent MeterDug => Event("MeterDug");
     public static GameEvent LampBuilt => Event("LampBuilt");
     public static GameEvent PowerOut => Event("PowerOut");
     public static GameEvent PowerBack => Event("PowerBack");
+    public static GameEvent Explosion => Event("Explosion");
+    public static GameEvent LeverPulled => Event("LeverPulled");
     public static GameEvent CellCheckComing => Event("CellCheckComing");
     public static GameEvent LampSwitched => Event("LampSwitched");
 
@@ -171,27 +175,13 @@ public static class GameAssets
     /// The tutorial map: the cell, and a ring corridor that the guard walks around. The water is in a nook on the far side.
     /// The two one-tile alcoves, north and south of the ring, are places to hide while the guard passes.
     /// </summary>
-    public static LevelLayout TutorialLayout
-    {
-        get
-        {
-            const string path = "Assets/Data/TutorialLayout.asset";
-            LevelLayout layout = AssetDatabase.LoadAssetAtPath<LevelLayout>(path);
-            if (layout == null)
-            {
-                layout = SetupTools.Asset<LevelLayout>(path);
-                LevelDefaults.FillTutorial(layout);
-                EditorUtility.SetDirty(layout);
-            }
-            return layout;
-        }
-    }
+    public static LevelLayout TutorialLayout => SetupTools.Load<LevelLayout>("Assets/Data/TutorialLayout.asset");
 
-    /// <summary>The three levels after the tutorial, easy first. Each is created from the design's stages if it is missing.</summary>
-    public static LevelSettings[] Levels => LevelDefaults.Levels();
+    /// <summary>The three levels after the tutorial, in the order they are played.</summary>
+    public static LevelSettings[] Levels => System.Array.ConvertAll(new[] { "Easy", "Medium", "Hard" }, name => SetupTools.Load<LevelSettings>(LevelsFolder + name + "Level.asset"));
 
     /// <summary>The dressing that all the levels share (see LevelDressing).</summary>
-    public static LevelDressing Dressing => LevelDefaults.Dressing();
+    public static LevelDressing Dressing => SetupTools.Load<LevelDressing>(LevelsFolder + "LevelDressing.asset");
 
     /// <summary>The scene file of a level.</summary>
     public static string LevelScenePath(LevelSettings level)
@@ -237,10 +227,16 @@ public static class GameAssets
     public static Material EarthFloor => Surface("Earth", "Earth", EarthTint, EarthSmoothness);
     public static Material ConcreteWall => Surface("Concrete", "Concrete", ConcreteTint, ConcreteSmoothness);
 
-    /// <summary>The earth floor of one area, in that area's color.</summary>
-    public static Material ZoneFloor(Zone zone, Color tint)
+    /// <summary>The floor of one area, in that area's color. The kinds of floors have the names of their textures.</summary>
+    public static Material ZoneFloor(Zone zone, Color tint, FloorKind kind = FloorKind.Earth)
     {
-        return Surface("Floor" + zone, "Earth", tint, EarthSmoothness);
+        return Surface("Floor" + zone, kind.ToString(), tint, kind == FloorKind.Earth ? EarthSmoothness : ConcreteSmoothness);
+    }
+
+    /// <summary>The concrete walls and ceiling of one area, in that area's color.</summary>
+    public static Material ZoneWall(Zone zone, Color tint)
+    {
+        return Surface("Wall" + zone, "Concrete", tint, ConcreteSmoothness);
     }
 
     /// <summary>The earth of the tunnel the hero digs, in the color of one layer (0 is the first, the sand).</summary>
@@ -436,16 +432,27 @@ public static class GameAssets
 
     /// <summary>
     /// A material with one of the painted textures (see TextureFactory) and its normal map.
-    /// Smoothness says how shiny it is (0 is chalk, 1 is a mirror), and metallic is 1 only for bare metal.
+    /// Smoothness says how shiny it is (0 is chalk, 1 is a mirror).
     /// </summary>
-    public static Material Surface(string name, string textureName, Color tint, float smoothness, float metallic = 0f)
+    public static Material Surface(string name, string textureName, Color tint, float smoothness)
     {
-        Material material = Material(name, LitShader, tint);
+        Material material = Material(name, SurfaceShader, tint);
         material.mainTexture = SetupTools.Load<Texture2D>(TextureFactory.Folder + textureName + ".png");
         material.SetTexture(NormalMapProperty, SetupTools.Load<Texture2D>(TextureFactory.Folder + textureName + "_Normal.png"));
         material.EnableKeyword(NormalMapKeyword); // Without the keyword the shader ignores the normal map.
         material.SetFloat(SmoothnessProperty, smoothness);
-        material.SetFloat(MetallicProperty, metallic);
+        return material;
+    }
+
+    /// <summary>A plain material that what is behind it is seen through, like water. Opacity goes from 0 (clear glass) to 1.</summary>
+    public static Material SeeThrough(string name, Color color, float opacity)
+    {
+        Material material = Plain(name, color);
+        material.SetFloat("_Opacity", opacity);
+        material.SetFloat("_FromIt", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        material.SetFloat("_FromBehind", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        material.SetFloat("_HidesBehind", 0f);
+        material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
         return material;
     }
 
@@ -470,19 +477,59 @@ public static class GameAssets
         return material;
     }
 
-    /// <summary>
-    /// A material for a picture with transparent parts (the marks scratched on the wall): the lights light it up,
-    /// and the pixels that are more see-through than the cutoff are not drawn at all.
-    /// </summary>
+    /// <summary>A material for a picture with transparent parts (the marks scratched on the wall): the lights light it up like the wall behind it.</summary>
     public static Material Decal(string name, string textureName)
     {
-        Material material = Material(name, LitShader, Color.white);
+        Material material = SeeThrough(name, Color.white, 1f);
         material.mainTexture = SetupTools.Load<Texture2D>(TextureFactory.Folder + textureName + ".png");
-        material.SetFloat(AlphaClipProperty, SwitchedOn);
-        material.SetFloat(AlphaCutoffProperty, DecalAlphaCutoff);
-        material.EnableKeyword(AlphaTestKeyword);
-        material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
         return material;
+    }
+
+    /// <summary>
+    /// A material for old blood and other soft marks on a wall: it is seen without the lights, as in the map simulation, and its edges fade into the wall.
+    /// </summary>
+    public static Material SoftDecal(string name, string texturePath, Color tint)
+    {
+        Material material = Material(name, UnlitShader, tint);
+        material.mainTexture = SetupTools.Load<Texture2D>(texturePath);
+        // The same settings the Inspector makes when Surface Type is Transparent and Blending Mode is Alpha.
+        material.SetFloat(SurfaceTypeProperty, TransparentSurface);
+        material.SetFloat(SourceBlendProperty, (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        material.SetFloat(DestinationBlendProperty, (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        material.SetFloat(DepthWriteProperty, SwitchedOff);
+        material.EnableKeyword(TransparentKeyword);
+        material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        return material;
+    }
+
+    /// <summary>
+    /// A material for the letters of a verse, their dust, and the dark sheet behind them. order puts one over the other,
+    /// and seenThroughWalls is for what is in the air: nothing covers it.
+    /// </summary>
+    public static Material VerseLight(string name, Texture texture, bool seenThroughWalls, int order)
+    {
+        Material material = Material(name, VerseShader, Color.white);
+        material.mainTexture = texture;
+        material.SetFloat(DepthTestProperty, (float)(seenThroughWalls ? UnityEngine.Rendering.CompareFunction.Always : UnityEngine.Rendering.CompareFunction.LessEqual));
+        material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + order;
+        return material;
+    }
+
+    /// <summary>The verses that come with the prayers.</summary>
+    public static VerseBook Verses => SetupTools.Load<VerseBook>("Assets/Data/VerseBook.asset");
+
+    /// <summary>A picture for the screen, from any folder of the project.</summary>
+    public static Sprite Picture(string path)
+    {
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        if (importer.textureType != TextureImporterType.Sprite)
+        {
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.mipmapEnabled = false;
+            importer.SaveAndReimport();
+        }
+        return SetupTools.Load<Sprite>(path);
     }
 
     /// <summary>The picture of the soft round glow, as a texture: for a material, like the halo around a bulb.</summary>
@@ -497,7 +544,7 @@ public static class GameAssets
     /// <summary>A plain material of one color that the lights light up.</summary>
     public static Material Plain(string name, Color color)
     {
-        return Material(name, LitShader, color);
+        return Material(name, SurfaceShader, color);
     }
 
     /// <summary>A material that shines by itself and ignores the lights. For the arrow and the bottle.</summary>
@@ -506,7 +553,16 @@ public static class GameAssets
         return Material(name, UnlitShader, color);
     }
 
-    private static Material Material(string name, string shader, Color color)
+    /// <summary>A material for the hero's hands and the small things. The lamps of the rooms don't light it, and it has a weak light of its own.</summary>
+    public static Material SmallThing(string name, Color color, Texture2D picture = null)
+    {
+        Material material = Material(name, SmallThingsShader, color);
+        material.mainTexture = picture;
+        return material;
+    }
+
+    /// <summary>The material with this name, made new or changed to fit, with any shader.</summary>
+    public static Material Material(string name, string shader, Color color)
     {
         string path = MaterialsFolder + name + ".mat";
         Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -515,6 +571,10 @@ public static class GameAssets
             Directory.CreateDirectory(MaterialsFolder);
             material = new Material(Shader.Find(shader));
             AssetDatabase.CreateAsset(material, path);
+        }
+        if (material.shader.name != shader)
+        {
+            material.shader = Shader.Find(shader);
         }
         material.color = color;
         // Rough by default. Surface() sets its own value after this.

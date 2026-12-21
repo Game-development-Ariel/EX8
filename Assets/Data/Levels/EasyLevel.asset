@@ -15,41 +15,64 @@ MonoBehaviour:
   menuLabel: "Day 23  \xB7  easy"
   sceneName: LevelEasy
   caption: Day 23.
+  title: "Day 23: to survive, and open a way"
   layout: {fileID: 11400000, guid: d1e0c84576c824a7a97de9bf2701109e, type: 2}
-  cameraConeAngle: 30
-  cameraSweepAngle: 90
-  cameraSweepSeconds: 12
-  cameraRange: 9
-  openingThought: 'No tray today. If I don''t go, I don''t eat.
-
-    And the journal
-    says: "We counted too. Find us."'
-  endThought: 'Day 23. There is a place to dig.
-
-    But in the dark I can''t. I
-    need light.'
+  scenery: {fileID: 11400000, guid: 5ce9e4b1a0d24f6c8b7a3d2e1f0c9b23, type: 2}
+  cameraConeAngle: 36.7
+  cameraSweepAngle: 85.9
+  cameraSweepSeconds: 8.976
+  cameraRange: 7
+  cameraTurn: 54
+  openingThought: "Day 23. No tray today. If I don't go, I don't eat.\nAnd the journal says: \"We counted too. Find us.\""
+  endThought: "I found a place to dig, and no guard knows about it. But in the dark I can't dig. I need light."
   nextScene: LevelMedium
+  goOnWords: "Enter   to day 140"
   isLastLevel: 0
-  showsTaskMarker: 1
+  endsAtTheLastTask: 1
   findTheMarks: 1
-  bringFood: 1
-  foodIsOptional: 0
-  buildTheLamp: 0
   hasBreakingPoint: 0
   canWriteOnSandbag: 0
   hopeAtStart: 50
   hopeCeiling: 90
   hopeLostPerMinute: 3
   hopeLostWhenCaught: 5
+  catchesThatLoseTheDay: 4
+  thingPlaces:
+  - letter: F
+    standAt: {x: 17, y: 25.6}
+    place: {x: 17, y: 26.15}
+    height: 0.55
+  - letter: W
+    standAt: {x: 19, y: 25.6}
+    place: {x: 19, y: 26.15}
+    height: 0.55
+  - letter: i
+    standAt: {x: 11, y: 21.4}
+    place: {x: 11.24, y: 21.4}
+    height: 0
+  - letter: m
+    standAt: {x: 22.6, y: 17.6}
+    place: {x: 23, y: 18}
+    height: 0.5
+  - letter: k
+    standAt: {x: 5.4, y: 3.7}
+    place: {x: 5.4, y: 2.8}
+    height: 0
+  foodAtStart: 30
+  foodLostPerMinute: 5
+  guardPlan: {fileID: 11400000, guid: 5e2b7c9041d84a3eb6f7a1c0d9e83b52, type: 2}
+  guardsFeelWithinMeters: 1.6
+  memories:
+  - "A note with the names of my family.\nI read them one by one, without a sound."
   prayerSeconds: 4
+  praysInHidingPlaces: 1
   secondsBetweenPrayers: 60
-  verses:
-  - "\"\u05E7\u05D5\u05D4 \u05D0\u05DC \u05D4' \u05D7\u05D6\u05E7 \u05D5\u05D9\u05D0\u05DE\u05E5 \u05DC\u05D1\u05DA\"\n\u05EA\u05D4\u05DC\u05D9\u05DD \u05DB\u05D6, \u05D9\u05D3"
-  - "\"\u05D4\u05E0\u05D4 \u05DC\u05D0 \u05D9\u05E0\u05D5\u05DD \u05D5\u05DC\u05D0 \u05D9\u05D9\u05E9\u05DF \u05E9\u05D5\u05DE\u05E8 \u05D9\u05E9\u05E8\u05D0\u05DC\"\n\u05EA\u05D4\u05DC\u05D9\u05DD \u05E7\u05DB\u05D0, \u05D3"
+  verseAtTheMarks:
+    text: "\u05d2\u05dd \u05db\u05d9 \u05d0\u05dc\u05da \u05d1\u05d2\u05d9\u05d0 \u05e6\u05dc\u05de\u05d5\u05ea \u05dc\u05d0 \u05d0\u05d9\u05e8\u05d0 \u05e8\u05e2 \u05db\u05d9 \u05d0\u05ea\u05d4 \u05e2\u05de\u05d3\u05d9"
+    source: "\u05ea\u05d4\u05dc\u05d9\u05dd \u05db\u05d2, \u05d3"
+  bloodAtTheMarks: 1
   digSecondsPerMeter: 6
   startsWithLamp: 0
   lampBatterySeconds: 0
   secondsBetweenBombings: 0
   secondsWithoutPower: 5
-  guardWhoChecksTheCell: 0
-  cellDoorStop: 3

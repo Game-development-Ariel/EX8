@@ -4,21 +4,21 @@ using UnityEngine;
 /// <summary>
 /// The guards' ears at the hero's tunnel. Behind the cloth nobody sees him, but a guard who walks close to the mouth
 /// of the tunnel hears the spoon and sees the light of the lamp through the cloth. Then his suspicion fills,
-/// and when it is full he comes to look: the hero is caught.
+/// and when it is full he comes to look (TunnelWatch).
 /// Before that the hero gets his warning: StepsCameClose is raised when a guard starts to walk toward the tunnel.
 /// What he must do is stop digging, put the light out, and wait in the dark until the steps go away.
 /// </summary>
 public class GuardHearing : MonoBehaviour
 {
     [Tooltip("The guards of the level")]
-    [SerializeField] private Transform[] guards;
+    [SerializeField] private GuardBrain[] guards;
 
     [SerializeField] private DigTunnel tunnel;
     [SerializeField] private DigSite digSite;
     [SerializeField] private Lamp lamp;
 
     [Tooltip("Closer than this to the mouth of the tunnel, in meters, a guard hears the digging and sees the lamp")]
-    [SerializeField] private float hearingDistance = 3f;
+    [SerializeField] private float hearingDistance = 5f;
 
     [Tooltip("Closer than this, in meters, a guard who walks toward the tunnel is a warning: the hero hears his steps")]
     [SerializeField] private float warningDistance = 6.5f;
@@ -28,8 +28,6 @@ public class GuardHearing : MonoBehaviour
 
     [Tooltip("Seconds of dark and quiet until a guard forgets what he thought he heard")]
     [SerializeField] private float secondsToForget = 2f;
-
-    [SerializeField] private GameEvent playerCaught;
 
     private float[] distances;
     private bool[] isComing;
@@ -51,8 +49,14 @@ public class GuardHearing : MonoBehaviour
     /// <summary>Raised when the steps he was warned of are gone, and he is still in the tunnel: he can work again.</summary>
     public event Action StepsWentAway;
 
-    /// <summary>Raised when the hero is caught by this rule. The flag is true when it was only the light, with no noise.</summary>
-    public event Action<bool> GaveHimAway;
+    /// <summary>Raised when a guard is sure that he heard or saw something: this guard comes to look.</summary>
+    public event Action<GuardBrain> Heard;
+
+    /// <summary>True in a moment when the light or the noise gives him away to whoever is close.</summary>
+    public bool GivesHimAway => HearingRules.GivesHimAway(tunnel.HeroIsInside, lamp.IsLit, digSite.IsNoisy);
+
+    /// <summary>Where the sound and the light come out.</summary>
+    public Vector3 Mouth => tunnel.Mouth;
 
     private void Awake()
     {
@@ -78,14 +82,18 @@ public class GuardHearing : MonoBehaviour
             return;
         }
         bool isInside = tunnel.HeroIsInside;
-        bool anyClose = false;
+        GuardBrain closest = null;
         bool anyComing = false;
         for (int i = 0; i < guards.Length; i++)
         {
             float distance = DistanceToMouth(guards[i]);
             isComing[i] = HearingRules.IsComing(distances[i], distance, warningDistance, isComing[i]);
             distances[i] = distance;
-            anyClose |= distance <= hearingDistance;
+            // Somebody who sits or sleeps hears nothing.
+            if (distance <= hearingDistance && !guards[i].IsResting && (closest == null || distance < DistanceToMouth(closest)))
+            {
+                closest = guards[i];
+            }
             anyComing |= isComing[i];
             // One warning for every time a guard comes: when he starts to come, or when the hero walks in while he is coming.
             if (isComing[i] && isInside && !wasWarned[i])
@@ -99,9 +107,9 @@ public class GuardHearing : MonoBehaviour
                 wasWarned[i] = false;
             }
         }
-        GuardIsClose = anyClose;
+        GuardIsClose = closest != null;
         StepsAreComing = anyComing;
-        if (waitsForQuiet && !anyClose && !anyComing)
+        if (waitsForQuiet && !GuardIsClose && !anyComing)
         {
             waitsForQuiet = false;
             if (isInside)
@@ -110,21 +118,18 @@ public class GuardHearing : MonoBehaviour
             }
         }
 
-        bool lightOnly = lamp.IsLit && !digSite.IsNoisy;
-        bool isNoticed = anyClose && HearingRules.GivesHimAway(isInside, lamp.IsLit, digSite.IsNoisy);
+        bool isNoticed = GuardIsClose && GivesHimAway;
         Suspicion = HearingRules.NextSuspicion(Suspicion, isNoticed, secondsToNotice, secondsToForget, Time.deltaTime);
         if (Suspicion >= 1f)
         {
             Suspicion = 0f;
-            playerCaught.Raise();
-            // After the catch, so these words are the ones that stay on the screen.
-            GaveHimAway?.Invoke(lightOnly);
+            Heard?.Invoke(closest);
         }
     }
 
-    private float DistanceToMouth(Transform guard)
+    private float DistanceToMouth(GuardBrain guard)
     {
-        Vector3 away = guard.position - tunnel.Mouth;
+        Vector3 away = guard.transform.position - tunnel.Mouth;
         away.y = 0f;
         return away.magnitude;
     }

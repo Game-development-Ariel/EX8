@@ -24,10 +24,14 @@ public class FrozenDaysView : MonoBehaviour
 
     [Header("During a day")]
     [SerializeField] private ThoughtLine thoughts;
+
+    [Tooltip("Seconds a thought of the hero stays on the screen")]
     [SerializeField] private float thoughtSeconds = 6f;
 
     [Tooltip("The small line next to the hope bar that says why the hope changed")]
     [SerializeField] private ThoughtLine reason;
+
+    [Tooltip("Seconds the reason stays next to the hope bar")]
     [SerializeField] private float reasonSeconds = 4f;
 
     [Tooltip("The box with the action key. The tutorial's key box is reused")]

@@ -1,0 +1,198 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3f0c1d25b7e4f6f9a8d6c3e2b1f7d04, type: 3}
+  m_Name: HardGuards
+  m_EditorClassIdentifier: LightInTheTunnel::GuardPlan
+  activities:
+  - name: tea
+    tile: {x: 27, y: 4}
+    facing: 90
+    seconds: {x: 12, y: 24}
+    pose: 3
+    seat: {x: 27.4, y: 4.1}
+  - name: television
+    tile: {x: 31, y: 5}
+    facing: 126
+    seconds: {x: 10, y: 20}
+    pose: 3
+    seat: {x: 31.5, y: 5.2}
+  - name: nap
+    tile: {x: 35, y: 4}
+    facing: 90
+    seconds: {x: 18, y: 32}
+    pose: 4
+    seat: {x: 36, y: 3.05}
+  - name: cell door
+    tile: {x: 9, y: 5}
+    facing: 90
+    seconds: {x: 3, y: 6}
+    pose: 2
+  - name: crossing
+    tile: {x: 11, y: 5}
+    facing: 180
+    seconds: {x: 3, y: 8}
+    pose: 2
+  - name: smoke
+    tile: {x: 22, y: 12}
+    facing: 228
+    seconds: {x: 8, y: 15}
+    pose: 5
+  - name: hall west
+    tile: {x: 13, y: 12}
+    facing: 138
+    seconds: {x: 3, y: 7}
+    pose: 1
+  - name: hall south
+    tile: {x: 17, y: 18}
+    facing: 11
+    seconds: {x: 3, y: 7}
+    pose: 1
+  - name: hall east
+    tile: {x: 22, y: 15}
+    facing: 270
+    seconds: {x: 3, y: 6}
+    pose: 1
+  - name: count crates
+    tile: {x: 15, y: 23}
+    facing: 90
+    seconds: {x: 5, y: 11}
+    pose: 1
+  - name: snack
+    tile: {x: 22, y: 26}
+    facing: 0
+    seconds: {x: 5, y: 9}
+    pose: 0
+  - name: dead end
+    tile: {x: 19, y: 8}
+    facing: 90
+    seconds: {x: 2, y: 5}
+    pose: 1
+  - name: panel
+    tile: {x: 28, y: 13}
+    facing: 0
+    seconds: {x: 5, y: 10}
+    pose: 0
+  - name: collapse
+    tile: {x: 6, y: 18}
+    facing: 180
+    seconds: {x: 3, y: 6}
+    pose: 1
+  - name: back passage
+    tile: {x: 9, y: 24}
+    facing: 270
+    seconds: {x: 2, y: 5}
+    pose: 1
+  characters:
+  - name: The lazy guard
+    sight: 1
+    markColor: {r: 1, g: 0.61568627, b: 0.23529412, a: 1}
+    startTile: {x: 28, y: 5}
+    speed: 1.05
+    stopsOften: 0.5
+    likings:
+    - activity: tea
+      liking: 5
+    - activity: television
+      liking: 4
+    - activity: nap
+      liking: 4
+    - activity: snack
+      liking: 3
+    - activity: smoke
+      liking: 3
+    - activity: cell door
+      liking: 0.5
+    - activity: collapse
+      liking: 0.3
+    habit: []
+  - name: The suspicious guard
+    sight: 1
+    markColor: {r: 0.34509804, g: 0.76862745, b: 0.86666667, a: 1}
+    startTile: {x: 13, y: 12}
+    speed: 1.45
+    stopsOften: 1.6
+    likings:
+    - activity: cell door
+      liking: 3
+    - activity: crossing
+      liking: 3
+    - activity: hall west
+      liking: 2
+    - activity: hall east
+      liking: 2
+    - activity: hall south
+      liking: 2
+    - activity: dead end
+      liking: 2
+    - activity: collapse
+      liking: 2
+    - activity: television
+      liking: 0.2
+    - activity: nap
+      liking: 0.1
+    - activity: tea
+      liking: 0.7
+    habit: []
+  - name: The young guard
+    sight: 1
+    markColor: {r: 0.90980392, g: 0.38823529, b: 0.47843137, a: 1}
+    startTile: {x: 22, y: 26}
+    speed: 1.65
+    stopsOften: 1
+    likings:
+    - activity: smoke
+      liking: 3
+    - activity: back passage
+      liking: 2
+    - activity: panel
+      liking: 3
+    - activity: count crates
+      liking: 2
+    - activity: nap
+      liking: 0.3
+    habit: []
+  searchTheCell:
+    tile: {x: 6, y: 5}
+    facing: 222.5
+    seconds: 3
+    runs: 1
+    isAboutHero: 1
+  lookIntoTheCell:
+    tile: {x: 6, y: 5}
+    facing: 222.5
+    seconds: 3
+    runs: 0
+    isAboutHero: 1
+  blockTheWay:
+    tile: {x: 8, y: 5}
+    facing: 90
+    seconds: 5
+    runs: 1
+    isAboutHero: 1
+  lookForTheNoise:
+    tile: {x: 6, y: 5}
+    facing: 222.5
+    seconds: 2
+    runs: 1
+    isAboutHero: 1
+  listenByTheCell:
+    tile: {x: 8, y: 5}
+    facing: 270
+    seconds: 10
+    runs: 0
+    isAboutHero: 1
+  listenLonger:
+    tile: {x: 8, y: 5}
+    facing: 270
+    seconds: 20
+    runs: 0
+    isAboutHero: 1

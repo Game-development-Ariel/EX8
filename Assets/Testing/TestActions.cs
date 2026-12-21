@@ -13,12 +13,8 @@ public class TestActions
     // Holding the key on a thing for this many seconds at once completes anything in the game.
     private const float LongerThanAnyHold = 1000f;
 
-    // A task that needs things never needs more than this many, so the loop that brings them always ends.
-    private const int MostThingsInATask = 10;
-
-    // The asset names of the events of a bombing.
-    private const string PowerOutEvent = "PowerOut";
-    private const string PowerBackEvent = "PowerBack";
+    // The asset name of the event of a bombing.
+    private const string ExplosionEvent = "Explosion";
     private const float SecondsWithoutPower = 5f;
 
     // Shown next to the hope bar when the menu changes the hope.
@@ -54,7 +50,7 @@ public class TestActions
         tasks = Object.FindAnyObjectByType<LevelTasks>();
         mattress = Object.FindAnyObjectByType<Mattress>();
         digSite = Object.FindAnyObjectByType<DigSite>();
-        GuardWalk guard = Object.FindAnyObjectByType<GuardWalk>();
+        GuardBody guard = Object.FindAnyObjectByType<GuardBody>();
         HasGuard = guard != null;
         // This object is made when the scene opens, before the guard takes his first step: he starts in the guards' room.
         guardsRoom = HasGuard ? guard.transform.position : Vector3.zero;
@@ -75,7 +71,7 @@ public class TestActions
 
     public bool HasBombing => Object.FindAnyObjectByType<Bombing>() != null;
 
-    public bool HasCellCheck => Object.FindAnyObjectByType<CellCheck>() != null;
+    public bool HasCellCheck => Object.FindAnyObjectByType<CellRounds>() != null;
 
     /// <summary>The bulb whose taking starts the breaking point. Null when there is none to take.</summary>
     public Pickup Bulb
@@ -125,9 +121,19 @@ public class TestActions
                 DigOneMeter();
             }
         }
-        else if (task is StashTask)
+        else if (task is RootTask)
         {
-            BringHome(task);
+            DigOneMeter();
+        }
+        else if (task is HomeTask || task is ReachTask)
+        {
+            PutHeroAt(task.Place.position);
+        }
+        else if (task is TakeTask)
+        {
+            Use(task.Place.GetComponent<Interactable>());
+            // What he took is his only at home.
+            GoToMattress();
         }
         else if (task != null && task.Place.TryGetComponent(out Interactable thing))
         {
@@ -148,19 +154,6 @@ public class TestActions
     {
         thing.Unlock();
         thing.Hold(LongerThanAnyHold);
-    }
-
-    // The place of such a task is always the next thing that was not taken yet. On the mattress everything he carries is hidden.
-    private void BringHome(LevelTask task)
-    {
-        for (int i = 0; i < MostThingsInATask; i++)
-        {
-            if (task.Place.TryGetComponent(out Pickup pickup) && pickup.IsInItsPlace)
-            {
-                Use(pickup.GetComponent<Interactable>());
-            }
-        }
-        GoToMattress();
     }
 
     // ---------------------------------------------------------------- moving the hero
@@ -259,9 +252,11 @@ public class TestActions
     /// <summary>One bombing now: the power falls, and comes back a few seconds later.</summary>
     public IEnumerator Bomb()
     {
-        RaiseEvent(PowerOutEvent);
+        MainPower power = Object.FindAnyObjectByType<MainPower>();
+        FindEvent(ExplosionEvent).Raise();
+        power.SetBlasted(true);
         yield return new WaitForSeconds(SecondsWithoutPower);
-        RaiseEvent(PowerBackEvent);
+        power.SetBlasted(false);
     }
 
     /// <summary>Turns everyone who can catch the hero on or off. Called every frame while it is off, because the power turns cameras on again.</summary>
@@ -269,7 +264,10 @@ public class TestActions
     {
         TurnAll<GuardVision>(canCatch);
         TurnAll<GuardHearing>(canCatch);
-        TurnAll<CellCheck>(canCatch);
+        TurnAll<CellRounds>(canCatch);
+        TurnAll<MissingThings>(canCatch);
+        TurnAll<GuardBrain>(canCatch);
+        TurnAll<WallWatch>(canCatch);
     }
 
     private static void TurnAll<T>(bool isOn) where T : Behaviour
@@ -291,14 +289,5 @@ public class TestActions
             }
         }
         return null;
-    }
-
-    private static void RaiseEvent(string name)
-    {
-        GameEvent gameEvent = FindEvent(name);
-        if (gameEvent != null)
-        {
-            gameEvent.Raise();
-        }
     }
 }

@@ -11,10 +11,19 @@ public static class HeroBuilder
     // The hero: 1.7 meters tall, with his eyes a little below the top of his head.
     private const float HeroHeight = 1.7f;
     private const float HeroRadius = 0.3f;
-    private const float EyeHeight = 1.55f;
-    private const float FieldOfView = 68f;
+    private const float EyeHeight = 1.6f;
+    private const float FieldOfView = 72f;
     private const float NearClip = 0.05f;
     private static readonly Color HeroLightColor = new Color(1f, 0.9f, 0.76f);
+
+    // The weak light in a level. There the lamps light the rooms, so this light is weaker and warmer than in the dark of the tutorial.
+    private static readonly Color LevelLightColor = new Color(1f, 0.851f, 0.69f).gamma;
+    private const float LevelRangeWithNoHope = 2.6f;
+    private const float LevelIntensityWithNoHope = 0.12f;
+    private const float LevelRangeWithFullHope = 6.2f;
+    private const float LevelIntensityWithFullHope = 0.57f;
+    // Faster than one frame: in a level the light follows the hope at once.
+    private const float AtOnce = 1000f;
 
     /// <summary>The name of the weak light around the hero, under his head. The dark of the tunnel he digs dims it.</summary>
     public const string WeakLightName = "Light Around Hero";
@@ -78,7 +87,7 @@ public static class HeroBuilder
         SetupTools.SetField(freeze, "movement", movement);
         SetupTools.SetField(freeze, "look", look);
         SetupTools.SetField(freeze, "mouse", hero.AddComponent<MouseCatcher>());
-        SetupTools.SetField(freeze, "hands", hands);
+        UseHands(hero, hands);
         SetupTools.SetField(freeze, "heroAwake", GameAssets.HeroAwake);
         SetupTools.SetField(freeze, "playerCaught", GameAssets.PlayerCaught);
         SetupTools.SetField(freeze, "heroRecovered", GameAssets.HeroRecovered);
@@ -86,11 +95,31 @@ public static class HeroBuilder
         return hero;
     }
 
+    /// <summary>Makes the weak light around him fit a level that has lamps.</summary>
+    public static void WeakenTheLight(GameObject hero)
+    {
+        hero.transform.Find("Head/" + WeakLightName).GetComponent<Light>().color = LevelLightColor;
+        HopeLight light = hero.GetComponent<HopeLight>();
+        SetupTools.SetNumber(light, "rangeWithNoHope", LevelRangeWithNoHope);
+        SetupTools.SetNumber(light, "intensityWithNoHope", LevelIntensityWithNoHope);
+        SetupTools.SetNumber(light, "rangeWithFullHope", LevelRangeWithFullHope);
+        SetupTools.SetNumber(light, "intensityWithFullHope", LevelIntensityWithFullHope);
+        SetupTools.SetNumber(light, "followSpeed", AtOnce);
+    }
+
+    /// <summary>Tells his legs and the freezing which hands he has: the legs stand while the hands work, and the hands stop with the legs.</summary>
+    public static void UseHands(GameObject hero, params Interactor[] hands)
+    {
+        SetupTools.SetArray(hero.GetComponent<PlayerFreeze>(), "hands", hands);
+        SetupTools.SetArray(hero.GetComponent<FirstPersonMovement>(), "hands", hands);
+    }
+
     /// <summary>
     /// Connects the hero to the things of the finished scene. It is called last, when everything is built:
     /// his hands get every thing that can be used, and the pictures and markers that follow his eyes get his camera.
+    /// A thing with a key of its own (the blanket) is left out of what the action key uses.
     /// </summary>
-    public static void ConnectToScene(GameObject hero, Transform head)
+    public static void ConnectToScene(GameObject hero, Transform head, Interactable forOtherHands = null)
     {
         var things = new List<Object>();
         // Root by root and child by child, so the list has the same order in every build.
@@ -106,6 +135,7 @@ public static class HeroBuilder
                 SetupTools.SetField(marker, "view", head.GetComponent<Camera>());
             }
         }
+        things.Remove(forOtherHands);
         SetupTools.SetArray(hero.GetComponent<Interactor>(), "things", things.ToArray());
     }
 }

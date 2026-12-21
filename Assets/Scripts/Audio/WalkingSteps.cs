@@ -10,8 +10,10 @@ public class WalkingSteps : MonoBehaviour
     [Tooltip("One of these is picked at random for every step")]
     [SerializeField] private AudioClip[] steps;
 
+    [Tooltip("Seconds from one step to the next while walking")]
     [SerializeField] private float secondsBetweenSteps = 0.6f;
 
+    [Tooltip("The volume of a step, from 0 (silent) to 1 (full)")]
     [Range(0f, 1f)]
     [SerializeField] private float volume = 0.8f;
 
