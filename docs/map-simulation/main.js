@@ -82,7 +82,7 @@
   function read(v) { if (v === reads) return; if (v && (!story || story.ended || touring)) return; reads = v; $('story').hidden = !v; $('journal').setAttribute('aria-pressed', v); newsLeft = 0; for (const k in keys) keys[k] = false; rustle(); }
   function news(t) { $('news').textContent = t; newsLeft = 4; }
   { // the edges of the pages are torn, and every journal is torn in another way
-    const edge = [], jag = () => Math.random() * Math.random() * 9 + 'px', N = 46; for (let i = 0; i <= N; i++) edge.push(`${i / N * 100}% ${jag()}`); for (let i = 1; i <= N; i++) edge.push(`calc(100% - ${jag()}) ${i / N * 100}%`); for (let i = N; i >= 0; i--) edge.push(`${i / N * 100}% calc(100% - ${jag()})`); for (let i = N; i > 0; i--) edge.push(`${jag()} ${i / N * 100}%`); $('pages').style.clipPath = `polygon(${edge.join(',')})`;
+    const edge = [], jag = () => Math.random() * Math.random() * 9 + 'px', N = 46; for (let i = 0; i <= N; i++) edge.push(`${i / N * 100}% ${jag()}`); for (let i = 1; i <= N; i++) edge.push(`calc(100% - ${jag()}) ${i / N * 100}%`); for (let i = N; i >= 0; i--) edge.push(`${i / N * 100}% calc(100% - ${jag()})`); for (let i = N; i > 0; i--) edge.push(`${jag()} ${i / N * 100}%`); $('pages').style.clipPath = `polygon(${edge.join(',')})`; paintBlood($('blood'));
   }
 
   // ---- a guard's body
