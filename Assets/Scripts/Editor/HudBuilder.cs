@@ -62,6 +62,10 @@ public static class HudBuilder
     private static readonly Vector2 BatteryBarPosition = new Vector2(40f, -118f);
     // Under the battery: a level can have both.
     private static readonly Vector2 HungerBarPosition = new Vector2(40f, -150f);
+    // Under the hunger bar: what the eating key does now.
+    private static readonly Vector2 EatingHintPosition = new Vector2(40f, -176f);
+    private static readonly Vector2 EatingHintSize = new Vector2(460f, 32f);
+    private const int EatingHintFontSize = 24;
     private static readonly Vector2 BatteryBarSize = new Vector2(220f, 14f);
     private static readonly Vector2 BatteryLabelPosition = new Vector2(232f, 6f);
     private static readonly Vector2 BatteryLabelSize = new Vector2(460f, 26f);
@@ -214,7 +218,7 @@ public static class HudBuilder
         BuildBatteryBar(hud, built.Lamp, font);
         if (built.Hunger != null)
         {
-            BuildHungerBar(hud, built.Hunger, font);
+            BuildHungerBar(hud, built.Hunger, built.Eating, font);
         }
         BuildTaskList(hud, built, font);
         BuildMarkers(hud, level, built, font);
@@ -286,13 +290,19 @@ public static class HudBuilder
     }
 
     /// <summary>The food he has in him, under the lamp's battery.</summary>
-    private static void BuildHungerBar(GameObject hud, Hunger hunger, Font font)
+    private static void BuildHungerBar(GameObject hud, Hunger hunger, Eating eating, Font font)
     {
         AddSmallBar(hud, "Hunger Bar", HungerBarPosition, Color.white, font, out Image _, out Image fill, out Text label);
         HungerBar bar = hud.AddComponent<HungerBar>();
         SetupTools.SetField(bar, "hunger", hunger);
         SetupTools.SetField(bar, "fill", fill);
         SetupTools.SetField(bar, "label", label);
+
+        Text hintLabel = AddText(hud.transform, "Eating Hint", TopLeft, EatingHintPosition, EatingHintSize, font, EatingHintFontSize, TextAnchor.MiddleLeft);
+        hintLabel.color = HopeColor;
+        EatingHint hint = hud.AddComponent<EatingHint>();
+        SetupTools.SetField(hint, "eating", eating);
+        SetupTools.SetField(hint, "label", hintLabel);
     }
 
     /// <summary>A small bar at the top left, with words next to it.</summary>

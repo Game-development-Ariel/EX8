@@ -36,12 +36,13 @@ public static class MenuBuilder
         "W A S D    walk\n" +
         "E          use what is in front of you. Hold it to dig or to pray\n" +
         "SHIFT      stand still and listen for the guards\n" +
+        "R          eat or drink what you carry, or what you hid under the mattress\n" +
         "F          your lamp, on and off (from day 140)\n" +
         "ENTER      skip the opening, and go on after a day\n" +
         "ESC        pause\n\n" +
         "Do the tasks of the day, and come back to the mattress.\n" +
         "Stay out of the light of the guards and the cameras.\n" +
-        "On the mattress you are safe. In a quiet corner you can pray.\n" +
+        "On the mattress you are safe. You can pray there, and in the hiding places with the sign.\n" +
         "In your tunnel you need the lamp to dig. When steps come close: stop, light out, wait.\n" +
         "Hope keeps you moving. Do not let it run out.";
 

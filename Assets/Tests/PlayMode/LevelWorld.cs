@@ -15,6 +15,8 @@ public class LevelWorld
     public Hope Hope { get; }
     public Carrier Carrier { get; }
     public Lamp Lamp { get; }
+    public Hunger Hunger { get; }
+    public Eating Eating { get; }
     public LevelTasks Tasks { get; }
     public Mattress Mattress { get; }
     public DigSite DigSite { get; }
@@ -31,6 +33,8 @@ public class LevelWorld
         Hope = Hero.GetComponent<Hope>();
         Carrier = Hero.GetComponent<Carrier>();
         Lamp = Hero.GetComponent<Lamp>();
+        Hunger = Object.FindAnyObjectByType<Hunger>();
+        Eating = Hero.GetComponent<Eating>();
         Tasks = Object.FindAnyObjectByType<LevelTasks>();
         Mattress = Object.FindAnyObjectByType<Mattress>();
         DigSite = Object.FindAnyObjectByType<DigSite>();

@@ -21,6 +21,9 @@ public class LevelGame
     /// <summary>The hero's hunger. Null in a level without hunger.</summary>
     public Hunger Hunger;
 
+    /// <summary>The eating key, or null in a level without hunger.</summary>
+    public Eating Eating;
+
     /// <summary>The digging of the level. All three are null in a level with nothing to dig.</summary>
     public Interactable Spoon;
     public DigTunnel Tunnel;
@@ -134,7 +137,7 @@ public static class LevelGameBuilder
         built.Thinkers.Add(built.Tasks);
 
         built.Hunger = BuildHunger(level, game);
-        MealBuilder.Build(built, hero, head, pickups);
+        MealBuilder.Build(built, hero, head, stash, pickups);
         BuildRules(level, game, mattress, built);
         if (level.hasBreakingPoint)
         {
@@ -205,13 +208,13 @@ public static class LevelGameBuilder
         {
             Transform crate = LevelPropBuilder.Anchor(things, "Food", layout, tile);
             GameObject bread = LevelPropBuilder.Food(crate);
-            pickups.Add(MakePickup(crate.gameObject, bread, ItemKind.Food, level.foodAtStart > 0f ? "eat some bread and take the rest" : "take the bread", 0f, carrier));
+            pickups.Add(MakePickup(crate.gameObject, bread, ItemKind.Food, "take the bread", 0f, carrier));
         }
         foreach (Vector2Int tile in layout.FindAll(LevelLayout.Water))
         {
             GameObject crates = PropBuilder.WaterOnCrates(layout.TileCenter(tile), out GameObject bottle);
             crates.transform.SetParent(things, true);
-            pickups.Add(MakePickup(crates, bottle, ItemKind.Water, level.foodAtStart > 0f ? "drink some water and take the rest" : "take the water", 0f, carrier));
+            pickups.Add(MakePickup(crates, bottle, ItemKind.Water, "take the water", 0f, carrier));
         }
         foreach (Vector2Int tile in layout.FindAll(LevelLayout.Cable))
         {
@@ -401,7 +404,6 @@ public static class LevelGameBuilder
         SetupTools.SetField(task, "stash", stash);
         SetupTools.SetField(task, "carrier", carrier);
         SetupTools.SetText(task, "hint", "take the bread and the water with E, and bring them to the mattress");
-        SetupTools.SetField(task, "raisedWhenDone", GameAssets.FoodEaten);
         SetNeeds(task, pickups, (ItemKind.Food, 1), (ItemKind.Water, 1));
         return task;
     }
@@ -565,7 +567,6 @@ public static class LevelGameBuilder
         SetupTools.SetNumber(hunger, "atStart", level.foodAtStart);
         SetupTools.SetNumber(hunger, "lostPerMinute", level.foodLostPerMinute);
         SetupTools.SetField(hunger, "heroAwake", GameAssets.HeroAwake);
-        SetupTools.SetField(hunger, "foodEaten", GameAssets.FoodEaten);
         SetupTools.SetField(hunger, "levelWon", GameAssets.LevelWon);
         SetupTools.SetField(hunger, "dayLost", GameAssets.DayLost);
         return hunger;

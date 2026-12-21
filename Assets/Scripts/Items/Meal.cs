@@ -1,14 +1,14 @@
 using UnityEngine;
 
 /// <summary>
-/// Food or water that the hero tastes on the spot when he takes it. The rest goes home with him.
-/// It remembers the mouthfuls that were taken, so being caught and taking it again doesn't feed him twice.
+/// Bread or water the hero can eat or drink, on the same object as its Pickup. He tastes a few mouthfuls, and the rest stays:
+/// the task still counts it. It remembers the mouthfuls that were taken, so losing it and taking it again doesn't feed him twice.
 /// </summary>
-[RequireComponent(typeof(Interactable))]
+[RequireComponent(typeof(Pickup))]
 public class Meal : MonoBehaviour
 {
-    [Tooltip("The hero's meals: they show the hand and feed him")]
-    [SerializeField] private MealInHand hand;
+    [Tooltip("The words next to the eating key, for example: eat the bread")]
+    [SerializeField] private string prompt = "eat";
 
     [Tooltip("What is seen in his hand: a child of the head")]
     [SerializeField] private Transform shapeInHand;
@@ -22,7 +22,7 @@ public class Meal : MonoBehaviour
     [Tooltip("Where the shape is when it is at the mouth, as seen from the head")]
     [SerializeField] private Vector3 placeAtMouth;
 
-    [Tooltip("How many mouthfuls he takes")]
+    [Tooltip("How many mouthfuls it has")]
     [SerializeField] private int mouthfuls = 3;
 
     [Tooltip("How much every mouthful fills him, out of 100")]
@@ -31,43 +31,20 @@ public class Meal : MonoBehaviour
     [Tooltip("Raised at every mouthful. The sound listens to it")]
     [SerializeField] private GameEvent mouthfulTaken;
 
-    private Interactable thing;
-    private int taken;
-
+    public string Prompt => prompt;
     public Transform ShapeInHand => shapeInHand;
     public Transform Shrinks => shrinks;
     public Vector3 TurnAtMouth => turnAtMouth;
     public Vector3 PlaceAtMouth => placeAtMouth;
-    public int MouthfulsLeft => mouthfuls - taken;
-
-    private void Awake()
-    {
-        thing = GetComponent<Interactable>();
-    }
-
-    private void OnEnable()
-    {
-        thing.Used += Begin;
-    }
-
-    private void OnDisable()
-    {
-        thing.Used -= Begin;
-    }
+    public int Mouthfuls => mouthfuls;
+    public int MouthfulsTaken { get; private set; }
+    public int MouthfulsLeft => mouthfuls - MouthfulsTaken;
 
     /// <summary>One mouthful. Returns how much it fills him.</summary>
     public float TakeMouthful()
     {
-        taken++;
+        MouthfulsTaken++;
         mouthfulTaken.Raise();
         return foodInMouthful;
-    }
-
-    private void Begin()
-    {
-        if (MouthfulsLeft > 0)
-        {
-            hand.Eat(this);
-        }
     }
 }

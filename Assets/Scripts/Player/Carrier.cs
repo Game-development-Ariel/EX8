@@ -18,6 +18,9 @@ public class Carrier : MonoBehaviour
     /// <summary>How many things he carries right now.</summary>
     public int Count => carried.Count;
 
+    /// <summary>The things he carries right now, in the order he took them.</summary>
+    public IReadOnlyList<Pickup> Things => carried;
+
     /// <summary>How many things of one kind he carries right now.</summary>
     public int CountOf(ItemKind kind)
     {

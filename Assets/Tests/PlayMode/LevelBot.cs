@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// What every bot that plays a level has: the world it sees, its map, its hands on the keys, and its goals.
 /// At the earth of the tunnel a bot lights its lamp with the lamp key, and puts it out when it leaves.
-/// Each frame the test calls Tick. When the hero cannot move (asleep, caught, the day is over) the bot holds no key.
+/// When it is hungry it eats what it has. Each frame the test calls Tick. When the hero cannot move (asleep, caught, the day is over) the bot holds no key.
 /// A bot that inherits from this writes Think: what to do in a frame in which the hero can move.
 /// </summary>
 public abstract class LevelBot : IBot
@@ -67,6 +67,7 @@ public abstract class LevelBot : IBot
         {
             Think();
             KeepLamp();
+            EatWhenHungry();
         }
         Body.Send();
     }
@@ -117,6 +118,15 @@ public abstract class LevelBot : IBot
         {
             Body.TapLamp();
             nextLampTap = Time.time + SecondsBetweenLampTaps;
+        }
+    }
+
+    /// <summary>Taps the eating key while the hero is hungry and has something to eat. Most levels have no hunger.</summary>
+    private void EatWhenHungry()
+    {
+        if (World.Hunger != null && World.Hunger.IsHungry && World.Eating.Next != null)
+        {
+            Body.TapEat();
         }
     }
 

@@ -82,6 +82,7 @@
 * **עכבר:** מבט. הלחיצה הראשונה תופסת את העכבר, ו-Esc משחרר אותו.
 * **WASD או חצים:** הליכה.
 * **E:** להשתמש במה שמולך: לפתוח דלת, לקחת חפץ, לגעת בסימנים. בדברים שלוקחים זמן (לחפור, להזיז שקים, להתפלל) **מחזיקים** את E עד שהפס מתמלא. מה שנעשה עד עכשיו נשמר גם אם עוזבים באמצע.
+* **R:** לאכול או לשתות (ביום 23): ממה שביד, ועל המזרן גם ממה ששמור מתחתיו. תמיד נשאר חלק למשימה.
 * **F:** להדליק ולכבות את המנורה (מיום 140, אחרי שבונים אותה). במנהרה שהגיבור חופר אין אור אחר.
 * **Shift שמאלי (בעמידה):** להקשיב. כל עוד מקשיבים רואים סימן קטן בכיוון של כל שומר קרוב, גם מאחורי קיר.
 * **Esc או P:** חלון עצירה, עם הגדרות מהירות (עוצמת קול, מהירות עכבר, בהירות), Restart ו-Main menu.
@@ -423,7 +424,7 @@ flowchart LR
 | יש רק דרך אחת, היא גם הדרך של השומר, וכל יציאה עוברת מול אותה מצלמה | ארבע דרכים למחסן, ולכל אחת סכנה אחרת: מצלמה, שומר, חדר השומרים, או פיר צר ואיטי. שומר אחד מקיף את המפה פעם לכל כיוון, והשני הולך באמצע | [LevelDefaults](Assets/Scripts/Editor/LevelDefaults.cs), `EasyLayout` |
 | אחרי הרבה היתפסויות זוחלים, ועדיף להתחיל מחדש | אחרי 4 היתפסויות היום מתחיל מחדש. המספר מהחזון: 100 חיים, 25 לכל היתפסות | [LevelRound](Assets/Scripts/Game/LevelRound.cs) |
 | אין דרך מעניינת להחזיר תקווה | שני זיכרונות בפינות צדדיות (15 תקווה כל אחד), ופסוק חדש ליד סימני הספירה, שמחזיר לתפילה את מלוא הכוח | [HopeMemory](Assets/Scripts/Items/HopeMemory.cs), [VerseOnTheWall](Assets/Scripts/Player/VerseOnTheWall.cs), [Prayer](Assets/Scripts/Player/Prayer.cs) |
-| האוכל לא מרגיש חשוב | מד אוכל ומים. מתחילים מ-30, ומתחת ל-25 התקווה יורדת פי שניים. כשלוקחים לחם או מים, הגיבור אוכל או שותה במקום, והמד עולה עם כל ביס ולגימה. הבאת שניהם למזרן ממלאת אותו | [Hunger](Assets/Scripts/Game/Hunger.cs), [Meal](Assets/Scripts/Items/Meal.cs), [MealInHand](Assets/Scripts/Player/MealInHand.cs), [HungerRules](Assets/Scripts/Game/HungerRules.cs), [HungerBar](Assets/Scripts/UI/HungerBar.cs) |
+| האוכל לא מרגיש חשוב | מד אוכל ומים. מתחילים מ-30, ומתחת ל-25 התקווה יורדת פי שניים. לוקחים לחם או מים עם E, ובוחרים מתי לאכול ולשתות עם R: בדרך, או מאוחר יותר ממה ששמור במזרן. המד עולה עם כל ביס ולגימה | [Hunger](Assets/Scripts/Game/Hunger.cs), [Eating](Assets/Scripts/Player/Eating.cs), [Meal](Assets/Scripts/Items/Meal.cs), [MealInHand](Assets/Scripts/Player/MealInHand.cs), [HungerRules](Assets/Scripts/Game/HungerRules.cs), [HungerBar](Assets/Scripts/UI/HungerBar.cs) |
 | עומדים צמוד לקיר ליד השומר והוא לא רואה | השומר מרגיש מי שקרוב אליו (עד 1.6 מטר), לפניו או לצידו. לא מאחוריו, ולא בגומחת מסתור | [GuardVision](Assets/Scripts/Guard/GuardVision.cs), [HidingPlaces](Assets/Scripts/Guard/HidingPlaces.cs) |
 | אפשר להתפלל סתם באמצע המפה, בלי שום סימן | מתפללים רק על המזרן ובמקומות המסתור (ברמה הקשה: רק על המזרן, כמו בחזון). בכל מקום כזה חרוטים על הקיר מגן דוד והמילים "כאן שקט", עם אור חם. כששומר קרוב כתוב "someone is too close to pray" | [QuietPlace](Assets/Scripts/Level/QuietPlace.cs), [LevelPropBuilder](Assets/Scripts/Editor/LevelPropBuilder.cs), `PrayerSigns` |
 | לא ברור למה נתפסתי | ליד פס התקווה כתובה הסיבה, למשל "caught 2 of 4: a camera saw me". הסיבה מופיעה בכל שלוש הרמות | [LastCatch](Assets/Scripts/Game/LastCatch.cs) |

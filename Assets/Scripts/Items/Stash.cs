@@ -11,9 +11,11 @@ public class Stash : MonoBehaviour
 {
     [SerializeField] private Carrier carrier;
 
-    // How many things of every kind are hidden.
-    private readonly Dictionary<ItemKind, int> counts = new Dictionary<ItemKind, int>();
+    private readonly List<Pickup> hidden = new List<Pickup>();
     private Mattress mattress;
+
+    /// <summary>The things that are hidden here. He can eat from the food without losing it for the task.</summary>
+    public IReadOnlyList<Pickup> Things => hidden;
 
     /// <summary>Raised when something new is hidden.</summary>
     public event Action Changed;
@@ -25,17 +27,19 @@ public class Stash : MonoBehaviour
 
     public int Count(ItemKind kind)
     {
-        return counts.TryGetValue(kind, out int count) ? count : 0;
+        int count = 0;
+        foreach (Pickup pickup in hidden)
+        {
+            count += pickup.Kind == kind ? 1 : 0;
+        }
+        return count;
     }
 
     private void Update()
     {
         if (carrier.Count > 0 && mattress.HeroIsOnIt)
         {
-            foreach (Pickup pickup in carrier.GiveEverything())
-            {
-                counts[pickup.Kind] = Count(pickup.Kind) + 1;
-            }
+            hidden.AddRange(carrier.GiveEverything());
             Changed?.Invoke();
         }
     }

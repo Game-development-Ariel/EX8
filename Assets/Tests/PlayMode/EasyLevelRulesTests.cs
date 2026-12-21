@@ -1,6 +1,7 @@
 using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -93,40 +94,89 @@ public class EasyLevelRulesTests
         Assert.IsFalse(hunger.IsHungry);
         yield return new WaitForSeconds(SecondsUntilHungry);
         Assert.IsTrue(hunger.IsHungry);
-        GameFiles.Event("FoodEaten").Raise();
+        hunger.Feed(HungerRules.Full);
         Assert.IsFalse(hunger.IsHungry);
     }
 
     [UnityTest]
-    public IEnumerator EveryBreadAndWaterFillsHimOnTheSpotAndOnlyOnce()
+    public IEnumerator HeKeepsTheFoodUnderTheMattressAndEatsOnlyWithTheKey()
     {
         Hunger hunger = Object.FindAnyObjectByType<Hunger>();
+        Eating eating = Object.FindAnyObjectByType<Eating>();
+        Stash stash = Object.FindAnyObjectByType<Stash>();
         Meal[] meals = Object.FindObjectsByType<Meal>(FindObjectsSortMode.None);
         Assert.AreEqual(2, meals.Length, "Bread and water.");
+        Assert.IsNull(eating.Next, "He has nothing yet.");
+
+        // He is on the mattress, so what he takes is hidden at once.
+        float before = hunger.Part;
         foreach (Meal meal in meals)
         {
-            float before = hunger.Part;
-            Use(meal);
-            yield return new WaitForSeconds(SecondsOfAMeal);
-            Assert.Greater(hunger.Part, before);
-            Assert.AreEqual(0, meal.MouthfulsLeft);
-            Assert.IsFalse(meal.ShapeInHand.gameObject.activeSelf, "The hand is down again.");
+            meal.GetComponent<Interactable>().Hold(1f);
         }
-
-        // A catch puts back what he carried.
-        meals[0].GetComponent<Pickup>().PutBack();
-        yield return null;
-        float afterTheCatch = hunger.Part;
-        Use(meals[0]);
         yield return new WaitForSeconds(SecondsOfAMeal);
-        Assert.LessOrEqual(hunger.Part, afterTheCatch, "Taking it again after a catch doesn't feed him twice.");
+        Assert.AreEqual(meals.Length, stash.Things.Count);
+        Assert.LessOrEqual(hunger.Part, before, "Taking and hiding doesn't feed him.");
+
+        using (var input = new FakeInput())
+        {
+            for (int i = 0; i < meals.Length; i++)
+            {
+                Meal next = eating.Next;
+                before = hunger.Part;
+                yield return Press(input, Key.R);
+                Assert.IsTrue(next.ShapeInHand.gameObject.activeSelf, "The food is in his hand.");
+                yield return new WaitForSeconds(SecondsOfAMeal);
+                Assert.Greater(hunger.Part, before);
+                Assert.AreEqual(0, next.MouthfulsLeft);
+                Assert.IsFalse(next.ShapeInHand.gameObject.activeSelf, "The hand is down again.");
+            }
+        }
+        Assert.IsNull(eating.Next, "He ate it all.");
+        Assert.AreEqual(meals.Length, stash.Things.Count, "The task still counts it.");
     }
 
-    private static void Use(Meal meal)
+    [UnityTest]
+    public IEnumerator HeEatsFromHisHandsOnTheWayAndACatchDoesNotFillTheFoodAgain()
     {
-        Interactable thing = meal.GetComponent<Interactable>();
-        Assert.IsTrue(thing.enabled);
-        thing.Hold(1f);
+        Eating eating = Object.FindAnyObjectByType<Eating>();
+        Carrier carrier = eating.GetComponent<Carrier>();
+        Meal meal = Object.FindAnyObjectByType<Meal>();
+        // Nobody catches him in the middle of the test.
+        foreach (GuardVision eyes in Object.FindObjectsByType<GuardVision>(FindObjectsSortMode.None))
+        {
+            eyes.enabled = false;
+        }
+        // Far from the mattress, so the food stays in his hands. A body that is on would pull him back.
+        CharacterController body = eating.GetComponent<CharacterController>();
+        body.enabled = false;
+        eating.transform.position = meal.transform.position;
+        body.enabled = true;
+        meal.GetComponent<Interactable>().Hold(1f);
+        yield return null;
+        Assert.AreEqual(1, carrier.Count);
+        Assert.AreEqual(meal, eating.Next);
+
+        using (var input = new FakeInput())
+        {
+            yield return Press(input, Key.R);
+            yield return new WaitForSeconds(SecondsOfAMeal);
+        }
+        Assert.AreEqual(1, carrier.Count, "The rest stays in his hands.");
+        GameFiles.Event(GameFiles.PlayerCaught).Raise();
+        yield return null;
+        Assert.IsTrue(meal.GetComponent<Pickup>().IsInItsPlace);
+        Assert.AreEqual(0, meal.MouthfulsLeft, "Taking it again after a catch doesn't feed him twice.");
+    }
+
+    private static IEnumerator Press(FakeInput input, Key key)
+    {
+        input.Hold(key);
+        yield return null;
+        yield return null;
+        input.Hold();
+        yield return null;
+        yield return null;
     }
 
     private void CountLostDay()

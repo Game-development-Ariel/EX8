@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Builds the eating and the drinking of a level with hunger: the bread and the bottle in the hero's hand, and the meal
-/// on every bread and water he can take. The movement itself is in MealInHand.
+/// Builds the eating and the drinking of a level with hunger: the bread and the bottle in the hero's hand, the key
+/// that eats, and the meal on every bread and water he can take. The movement itself is in MealInHand.
 /// </summary>
 public static class MealBuilder
 {
@@ -26,8 +26,8 @@ public static class MealBuilder
     private static readonly Vector3 FistOnBread = new Vector3(0.07f, -0.05f, 0.01f);
     private static readonly Vector3 FistOnBottle = new Vector3(0.03f, 0.08f, 0f);
 
-    /// <summary>Lets the hero eat and drink what he takes. Nothing is built in a level without hunger.</summary>
-    public static void Build(LevelGame built, GameObject hero, Transform head, List<Pickup> pickups)
+    /// <summary>Lets the hero eat and drink what he carries and what he hid. Nothing is built in a level without hunger.</summary>
+    public static void Build(LevelGame built, GameObject hero, Transform head, Stash stash, List<Pickup> pickups)
     {
         if (built.Hunger == null)
         {
@@ -36,6 +36,11 @@ public static class MealBuilder
         MealInHand hand = hero.AddComponent<MealInHand>();
         SetupTools.SetField(hand, "hunger", built.Hunger);
         SetupTools.SetField(hand, "playerCaught", GameAssets.PlayerCaught);
+        built.Eating = hero.AddComponent<Eating>();
+        SetupTools.SetField(built.Eating, "carrier", built.Carrier);
+        SetupTools.SetField(built.Eating, "stash", stash);
+        SetupTools.SetField(built.Eating, "mattress", stash.GetComponent<Mattress>());
+        SetupTools.SetField(built.Eating, "hand", hand);
 
         Transform bread = InHand(head, "Bread in Hand", FistOnBread);
         Transform loaf = SetupTools.Child(bread, "Loaf").transform;
@@ -49,19 +54,19 @@ public static class MealBuilder
         {
             if (pickup.Kind == ItemKind.Food)
             {
-                AddMeal(pickup, hand, bread, loaf, BreadTurn, BreadAtMouth, GameAssets.BiteTaken);
+                AddMeal(pickup, "eat the bread", bread, loaf, BreadTurn, BreadAtMouth, GameAssets.BiteTaken);
             }
             else if (pickup.Kind == ItemKind.Water)
             {
-                AddMeal(pickup, hand, bottle, null, BottleTurn, BottleAtMouth, GameAssets.GulpTaken);
+                AddMeal(pickup, "drink the water", bottle, null, BottleTurn, BottleAtMouth, GameAssets.GulpTaken);
             }
         }
     }
 
-    private static void AddMeal(Pickup pickup, MealInHand hand, Transform shape, Transform shrinks, Vector3 turn, Vector3 place, GameEvent mouthfulTaken)
+    private static void AddMeal(Pickup pickup, string prompt, Transform shape, Transform shrinks, Vector3 turn, Vector3 place, GameEvent mouthfulTaken)
     {
         Meal meal = pickup.gameObject.AddComponent<Meal>();
-        SetupTools.SetField(meal, "hand", hand);
+        SetupTools.SetText(meal, "prompt", prompt);
         SetupTools.SetField(meal, "shapeInHand", shape);
         SetupTools.SetField(meal, "shrinks", shrinks);
         SetupTools.SetVector(meal, "turnAtMouth", turn);

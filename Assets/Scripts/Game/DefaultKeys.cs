@@ -27,6 +27,10 @@ public static class DefaultKeys
     public const string Listen = "<Keyboard>/leftShift";
     public const string PadListen = "<Gamepad>/leftShoulder";
 
+    // Eating and drinking what he has.
+    public const string Eat = "<Keyboard>/r";
+    public const string PadEat = "<Gamepad>/buttonEast";
+
     // The hero's own lamp, on and off.
     public const string Lamp = "<Keyboard>/f";
     public const string PadLamp = "<Gamepad>/buttonNorth";

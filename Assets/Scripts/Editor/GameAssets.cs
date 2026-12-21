@@ -144,7 +144,6 @@ public static class GameAssets
     public static GameEvent DayLost => Event("DayLost");
     public static GameEvent ItemTaken => Event("ItemTaken");
     public static GameEvent TaskDone => Event("TaskDone");
-    public static GameEvent FoodEaten => Event("FoodEaten");
     public static GameEvent BiteTaken => Event("BiteTaken");
     public static GameEvent GulpTaken => Event("GulpTaken");
     public static GameEvent MemoryFound => Event("MemoryFound");

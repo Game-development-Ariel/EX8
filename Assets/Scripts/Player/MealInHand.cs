@@ -1,11 +1,9 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// The hero eats and drinks: his hand brings the food to his mouth, and every mouthful fills him a little.
-/// He can walk meanwhile, because the guards don't wait. When he takes water while he still eats, he drinks right after.
-/// Being caught ends the meal, and the mouthfuls he didn't take are lost.
+/// He can walk meanwhile, because the guards don't wait. Being caught ends the meal, and the mouthfuls he didn't take stay in the food.
 /// </summary>
 public class MealInHand : MonoBehaviour
 {
@@ -25,8 +23,9 @@ public class MealInHand : MonoBehaviour
     [Range(0f, 1f)]
     [SerializeField] private float smallestSize = 0.45f;
 
-    private readonly Queue<Meal> waiting = new Queue<Meal>();
     private Meal current;
+
+    public bool IsEating => current != null;
 
     private void OnEnable()
     {
@@ -38,19 +37,19 @@ public class MealInHand : MonoBehaviour
         playerCaught.Unsubscribe(StopEating);
     }
 
+    /// <summary>Starts a meal, if his mouth is not full.</summary>
     public void Eat(Meal meal)
     {
-        waiting.Enqueue(meal);
-        if (current == null)
+        if (!IsEating)
         {
-            StartCoroutine(EatEverything());
+            current = meal;
+            StartCoroutine(EatCurrent());
         }
     }
 
     private void StopEating()
     {
         StopAllCoroutines();
-        waiting.Clear();
         if (current != null)
         {
             current.ShapeInHand.gameObject.SetActive(false);
@@ -58,18 +57,9 @@ public class MealInHand : MonoBehaviour
         }
     }
 
-    private IEnumerator EatEverything()
+    private IEnumerator EatCurrent()
     {
-        while (waiting.Count > 0)
-        {
-            current = waiting.Dequeue();
-            yield return EatOne(current);
-            current = null;
-        }
-    }
-
-    private IEnumerator EatOne(Meal meal)
-    {
+        Meal meal = current;
         int count = meal.MouthfulsLeft;
         int taken = 0;
         meal.ShapeInHand.gameObject.SetActive(true);
@@ -82,7 +72,7 @@ public class MealInHand : MonoBehaviour
                 taken++;
                 hunger.Feed(meal.TakeMouthful());
             }
-            Pose(meal, part, taken, count);
+            Pose(meal, part, count);
             yield return null;
         }
         while (taken < count)
@@ -91,9 +81,10 @@ public class MealInHand : MonoBehaviour
             hunger.Feed(meal.TakeMouthful());
         }
         meal.ShapeInHand.gameObject.SetActive(false);
+        current = null;
     }
 
-    private void Pose(Meal meal, float part, int taken, int count)
+    private void Pose(Meal meal, float part, int count)
     {
         float raised = MealMotion.Raised(part);
         // One soft push toward the mouth for every mouthful.
@@ -102,7 +93,7 @@ public class MealInHand : MonoBehaviour
         meal.ShapeInHand.localRotation = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(meal.TurnAtMouth), raised);
         if (meal.Shrinks != null)
         {
-            meal.Shrinks.localScale = Vector3.one * MealMotion.SizeLeft(taken, count, smallestSize);
+            meal.Shrinks.localScale = Vector3.one * MealMotion.SizeLeft(meal.MouthfulsTaken, meal.Mouthfuls, smallestSize);
         }
     }
 }

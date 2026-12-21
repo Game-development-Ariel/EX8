@@ -2,8 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// How much food and water the hero has in him. It goes down with time, and while he is hungry his hope falls faster.
-/// Every mouthful on the way fills him a little, and bringing food and water home fills him all the way.
-/// This is why the food is worth the danger.
+/// Only eating and drinking fill him. This is why the food is worth the danger.
 /// </summary>
 public class Hunger : MonoBehaviour
 {
@@ -14,9 +13,6 @@ public class Hunger : MonoBehaviour
     [SerializeField] private float lostPerMinute = 5f;
 
     [SerializeField] private GameEvent heroAwake;
-
-    [Tooltip("Raised when the food and the water are home")]
-    [SerializeField] private GameEvent foodEaten;
 
     [Tooltip("The end of the level: from here on nothing changes")]
     [SerializeField] private GameEvent levelWon;
@@ -41,7 +37,6 @@ public class Hunger : MonoBehaviour
     private void OnEnable()
     {
         heroAwake.Subscribe(Begin);
-        foodEaten.Subscribe(Eat);
         levelWon.Subscribe(Stop);
         dayLost.Subscribe(Stop);
     }
@@ -49,7 +44,6 @@ public class Hunger : MonoBehaviour
     private void OnDisable()
     {
         heroAwake.Unsubscribe(Begin);
-        foodEaten.Unsubscribe(Eat);
         levelWon.Unsubscribe(Stop);
         dayLost.Unsubscribe(Stop);
     }
@@ -68,11 +62,6 @@ public class Hunger : MonoBehaviour
     private void Stop()
     {
         isRunning = false;
-    }
-
-    private void Eat()
-    {
-        food = HungerRules.Full;
     }
 
     private void Update()
