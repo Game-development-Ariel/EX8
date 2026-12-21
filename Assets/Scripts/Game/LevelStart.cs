@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Starts a level that has no opening film. As soon as the scene runs it raises OpeningFinished, the event the film raises
-/// in the tutorial, so the same parts wake up: the eyes start to open, the guards start walking and the bulbs hum.
+/// in the tutorial, so the same parts wake up: the eyes start to open and the guards start walking.
 /// When the eyes are open it raises HeroAwake, and the player controls the hero (there are no frozen days in a level).
 /// </summary>
 public class LevelStart : MonoBehaviour

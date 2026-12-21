@@ -157,6 +157,7 @@ public static class GameAssets
     public static GameEvent LampBuilt => Event("LampBuilt");
     public static GameEvent PowerOut => Event("PowerOut");
     public static GameEvent PowerBack => Event("PowerBack");
+    public static GameEvent LeverPulled => Event("LeverPulled");
     public static GameEvent CellCheckComing => Event("CellCheckComing");
     public static GameEvent LampSwitched => Event("LampSwitched");
 

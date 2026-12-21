@@ -137,7 +137,7 @@ public static class PropBuilder
     }
 
     /// <summary>
-    /// A bulb that hangs from the ceiling on a wire: the glass, the light with its flicker, a soft halo and a quiet hum.
+    /// A bulb that hangs from the ceiling on a wire: the glass, the light with its flicker, and a soft halo.
     /// Shadows cost a lot for a light that shines all around, so a level with many bulbs builds most of them without.
     /// </summary>
     public static void Bulb(Transform parent, Vector3 floorPlace, float ceilingHeight, bool castShadows = true)
@@ -161,7 +161,11 @@ public static class PropBuilder
         light.intensity = BulbIntensity;
         light.shadows = castShadows ? LightShadows.Soft : LightShadows.None;
         bulb.AddComponent<LightFlicker>();
+    }
 
+    /// <summary>The quiet hum of a bulb. Only the tutorial has it: in the levels the music is the bed of the sound.</summary>
+    public static void AddHum(GameObject bulb)
+    {
         AudioSource hum = bulb.AddComponent<AudioSource>();
         hum.clip = GameAssets.Sound("CameraHum");
         hum.loop = true;

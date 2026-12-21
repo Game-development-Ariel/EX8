@@ -13,7 +13,6 @@ using UnityEngine;
 public static class LevelSceneBuilder
 {
     private const string MeshesFolder = "Assets/Meshes/";
-    private const float AmbienceVolume = 0.45f;
     // A negative angle swings the cell door away from the cell, into the corridor.
     private const float CellDoorOpenAngle = -100f;
     // The electrical room's door stands open this wide, as wide as the cell door swings when it opens.
@@ -196,8 +195,8 @@ public static class LevelSceneBuilder
         StopAtTheEndOfTheDay(game, eyes);
         SetupTools.SetField(danger, "team", Object.FindAnyObjectByType<GuardTeam>());
         HeroBuilder.WeakenTheLight(hero);
-        BuildSounds(danger, Object.FindAnyObjectByType<DigSite>(), built.Hope);
         HudBuilder.BuildForLevel(game, danger, level, built);
+        LevelSoundBuilder.Build(danger, head, built);
         HeroBuilder.ConnectToScene(hero, head, built.Blanket);
         SceneryBuilder.LightOnlyWhatIsReached(layout, lamps, tunnel.transform);
 
@@ -392,37 +391,5 @@ public static class LevelSceneBuilder
         {
             SetupTools.SetArray(cut, "hidden", new Object[] { glow.gameObject });
         }
-    }
-
-    private static void BuildSounds(DangerMeter danger, DigSite digSite, Hope hope)
-    {
-        var sounds = new GameObject("Sounds");
-        AudioSource ambience = SceneBuilder.AddSource(sounds.transform, "Ambience", GameAssets.Sound("Ambience"), AmbienceVolume);
-        SetupTools.SetField(ambience.gameObject.AddComponent<LoopOnEvent>(), "gameEvent", GameAssets.OpeningFinished);
-
-        AudioSource heart = SceneBuilder.AddSource(sounds.transform, "Heartbeat", GameAssets.Sound("Heartbeat"), 0f);
-        SetupTools.SetField(heart.gameObject.AddComponent<Heartbeat>(), "danger", danger);
-
-        // The spoon in the earth, the earth that falls, the stones and his breath.
-        if (digSite != null)
-        {
-            DigBuilder.BuildSounds(sounds.transform, digSite, hope);
-        }
-
-        GameObject effects = SceneBuilder.AddSource(sounds.transform, "Effects", null, 1f).gameObject;
-        SceneBuilder.AddSound(effects, GameAssets.OpeningFinished, "Wake");
-        SceneBuilder.AddSound(effects, GameAssets.PlayerCaught, GameAssets.BeatingSound);
-        SceneBuilder.AddSound(effects, GameAssets.DoorOpened, "CrateTouch");
-        SceneBuilder.AddSound(effects, GameAssets.ItemTaken, "CrateTouch");
-        SceneBuilder.AddSound(effects, GameAssets.TaskDone, "Memory");
-        SceneBuilder.AddSound(effects, GameAssets.Prayed, "Memory");
-        SceneBuilder.AddSound(effects, GameAssets.MemoryFound, "Memory");
-        SceneBuilder.AddSound(effects, GameAssets.VerseCarved, "DigKnock1");
-        SceneBuilder.AddSound(effects, GameAssets.BiteTaken, "Bite");
-        SceneBuilder.AddSound(effects, GameAssets.GulpTaken, "Gulp");
-        SceneBuilder.AddSound(effects, GameAssets.LampBuilt, "Click");
-        SceneBuilder.AddSound(effects, GameAssets.LampSwitched, "Click");
-        SceneBuilder.AddSound(effects, GameAssets.PowerOut, "Rumble");
-        SceneBuilder.AddSound(effects, GameAssets.LevelWon, "Win");
     }
 }

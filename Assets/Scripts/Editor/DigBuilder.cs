@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Builds the digging of a level on top of its map: a block of earth on every meter that is not dug yet (with its rough face,
 /// sometimes a stone, and the heap it leaves), the spoon that waits in the hole, the tunnel as a dark place behind a cloth,
-/// the guards' ears at its mouth, the hero's hand with the spoon, the earth that flies, and the sounds.
+/// the guards' ears at its mouth, the hero's hand with the spoon, and the earth that flies.
 /// LevelGameBuilder calls it for a level whose map has earth to dig.
 /// </summary>
 public static class DigBuilder
@@ -46,19 +46,6 @@ public static class DigBuilder
     private const float RootFirstLean = 70f;
     private const float RootLeanStep = 9f;
     private const float RootTurnStep = 37f;
-
-    // ---- the digging sounds: how loud each kind is, from 0 to 1
-    private const float ScrapeVolume = 0.55f;
-    private const float FallVolume = 0.4f;
-    private const float StoneTickVolume = 0.6f;
-    private const float StoneKnockVolume = 0.55f;
-    private const float ThudVolume = 0.6f;
-    private const float RootCrackVolume = 0.8f;
-    private const float BreathVolume = 0.45f;
-
-    // The names of the fields of a SoundSet, as the script calls them.
-    private const string ClipsField = "clips";
-    private const string VolumeField = "volume";
 
     /// <summary>
     /// Builds the digging. toDig are the tiles of earth in the order they are dug, and steps is the number of steps
@@ -317,49 +304,5 @@ public static class DigBuilder
         SetupTools.SetField(debris, "lamp", lamp);
         SetupTools.SetField(debris, "crumbs", DigPropBuilder.Crumbs(site, earth));
         SetupTools.SetField(debris, "dust", DigPropBuilder.Dust(site));
-    }
-
-    /// <summary>The sounds of the digging, under the scene's sounds: three places to play from, and the recordings of every kind.</summary>
-    public static void BuildSounds(Transform sounds, DigSite digSite, Hope hope)
-    {
-        GameObject digging = SetupTools.Child(sounds, "Digging");
-        DiggingSound sound = digging.AddComponent<DiggingSound>();
-        SetupTools.SetField(sound, "digSite", digSite);
-        SetupTools.SetField(sound, "strokes", digSite.GetComponent<DigStrokes>());
-        SetupTools.SetField(sound, "hope", hope);
-        SetupTools.SetField(sound, "hits", Source(digging.transform, "Hits"));
-        SetupTools.SetField(sound, "falls", Source(digging.transform, "Falling Earth"));
-        SetupTools.SetField(sound, "breaths", Source(digging.transform, "Breath"));
-
-        SetSounds(sound, "scrape", ScrapeVolume, "DigScrape1", "DigScrape2", "DigScrape3", "DigScrape4", "DigScrape5", "DigScrape6");
-        SetSounds(sound, "rootScrape", ScrapeVolume, "DigRoot1", "DigRoot2", "DigRoot3");
-        SetSounds(sound, "earthFall", FallVolume, "DigFall1", "DigFall2", "DigFall3", "DigFall4");
-        SetSounds(sound, "stoneTick", StoneTickVolume, "DigClink1", "DigClink2", "DigClink3");
-        SetSounds(sound, "stoneKnock", StoneKnockVolume, "DigKnock1", "DigKnock2", "DigKnock3");
-        SetSounds(sound, "thud", ThudVolume, "DigThud1", "DigThud2");
-        SetSounds(sound, "rootCrack", RootCrackVolume, "DigRootCrack");
-        SetSounds(sound, "breath", BreathVolume, "DigBreath1", "DigBreath2", "DigBreath3");
-    }
-
-    private static AudioSource Source(Transform parent, string name)
-    {
-        AudioSource source = SetupTools.Child(parent, name).AddComponent<AudioSource>();
-        source.playOnAwake = false;
-        return source;
-    }
-
-    /// <summary>Fills one SoundSet of a script: its recordings, by name, and how loud it is.</summary>
-    private static void SetSounds(Object target, string field, float volume, params string[] clipNames)
-    {
-        var fields = new SerializedObject(target);
-        SerializedProperty set = fields.FindProperty(field);
-        SerializedProperty clips = set.FindPropertyRelative(ClipsField);
-        clips.arraySize = clipNames.Length;
-        for (int i = 0; i < clipNames.Length; i++)
-        {
-            clips.GetArrayElementAtIndex(i).objectReferenceValue = GameAssets.Sound(clipNames[i]);
-        }
-        set.FindPropertyRelative(VolumeField).floatValue = volume;
-        fields.ApplyModifiedPropertiesWithoutUndo();
     }
 }

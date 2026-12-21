@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -27,6 +28,9 @@ public class MealInHand : MonoBehaviour
 
     public bool IsEating => current != null;
 
+    /// <summary>Raised when a meal starts. The sound listens to it.</summary>
+    public event Action<Meal> Started;
+
     private void OnEnable()
     {
         playerCaught.Subscribe(StopEating);
@@ -43,6 +47,7 @@ public class MealInHand : MonoBehaviour
         if (!IsEating)
         {
             current = meal;
+            Started?.Invoke(meal);
             StartCoroutine(EatCurrent());
         }
     }

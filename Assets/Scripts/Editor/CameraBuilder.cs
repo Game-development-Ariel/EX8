@@ -24,9 +24,6 @@ public static class CameraBuilder
     private const float BeamLength = 2f;
     public const string BeamName = "Beam";
 
-    private const float HumVolume = 0.15f;
-    private const float HumMaxDistance = 7f;
-
     /// <summary>
     /// Builds a camera on the wall tile, facing the open tile next to it. Returns its eyes, for the danger meter.
     /// The camera's number in the level (0, 1, 2...) sets where it starts in its sweep, so the cameras don't turn together.
@@ -80,16 +77,6 @@ public static class CameraBuilder
         var visionFields = new UnityEditor.SerializedObject(vision);
         visionFields.FindProperty("walls").intValue = LayerMask.GetMask(GameAssets.WallsLayer);
         visionFields.ApplyModifiedPropertiesWithoutUndo();
-
-        AudioSource hum = camera.AddComponent<AudioSource>();
-        hum.clip = GameAssets.Sound("CameraHum");
-        hum.loop = true;
-        hum.volume = HumVolume;
-        hum.spatialBlend = 1f;
-        hum.rolloffMode = AudioRolloffMode.Linear;
-        hum.maxDistance = HumMaxDistance;
-        hum.playOnAwake = false;
-        SetupTools.SetField(camera.AddComponent<LoopOnEvent>(), "gameEvent", GameAssets.OpeningFinished);
         return vision;
     }
 }
