@@ -9,7 +9,7 @@ const STORY = {
     opening: 'יום 23. היום אין מגש. אם לא אצא, לא אוכל. וביומן כתוב: ״גם אנחנו ספרנו. תמצא אותנו.״',
     steps: [
       { id: 'wind', text: 'לבדוק את האבנים בקיר התא', why: 'נושבת משם רוח. מאיפה היא באה?', at: [4, 7], hold: 1, say: 'יש חלל מאחורי האבנים. בידיים זה לא יזוז, צריך כלי.' },
-      { id: 'marks', text: 'למצוא את סימני הספירה', why: 'ביומן כתוב: ״גם אנחנו ספרנו. תמצא אותנו.״ הם במעבר שנגמר בקיר. שומר בא להאיר לשם, ואין משם יציאה אחרת. לא להתעכב.', at: DEAD_END, hold: 1, verse: true, hope: 10, say: 'קווים בקיר. מישהו ספר כאן את הימים. ״גם כי אלך בגיא צלמות לא אירא רע, כי אתה עמדי״' },
+      { id: 'marks', text: 'למצוא את סימני הספירה', why: 'ביומן כתוב: ״גם אנחנו ספרנו. תמצא אותנו.״ הם במעבר שנגמר בקיר. שומר בא להאיר לשם, ואין משם יציאה אחרת. לא להתעכב.', at: DEAD_END, hold: 1, verse: true, hope: 10, say: 'קווים בקיר. מישהו ספר כאן את הימים.' },
       { id: 'bread', text: 'לקחת לחם מהמחסן', why: 'אתה רעב, ורעב מפיל את התקווה פי שניים מהר.', at: [17, 25.6], tap: true, after: ['wind'], prop: ['bread', 17, .55, 26.15], say: 'לחם. R לאכול עכשיו, או לשמור לקופסה שבתא.' },
       { id: 'water', text: 'לקחת מים מהמחסן', why: 'מים לא מלוחים. גם הם נשמרים בקופסה.', at: [19, 25.6], tap: true, after: ['wind'], prop: ['water', 19, .55, 26.15], say: 'מים. R לשתות עכשיו, או לשמור לקופסה שבתא.' },
       { id: 'spade', text: 'למצוא את חפירה במנהרה', why: 'במעבר הצר בין האולם למחסן חפרו פעם. אולי נשאר שם כלי. בלעדיו האבנים בתא לא יזוזו.', at: [11, 21.4], tap: true, after: ['wind'], prop: ['spade', 11.24, 0, 21.4], say: 'את חפירה מתקפלת. מי שחפר כאן השאיר אותה. עכשיו יש במה לפתוח את הקיר.' },
@@ -42,7 +42,7 @@ const STORY = {
       { id: 'root', text: 'לשבור את השורש', why: 'המטר האחרון.', at: [1, 26.2], hold: 5, after: ['dig'], noise: true, opens: '1,27', say: 'מרגישים אוויר קר.' },
       { id: 'out', text: 'לצאת', why: 'השמיים.', at: [1, 28], hold: 0, after: ['root'] },
     ],
-    end: 'השקט של המנהרה מתחלף ברוח קרירה. מעליך שמיים של לילה, וכוכבים.\n״מן המיצר קראתי יה, ענני במרחב יה״',
+    end: 'השקט של המנהרה מתחלף ברוח קרירה. מעליך שמיים של לילה, וכוכבים.',
   },
 };
 const DIG_WAY = [[5, 21], [5, 22], [5, 23], [5, 24], [5, 25], [5, 26], [4, 26], [3, 26], [2, 26], [1, 26]];
@@ -59,9 +59,9 @@ const REPAIR_SECONDS = 8;
 // Hope, food, light and bombings: the numbers of the game, from Assets/Data/Levels and HopeStates.cs, HungerRules.cs, PrayerRules.cs.
 // caught is the price of a catch, and catches is how many of them lose the day (0: never). bombs is the seconds between two bombings, and out is how long the power falls.
 const HOPE = {
-  23:  { start: 50, most: 90, caught: 5,  catches: 4, whisper: 4, wait: 60,  quiet: true,  battery: 0,  bombs: 0,  out: 0, verses: ['״קוה אל ה׳ חזק ויאמץ לבך״ (תהלים כז, יד)', '״הנה לא ינום ולא יישן שומר ישראל״ (תהלים קכא, ד)'] },
-  140: { start: 50, most: 75, caught: 8,  catches: 0, whisper: 5, wait: 90,  quiet: true,  battery: 60, bombs: 90, out: 5, verses: ['״אשא עיני אל ההרים מאין יבא עזרי, עזרי מעם ה׳ עשה שמים וארץ״ (תהלים קכא, א-ב)', '״קוה אל ה׳ חזק ויאמץ לבך״ (תהלים כז, יד)'] },
-  738: { start: 50, most: 60, caught: 15, catches: 0, whisper: 6, wait: 120, quiet: false, battery: 80, bombs: 70, out: 6, verses: ['״ויש תקוה לאחריתך נאם ה׳, ושבו בנים לגבולם״ (ירמיהו לא, טז)', '״אשא עיני אל ההרים מאין יבא עזרי, עזרי מעם ה׳ עשה שמים וארץ״ (תהלים קכא, א-ב)'] },
+  23:  { start: 50, most: 90, caught: 5,  catches: 4, whisper: 4, wait: 60,  quiet: true,  battery: 0,  bombs: 0,  out: 0 },
+  140: { start: 50, most: 75, caught: 8,  catches: 0, whisper: 5, wait: 90,  quiet: true,  battery: 60, bombs: 90, out: 5 },
+  738: { start: 50, most: 60, caught: 15, catches: 0, whisper: 6, wait: 120, quiet: false, battery: 80, bombs: 70, out: 6 },
 };
 const HOPE_PER_MINUTE = 3, HUNGER_HURRIES = 2;       // a hungry man loses hope this many times faster
 const FOOD_AT_START = 30, FOOD_PER_MINUTE = 5, HUNGRY = 25;
@@ -90,10 +90,12 @@ const QUIET_FROM_GUARD = 7.5;        // meters: five tiles
 const MATTRESS = [3.6, 4.4], REACH = 1.5;
 // What waits in the dead end on each day.
 const FOUND = {
-  23:  { text: 'להיזכר', hope: 15, say: 'זיכרון: המשפחה סביב שולחן שבת.' },
+  23:  { text: 'להיזכר', hope: 15, say: 'ערב שבת. כולם סביב השולחן. הם שומרים לי את הכיסא.' },
   140: { text: 'לקרוא את הדף', hope: 5, say: 'דף של מי שהיה כאן לפניך: ״כאן שקט״. אפשר להתפלל כאן.' },
   738: { text: 'לקרוא את הדף', hope: 5, say: '״אם אתה קורא את זה, תמשיך לחפור מהמקום שבו אני הפסקתי.״' },
 };
+// The second memory of day 23. It waits in the first niche, next to the junction.
+const NOTE = { day: 23, at: [12, 3], prop: ['note', 12.28, .5, 2.72], hope: 15, say: 'פתק עם השמות של המשפחה שלי. קראתי אותם אחד אחד, בלי קול.' };
 // What a guard understands. He remembers what he saw and heard, so stopping in front of him does not help.
 const SECONDS_TO_UNDERSTAND = 0.35;  // from the moment he sees the work, or a sign that it was done
 const SAME_ROOM = 7;                 // meters: noise this close, with nothing between them, is as good as seeing
@@ -167,9 +169,9 @@ class Story {
   /** Hope falls with time, and twice as fast when he is hungry. At zero he says Shema by himself, once a day. */
   live(dt) {
     this.prayWait -= dt; this.food = Math.max(0, this.food - FOOD_PER_MINUTE * dt / 60);
-    this.hope = Math.max(0, this.hope - HOPE_PER_MINUTE * (this.food < HUNGRY ? HUNGER_HURRIES : 1) * dt / 60);
+    if (!this.sim.verseHolds()) this.hope = Math.max(0, this.hope - HOPE_PER_MINUTE * (this.food < HUNGRY ? HUNGER_HURRIES : 1) * dt / 60);
     if (this.hope > 0) return;
-    if (!this.shema) { this.shema = true; this.hope = SHEMA_HOPE; this.sim.note('״שמע ישראל ה׳ אלוהינו ה׳ אחד״', 7); }
+    if (!this.shema) { this.shema = true; this.hope = SHEMA_HOPE; this.sim.verse(SHEMA, { stays: false }); }
     else this.lost ||= 'התקווה נגמרה, והעיניים נסגרו. היום אבוד. מנסים שוב.';
   }
   /** The power is out: he brought the switch down, or a bombing did. The cameras are blind then. */
@@ -189,11 +191,11 @@ class Story {
   /** One press of R eats the whole thing: the hand goes up, a bite after a bite, and down. He can walk while he eats. */
   eating(dt, eats) {
     const pressed = eats && !this.hadR; this.hadR = eats;
-    if (!this.meal) { const m = pressed && this.next(); if (m) this.meal = { m, part: 0, count: m.left, taken: 0 }; return; }
+    if (!this.meal) { const m = pressed && this.next(); if (m?.kind === 'water') this.sim.bottle(true); if (m) this.meal = { m, part: 0, count: m.left, taken: 0 }; return; }
     const e = this.meal; e.part = Math.min(1, e.part + dt / MEAL_SECONDS);
     const should = Math.min(e.count, Math.max(0, Math.floor((e.part - HAND_MOVES) / (1 - 2 * HAND_MOVES) * (e.count + 1))));
     for (; e.taken < should; e.taken++) { e.m.left--; this.food = Math.min(100, this.food + BITE); this.sim.bite(e.m.kind); }
-    if (e.part >= 1) { this.meal = null; this.finished(); }
+    if (e.part >= 1) { if (e.m.kind === 'water') this.sim.bottle(false); this.meal = null; this.finished(); }
   }
   /** What was eaten is gone. On day 23 he may eat all of it on the way: then nothing is left for the box, and the hope of bringing it is lost. */
   finished() {
@@ -230,11 +232,12 @@ class Story {
     if (this.bag.length && this.atBox()) return { text: 'לשים בקופסה', tap: true, run: () => { this.store(); if (this.map.day > 23 && !this.fed && this.meals.every(m => this.stash.includes(m))) { this.fed = true; this.raise(10); } this.sim.note('בקופסה זה שמור. לידה: R לאכול ולשתות, מתי שרוצים.'); } };
     if (this.map.day === 738 && !this.wrote && by(SACK)) return { text: 'לכתוב ״חטוף״ על השק', hold: SECONDS_TO_WRITE, run: () => { this.wrote = true; this.raise(SACK_HOPE); this.sim.wrote(); this.sim.note('״חטוף״. שיידעו שאני כאן.', 7); } };
     if (!this.foundIt && by(DEAD_END)) return { text: found.text, hold: 1.5, run: () => { this.foundIt = true; this.raise(found.hope); this.sim.note(found.say, 7); } };
+    if (this.map.day === NOTE.day && !this.readNote && by(NOTE.at)) return { text: 'לקרוא את הפתק', hold: 1.5, run: () => { this.readNote = true; this.raise(NOTE.hope); this.sim.taken({ id: 'note' }); this.sim.note(NOTE.say, 9); } };
     if (!by(MATTRESS) && !(r.quiet && this.area() === 'niche')) return null;
     if (this.prayWait > 0) return { text: '', wait: 'אפשר יהיה להתפלל שוב עוד מעט', hold: 0 };
     if (this.hope >= r.most - 1) return null;
-    const near = this.sim.guards.some(g => Math.hypot(g.x - p.x, g.z - p.z) < QUIET_FROM_GUARD), i = this.prayers % r.verses.length, worth = VERSE_HOPE[Math.min(2, this.prayers)];
-    const pray = part => { this.prayers++; this.prayWait = r.wait; this.raise(worth * part); this.sim.note(part < 1 ? 'שומר מתקרב, והתפילה נקטעה.' : worth ? r.verses[i] : 'המילים כבר לא נוגעות. צריך משהו חדש.', 7); };
+    const near = this.sim.guards.some(g => Math.hypot(g.x - p.x, g.z - p.z) < QUIET_FROM_GUARD), worth = VERSE_HOPE[Math.min(2, this.prayers)];
+    const pray = part => { this.prayers++; this.prayWait = r.wait; this.raise(worth * part); if (part === 1 && worth) this.sim.verse(nextVerse()); else this.sim.note(part < 1 ? 'שומר מתקרב, והתפילה נקטעה.' : 'המילים כבר לא נוגעות. צריך משהו חדש.', 7); };
     if (near && this.sideWork > 0 && this.sideKey === 'להתפלל') { this.sideWork = 0; pray(.5); return null; }
     if (near) return { text: '', wait: 'שומר קרוב מדי. לא שקט כאן', hold: 0 };
     return { text: 'להתפלל', hold: r.whisper, run: () => pray(1) };
@@ -321,7 +324,7 @@ class Story {
     const { sim, map } = this; this.work[s.id] = 0;
     if (s.dig) { const t = this.nextDig(); map.blocked.delete(t.join()); sim.opened(t.join()); this.dug++; this.fresh++; this.raise(METRE_HOPE); sim.note(`עוד מטר. נשארו ${s.dig - this.dug}.`); if (this.dug < s.dig) return; }
     if (s.opens === HOLE) { this.found = true; this.letGo = true; this.uncover(); } else if (s.opens) { map.blocked.delete(s.opens); sim.opened(s.opens); }
-    this.done.add(s.id); sim.taken(s); const meal = this.meals.find(m => m.id === s.id); if (meal) this.bag.push(meal); else if (s.prop) this.carried.push(s.id); if (s.hope) this.raise(s.hope); if (s.verse) this.prayers = 0; if (s.id === 'keep') this.store(); if (this.done.has('cable') && this.done.has('bulb')) this.done.add('power'); if (s.say) sim.note(s.say);
+    this.done.add(s.id); sim.taken(s); const meal = this.meals.find(m => m.id === s.id); if (meal) this.bag.push(meal); else if (s.prop) this.carried.push(s.id); if (s.hope) this.raise(s.hope); if (s.verse) { this.prayers = 0; sim.verse(VALLEY); } if (s.id === 'keep') this.store(); if (this.done.has('cable') && this.done.has('bulb')) this.done.add('power'); if (s.say) sim.note(s.say);
     if (s.id === 'bulb' && !this.heardThem) { this.heardThem = true; this.broke = 0; this.toCheck = Math.max(this.toCheck, GUARDS_ARE_BUSY); }
     if (s.id === 'power') this.cut();
     if (this.day.steps.every(q => this.done.has(q.id))) { this.ended = true; sim.ended(this.day); }

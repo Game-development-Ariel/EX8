@@ -10,24 +10,27 @@
   const COLORS = ['#ff9d3c', '#58c4dd', '#e8637a'], EYE = 1.6, CRAWL = 0.75, WALK = 2.6, UPPER = 0.29, FORE = 0.335;   // UPPER, FORE: the arm of a guard, up to the middle of his fist
 
   let map, world, guards = [], bodies = [], isTop = true, isNew = true, day = 23, speed = 1, showTrails = true, story = null, plugs = {}, props = {}, time = 0, noteLeft = 0, pan = { x: 0, z: 0, zoom: 1 };
-  const player = { x: 0, z: 0, yaw: 0, pitch: 0, eye: EYE, visible: false, safe: 0 }, keys = {};
+  const player = { x: 0, z: 0, yaw: 0, pitch: 0, eye: EYE, visible: false, safe: 0, walked: 0 }, keys = {};
   const sim = { player, get guards() { return guards; }, cause: '',
     spotted(g) { if (touring) return; note(`${g.def.n} ראה אותך ורץ אליך! גם התא לא יעזור עכשיו.`); story?.seenOutside(`${g.def.n} ראה אותך בחוץ`); const other = guards.find(o => o !== g && !o.errand && o.mode === 'routine' && !(o.sitting > .5 && o.act?.pose === 'lie')); if (story) other?.send({ check: true, run: true, t: [8, 5], face: Math.PI / 2, sec: 5, way: 'רץ לחסום את הדרך לתא', say: 'חוסם את הדרך לתא', done() {} }); guards.forEach(o => { if (o !== g) o.alarm = Math.max(o.alarm, .6); }); },
-    caught(g, why, stay) { if (!story || story.ended || touring) return; stay ??= areaAt(map, toTile(player.x), toTile(player.z)) === 'cell'; note(`${why ?? `${sim.cause}${g.def.n} ראה אותך ותפס אותך.`} ${stay ? '' : 'חזרת לתא. '}${story.lose()}`, 9); sim.cause = ''; lampOn = false; guards.forEach(o => { o.suspicion = 0; o.alarm = Math.max(o.alarm, .4); o.sure = false; if (o.mode === 'chase' || o.mode === 'check') { o.mode = 'routine'; o.act = null; } }); sendToCell(); },
+    caught(g, why, stay) { if (!story || story.ended || touring) return; stay ??= areaAt(map, toTile(player.x), toTile(player.z)) === 'cell'; note(`${why ?? `${sim.cause}${g.def.n} ראה אותך ותפס אותך.`} ${stay ? '' : 'חזרת לתא. '}${story.lose()}`, 9); sim.cause = ''; lampOn = false; beaten = BLOWS_LAST; ears.play('Beating', { vol: 1, body: true }); guards.forEach(o => { o.suspicion = 0; o.alarm = Math.max(o.alarm, .4); o.sure = false; if (o.mode === 'chase' || o.mode === 'check') { o.mode = 'routine'; o.act = null; } }); sendToCell(); },
     lostHim: g => story && !touring ? !!story.hunt(g, `${g.def.n} ראה אותך בחוץ`) : false,
     halfSeen(g) { if (story && !touring && !story.ended) story.lookIn(g); },
     lampOn: () => lit && lampOn && (!story?.rules.battery || story.battery > 0),
-    bite(kind) { if (!audio || !sound) return; const a = new Audio(SOUNDS[kind]); a.volume = .7; a.play().catch(() => {}); },
-    blast() { shake = calm ? 0 : 1; rumble(); },
+    bite(kind) { ears.bite(kind, story.meal?.taken ?? 0); },
+    bottle(v) { ears.bottle(v); },
+    blast() { shake = calm ? 0 : 1; ears.play('Rumble', { vol: 1, wet: .5 }); },
     returned(s) { props[s.id] ??= makeProp(s.prop); },
     closed(t) { plugs[t.join()] ??= makePlug(t); }, 
     wrote() { scene.remove(props.sack); props.sack = makeProp(['sack', SACK[0] + .3, .12, SACK[1] + .05, 'חטוף']); },
     note: (t, sec) => note(t, sec),
-    opened(key) { const g = plugs[key]; if (g) scene.remove(g); delete plugs[key]; if (key === '4,8') map.rooms.forEach(q => { q.shut = false; lock(q); }); },
-    taken(s) { if (props[s.id]) { scene.remove(props[s.id]); delete props[s.id]; } if (s.id === 'build') lit = true; if (s.id === 'power') clunk(); },
-    ended(d) { read(false); const left = story.stash.filter(m => m.left > 0), then = NEXT_DAY[day]; if (then) kept[then] = left.map(m => ({ kind: m.kind, left: m.left })); $('endtext').textContent = d.end + (then && left.length ? '\nבקופסה נשמרו ליום הבא: ' + inWords(left) + '.' : ''); $('endtitle').textContent = d.title; $('next').textContent = day === 23 ? 'ליום 140' : day === 140 ? 'ללילה' : 'להתחיל מההתחלה'; $('end').hidden = false; $('end').classList.toggle('sky', day === 738); if (document.pointerLockElement) document.exitPointerLock(); } };
+    verse(v, how) { $('said').textContent = v.join(', '); sight.show(v, player, world, how); }, verseHolds: () => sight.holds(player),
+    opened(key) { ears.play(key === '1,27' ? 'DigRootCrack' : many('DigThud', 2), { vol: .9, wet: .4 }); ears.play(many('DigFall', 4), { vol: .7, delay: .16 }); const g = plugs[key]; if (g) scene.remove(g); delete plugs[key]; if (key === '4,8') map.rooms.forEach(q => { q.shut = false; lock(q); }); },
+    taken(s) { if (props[s.id]) { scene.remove(props[s.id]); delete props[s.id]; } if (s.id === 'build') lit = true; if (s.id === 'power') clunk(); else ears.play('CrateTouch', { vol: .8 }); if (s.id === 'build') ears.play('Click', { delay: .3 }); if (s.hold !== undefined && s.id !== 'power') ears.play('Memory', { vol: .3, delay: .15, music: true }); },
+    ended(d) { if (day !== 738 || d.said) ears.play('Win', { vol: .6, music: true }); if (day === 738 && !d.said) { world.ceilings.visible = false; Object.assign(player, { eye: EYE + .5, pitch: .3 }); camera.position.set(player.x, player.eye, player.z); camera.rotation.set(player.pitch, -player.yaw, 0); camera.updateMatrixWorld(); return sim.verse(NARROW, { stays: false, all: true, then: () => sim.ended({ ...d, said: true }) }); } read(false); const left = story.stash.filter(m => m.left > 0), then = NEXT_DAY[day]; if (then) kept[then] = left.map(m => ({ kind: m.kind, left: m.left })); $('endtext').textContent = d.end + (then && left.length ? '\nבקופסה נשמרו ליום הבא: ' + inWords(left) + '.' : ''); $('endtitle').textContent = d.title; $('next').textContent = day === 23 ? 'ליום 140' : day === 140 ? 'ללילה' : 'להתחיל מההתחלה'; $('end').hidden = false; $('end').classList.toggle('sky', day === 738); if (document.pointerLockElement) document.exitPointerLock(); } };
   // What was left in the box when a day ended waits there on the next day, also if that day starts again.
   const NEXT_DAY = { 23: 140, 140: 738 }, kept = {}, NAMES = { bread: 'לחם', water: 'מים' }, inWords = list => [...new Set(list.map(m => NAMES[m.kind]))].join(' ו');
+  const sight = new VerseSight(scene, camera, calm); sight.onCarve = () => { ears.play(many('DigKnock', 3), { vol: .6, rate: .8, wet: .7 }); };
   let shake = 0, lit = false, lampOn = false, touring = false, playing = null;
   const lock = q => { for (const b of [q.el, q.chip]) if (b) b.disabled = !!q.shut; };
 
@@ -57,6 +60,7 @@
       const map2 = new THREE.CanvasTexture(c), mt = new THREE.MeshPhongMaterial({ map: map2, emissiveMap: map2, emissive: 0x6a6a6a, shininess: 2 }), plain = new THREE.MeshPhongMaterial({ color: 0xd9d3c2, emissive: 0x3a3832 });
       const o = new THREE.Mesh(new THREE.BoxGeometry(.95, .6, .34), [plain, plain, plain, plain, mt, plain]); o.position.y = .36; o.rotation.set(-.12, -Math.PI / 2, 0, 'YXZ'); g.add(o);
     }
+    if (kind === 'note') { add(new THREE.BoxGeometry(.34, .5, .3), 0x7d6040, 0, -.25, 0, 0, 0, .15); add(new THREE.BoxGeometry(.15, .006, .2), 0xf3ead6, 0, .006, 0, 0, 0, .55); }
     if (kind === 'bread') g.add(loaf(.35)); if (kind === 'water') { const b = bottle(.35); b.position.y = .14; g.add(b); }
     if (kind === 'spade') { const o = makeSpade(.75); o.scale.setScalar(1.25); o.position.set(0, .45, 0); o.rotation.set(-1.28, 0, 0); const lean = new THREE.Group(); lean.rotation.set(0, -Math.PI / 2, 0); lean.add(o); g.add(lean); }   // it stands on its blade, and leans on the wall
     if (kind === 'cable') for (let i = 0; i < 3; i++) add(new THREE.TorusGeometry(.17 - i * .03, .022, 7, 22), 0xe0502a, 0, .03 + i * .04, 0, Math.PI / 2, 0, .45);
@@ -79,7 +83,7 @@
   }
   // The journal is opened and closed with J. The game waits while he reads.
   let reads = false, newsLeft = 0;
-  function read(v) { if (v === reads) return; if (v && (!story || story.ended || touring)) return; reads = v; $('story').hidden = !v; $('journal').setAttribute('aria-pressed', v); newsLeft = 0; for (const k in keys) keys[k] = false; rustle(); }
+  function read(v) { if (v === reads) return; if (v && (!story || story.ended || touring || sight.active)) return; reads = v; $('story').hidden = !v; $('journal').setAttribute('aria-pressed', v); newsLeft = 0; for (const k in keys) keys[k] = false; rustle(); }
   function news(t) { $('news').textContent = t; newsLeft = 4; }
   { // the edges of the pages are torn, and every journal is torn in another way
     const edge = [], jag = () => Math.random() * Math.random() * 9 + 'px', N = 46; for (let i = 0; i <= N; i++) edge.push(`${i / N * 100}% ${jag()}`); for (let i = 1; i <= N; i++) edge.push(`calc(100% - ${jag()}) ${i / N * 100}%`); for (let i = N; i >= 0; i--) edge.push(`${i / N * 100}% calc(100% - ${jag()})`); for (let i = N; i > 0; i--) edge.push(`${jag()} ${i / N * 100}%`); $('pages').style.clipPath = `polygon(${edge.join(',')})`; paintBlood($('blood'));
@@ -152,12 +156,13 @@
   // ---- loading a map
   const opening = () => story.day.opening + (story.stash.length ? ` בקופסה עוד יש ${inWords(story.stash)}.` : '');
   function load() {
+    sight.end(true);
     if (world) { scene.remove(world.group); world.group.traverse(o => { o.geometry?.dispose(); if (o.material && o.material !== capMaterial) o.material.dispose(); }); }
     read(false); for (const b of bodies) { scene.remove(b.g, b.line); b.tag.remove(); }
     map = isNew ? newMap(day) : todayMap(); world = buildWorld(map); scene.add(world.group);
     guards = map.guards.map((d, i) => new Guard(map, d, i)); bodies = guards.map((g, i) => makeBody(i));
     for (const q of [...Object.values(plugs), ...Object.values(props)]) scene.remove(q); plugs = {}; props = {}; $('end').hidden = true; lit = day === 738; camAlarm = 0; camSees = 0; sim.cause = ''; lampOn = false; touring = false; playing = null;
-    story = isNew ? new Story(map, sim) : null; if (story) story.stash = (kept[day] ?? []).map((m, i) => ({ id: 'kept' + i, ...m })); for (const t of map.plugs) plugs[t.join()] = makePlug(t); if (story) for (const q of story.day.steps) if (q.prop) props[q.id] = makeProp(q.prop); if (story) for (const q of story.meals) if (!q.step) props[q.id] = makeProp(q.prop); if (day === 738 && story) props.sack = makeProp(['sack', SACK[0] + .3, .12, SACK[1] + .05]); pan = { x: 0, z: 0, zoom: 1 };
+    story = isNew ? new Story(map, sim) : null; if (story) story.stash = (kept[day] ?? []).map((m, i) => ({ id: 'kept' + i, ...m })); for (const t of map.plugs) plugs[t.join()] = makePlug(t); if (story) for (const q of story.day.steps) if (q.prop) props[q.id] = makeProp(q.prop); if (story) for (const q of story.meals) if (!q.step) props[q.id] = makeProp(q.prop); if (day === NOTE.day && story) props.note = makeProp(NOTE.prop); if (day === 738 && story) props.sack = makeProp(['sack', SACK[0] + .3, .12, SACK[1] + .05]); pan = { x: 0, z: 0, zoom: 1 };
     // Let the guards live for four minutes first, so the page opens on a tunnel in motion, with trails.
     const was = player.visible; player.visible = false; for (let i = 0; i < 2400; i++) guards.forEach(g => g.update(.1, sim)); player.visible = was;
     $('labels').querySelectorAll('.room').forEach(e => e.remove());
@@ -172,8 +177,9 @@
   }
   const sendToCell = () => { Object.assign(player, { x: map.start[0] * TILE, z: map.start[1] * TILE, yaw: 1.57, pitch: 0, safe: 3, eye: EYE }); };
   // A room button is a tour: nobody catches him and the story waits. The play button goes back to where he was.
-  function enter(r) { read(false); if (!touring && playing) playing = { x: player.x, z: player.z, yaw: player.yaw, pitch: 0 }; touring = true; Object.assign(player, { x: r.view[0] * TILE, z: r.view[1] * TILE, yaw: r.view[2], pitch: r.pitch ?? 0, safe: 4 }); view(false); note('סיור · ' + r.n + (r.text ? ': ' + r.text : '')); }
+  function enter(r) { sight.end(); read(false); if (!touring && playing) playing = { x: player.x, z: player.z, yaw: player.yaw, pitch: 0 }; touring = true; Object.assign(player, { x: r.view[0] * TILE, z: r.view[1] * TILE, yaw: r.view[2], pitch: r.pitch ?? 0, safe: 4 }); view(false); note('סיור · ' + r.n + (r.text ? ': ' + r.text : '')); }
   function view(top) {
+    if (top) sight.end();
     isTop = top; player.visible = !top; CUT.constant = top ? CUT_HEIGHT : 100; world.ceilings.visible = !top; world.caps.visible = top; world.motes.visible = !top; world.moving.forEach(o => o.topHide.visible = !top);
     scene.fog.density = top ? 0 : .035; UNI.uGain.value = isNew ? (top ? 4.2 : 2.7) : (top ? 2.2 : 1.2); own.visible = true; document.body.classList.toggle('inside', !top); document.body.classList.toggle('playing', !top && !touring && isNew);
     press('views', top ? 'top' : 'in'); if (top && document.pointerLockElement) document.exitPointerLock();
@@ -187,11 +193,11 @@
   const choose = (id, fn) => $(id).addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (v) { press(id, v); fn(v); } });
   choose('maps', v => { isNew = v === 'new'; load(); }); choose('views', v => view(v === 'top')); choose('days', v => { day = +v; load(); }); choose('speeds', v => speed = +v);
   $('trails').onclick = () => { showTrails = !showTrails; $('trails').setAttribute('aria-pressed', showTrails); };
-  $('sound').onclick = () => { sound = !sound; $('sound').setAttribute('aria-pressed', sound); };
-  $('play').onclick = () => { audio ??= window.AudioContext ? new AudioContext() : null; audio?.resume?.(); const back = playing; touring = false; if (back) Object.assign(player, back, { safe: 0 }); else { sendToCell(); player.pitch = -.1; note(opening(), 9); } playing = back ?? { x: player.x, z: player.z, yaw: player.yaw }; view(false); document.activeElement?.blur(); };
+  $('sound').onclick = () => { sound = !sound; ears.mute(!sound); $('sound').setAttribute('aria-pressed', sound); };
+  $('play').onclick = () => { listen(); const back = playing; touring = false; if (back) Object.assign(player, back, { safe: 0 }); else { sendToCell(); player.pitch = -.1; note(opening(), 9); ears.play('Wake', { vol: .45, music: true }); } playing = back ?? { x: player.x, z: player.z, yaw: player.yaw }; view(false); document.activeElement?.blur(); };
   $('next').onclick = () => { day = day === 23 ? 140 : day === 140 ? 738 : 23; press('days', String(day)); load(); $('play').onclick(); };
   $('journal').onclick = () => { read(!reads); document.activeElement?.blur(); }; $('story').onclick = () => read(false);
-  addEventListener('keydown', e => { if (e.code === 'KeyJ' && !e.repeat) return read(!reads); if (reads) { if (e.code === 'Escape') read(false); return; } keys[e.code] = true; if (isTop || e.repeat) return; if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyM') { if (playing && !touring) playing = { x: player.x, z: player.z, yaw: player.yaw }; view(true); if (playing) note('המשחק מחכה לך: גם השומרים עצרו. בחירת יום מתחילה אותו מחדש.', 7); } if (e.code === 'KeyF' && lit) { lampOn = !lampOn; if (lampOn && !sim.lampOn()) note('הסוללה נגמרה. אפשר לחפור גם בחושך, לאט פי שלושה.'); } });
+  addEventListener('keydown', e => { if (e.code === 'KeyJ' && !e.repeat) return read(!reads); if (reads) { if (e.code === 'Escape') read(false); return; } keys[e.code] = true; if (isTop || e.repeat) return; if (sight.active) { if (e.code === 'KeyE') sight.hurry(); return; } if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyM') { if (playing && !touring) playing = { x: player.x, z: player.z, yaw: player.yaw }; view(true); if (playing) note('המשחק מחכה לך: גם השומרים עצרו. בחירת יום מתחילה אותו מחדש.', 7); } if (e.code === 'KeyF' && lit) { lampOn = !lampOn; ears.play('Click'); if (lampOn && !sim.lampOn()) note('הסוללה נגמרה. אפשר לחפור גם בחושך, לאט פי שלושה.'); } });
   addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
   let drag = null, moved = 0;
   canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; moved = 0; canvas.setPointerCapture(e.pointerId); });
@@ -208,7 +214,7 @@
     const p = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3()); if (p && canWalk(map, toTile(p.x), toTile(p.z))) noise(p.x, p.z);
   });
   canvas.addEventListener('wheel', e => { if (isTop) { e.preventDefault(); pan.zoom = Math.min(4, Math.max(.8, pan.zoom * Math.exp(-e.deltaY * .0012))); } }, { passive: false });
-  const turn = (dx, dy) => { player.yaw += dx * .0024; player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - dy * .0024)); };
+  const turn = (dx, dy) => { if (sight.active) return; player.yaw += dx * .0024; player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - dy * .0024)); };
 
   // ---- every frame
   const LOW_EYE = 0.95, BEND_FROM = 0.95;   // meters: he may enter a low passage only below this height, and starts to bend this far before it
@@ -236,27 +242,53 @@ const q = touring ? null : story?.near ?? story?.side, inside = story?.inTunnel(
   }
   function place(el, x, y, z) { const p = new THREE.Vector3(x, y, z).project(camera), on = p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05; el.style.display = on ? '' : 'none'; if (on) el.style.transform = `translate(${(p.x + 1) / 2 * canvas.clientWidth}px,${(1 - p.y) / 2 * canvas.clientHeight}px) translate(-50%,-50%)`; }
 
+  let hopeWas = 50, hopeNews = 0, hopeNewsLeft = 0;
   /** Hope and food. As hope falls, the dark closes in from the sides, like in the vision. */
   function showBody() {
     const on = !!story && !touring && !isTop; $('body').hidden = !on; $('dark').style.opacity = on ? Math.max(0, Math.min(1, (70 - story.hope) / 60)) : 0; if (!on) return;
+    if (Math.abs(story.hope - hopeWas) >= 1) { hopeNews = Math.round(story.hope - hopeWas); hopeNewsLeft = 4; } hopeWas = story.hope; $('hopenews').textContent = hopeNewsLeft > 0 ? (hopeNews > 0 ? '+' : '−') + Math.abs(hopeNews) : ''; $('hopenews').style.color = hopeNews > 0 ? '#b6e07a' : '#ff8a70';
     $('hope').style.width = story.hope + '%'; $('food').style.width = story.food + '%';
     $('hopeword').textContent = story.hope >= FAITH ? 'אמונה' : story.hope >= BROKEN ? 'מחזיק מעמד' : story.hope >= DESPAIR ? 'שבור: הולך וחופר לאט' : 'ייאוש: כמעט זוחל';
-    $('foodword').textContent = story.food < HUNGRY ? 'רעב: התקווה נופלת מהר' : '';
+    $('hopeword').textContent += sight.holds(player) ? ' · הפסוק מחזיק אותך' : ''; $('foodword').textContent = story.food < HUNGRY ? 'רעב: התקווה נופלת מהר' : '';
     const m = story.next(), inBox = story.stash.length, same = story.stash.filter(q => q.kind === m?.kind).length; $('eat').textContent = story.meal ? (story.meal.m.kind === 'water' ? 'שותה…' : 'אוכל…') : m ? `R ${KIND[m.kind].eat}${story.bag.includes(m) ? '' : ' מהקופסה' + (same > 1 ? ` (יש ${same})` : '')}` : inBox ? 'יש אוכל בקופסה שבתא' : story.food < HUNGRY ? 'אין אוכל. צריך למצוא' : '';
     $('light').hidden = !lit || !story.rules.battery; $('battery').style.width = story.battery / story.rules.battery * 100 + '%'; $('lightword').textContent = story.battery <= 0 ? 'נגמרה' : sim.lampOn() ? 'דולק' : 'כבוי'; $('food').style.background = story.food < HUNGRY ? '#d8503a' : '';
   }
 
   // ---- sounds: the steps of a guard who is close, and the keys before a check. Everything heard is also written.
-  let audio = null, sound = true; const feet = [];
-  function thud(volume) { const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime; o.frequency.setValueAtTime(105, t); o.frequency.exponentialRampToValueAtTime(42, t + .1); v.gain.setValueAtTime(volume, t); v.gain.exponentialRampToValueAtTime(.001, t + .13); o.connect(v).connect(audio.destination); o.start(t); o.stop(t + .15); }
+  const ears = new Ears(), feet = [], STEPS_HEARD = 20, FEELS_GUARD = 12; let audio = null, sound = true, myFoot = 0, inDanger = 0;   // meters: how far the steps of a guard are heard, and from where the heart feels him
+  const listen = () => { ears.wake(); audio = ears.ctx; }; addEventListener('pointerdown', listen, true); addEventListener('keydown', listen, true);
+  /** How much danger there is now, 0 to 1: how close a guard is, if something stands between them, and what he already knows. */
+  function peril() {
+    let most = 0; for (const g of guards) { if (g.sitting > .5 && g.act?.pose === 'lie') continue; const close = Math.max(0, 1 - Math.hypot(g.x - player.x, g.z - player.z) / FEELS_GUARD) ** 1.15 * (clearLine(map, g.x, g.z, player.x, player.z, seeThrough) ? 1 : .7); most = Math.max(most, g.mode === 'chase' ? 1 : 0, close, g.suspicion, close > 0 ? g.alarm * .55 : 0); }
+    return Math.max(most, camSees, story?.heard ?? 0, story?.wanted || story?.rushing ? .85 : story?.checking ? .4 : 0);
+  }
+  function mood(dt) {
+    const plays = !isTop && !touring && !!story, act = story?.near ?? story?.side, chased = plays && (guards.some(g => g.mode === 'chase') || !!story.wanted); inDanger = plays ? peril() : 0;
+    if (chased && !hadChase) ears.play('seen', { vol: .7, music: true }); hadChase = chased;
+    ears.follow(dt, { danger: inDanger, chase: chased, praying: plays && !!player.working && act?.text === 'להתפלל', verse: sight.active, beaten: beaten > 0, away: isTop || reads, still: !plays, hope: story?.hope, power: !story?.powerless(), out: !!story?.ended && !sight.active });
+    if (ears.hum && map.camera) ears.move(ears.hum, { x: map.camera.at[0] * TILE, y: map.camera.h, z: map.camera.at[1] * TILE });
+  }
+  let hadChase = false, beaten = 0; const BLOWS_LAST = 3.4;
   function jingle() { if (!audio || !sound) return; for (let i = 0; i < 9; i++) { const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + i * .13 + Math.random() * .05; o.type = 'triangle'; o.frequency.value = 2600 + Math.random() * 2400; v.gain.setValueAtTime(.05, t); v.gain.exponentialRampToValueAtTime(.0005, t + .16); o.connect(v).connect(audio.destination); o.start(t); o.stop(t + .18); } }
-  function rumble() { if (!audio || !sound) return; const t = audio.currentTime, n = audio.sampleRate * 2.4, buf = audio.createBuffer(1, n, audio.sampleRate), d = buf.getChannelData(0); let low = 0; for (let i = 0; i < n; i++) { low += (Math.random() * 2 - 1 - low) * .02; d[i] = low * 6 * Math.exp(-i / n * 4); } const o = audio.createBufferSource(), v = audio.createGain(); o.buffer = buf; v.gain.value = .8; o.connect(v).connect(audio.destination); o.start(t); }
-  function clunk() { if (!audio || !sound) return; thud(1); const t = audio.currentTime; for (const [f, len] of [[310, .22], [527, .16], [1240, .09]]) { const o = audio.createOscillator(), v = audio.createGain(); o.type = 'square'; o.frequency.value = f; v.gain.setValueAtTime(.09, t); v.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(v).connect(audio.destination); o.start(t); o.stop(t + len); } }
+  function clunk() { if (!audio || !sound) return; ears.play('DigThud1', { vol: 1, rate: .7 }); const t = audio.currentTime; for (const [f, len] of [[310, .22], [527, .16], [1240, .09]]) { const o = audio.createOscillator(), v = audio.createGain(); o.type = 'square'; o.frequency.value = f; v.gain.setValueAtTime(.09, t); v.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(v).connect(audio.destination); o.start(t); o.stop(t + len); } }
   function rustle() { if (!audio || !sound) return; const t = audio.currentTime, n = Math.floor(audio.sampleRate * .32), buf = audio.createBuffer(1, n, audio.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(i / n * Math.PI) * (.4 + .6 * Math.abs(Math.sin(i / n * 17))); const o = audio.createBufferSource(), v = audio.createGain(), f = audio.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1800; o.buffer = buf; v.gain.value = .16; o.connect(f).connect(v).connect(audio.destination); o.start(t); }
+  // Shift, while he stands: he holds his breath and hears where the guards are, also behind walls (Listening.cs). His own steps would cover theirs.
+  const LISTENS_TO = 16, signs = []; let listens = false, stood = 0, walkedTo = 0;
+  function hearGuards(dt) {
+    stood = player.walked === walkedTo ? stood + dt : 0; walkedTo = player.walked; listens = (keys.ShiftLeft || keys.ShiftRight) && !isTop && !touring && !!story && stood > .15 && !player.working && dt > 0; ears.listens = listens;
+    guards.forEach((g, i) => {
+      signs[i] ??= Object.assign($('goals').appendChild(document.createElement('span')), { className: 'ear' }); const el = signs[i], d = Math.hypot(g.x - player.x, g.z - player.z); el.style.display = 'none'; if (!listens || d > LISTENS_TO) return;
+      const side = turnTo(player.yaw, Math.atan2(g.x - player.x, -(g.z - player.z))), wide = canvas.clientWidth, half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect); el.textContent = '((●)) ' + Math.round(d) + ' מ׳'; el.style.opacity = .45 + .55 * (1 - d / LISTENS_TO); el.style.display = '';
+      const x = Math.abs(side) < half * .92 ? wide / 2 * (1 + Math.tan(side) / Math.tan(half)) : side > 0 ? wide - 70 : 70; el.style.transform = `translate(${x}px,${canvas.clientHeight * .42}px) translate(-50%,-50%)`;
+    });
+    for (let i = guards.length; i < signs.length; i++) signs[i].style.display = 'none';
+  }
   let hadKeys = false;
   function hear() {
     const keysNow = !!story?.checksOn && !story.checking && story.toCheck < KEYS_BEFORE && !story.ended; if (keysNow && !hadKeys && !isTop && !touring) jingle(); hadKeys = keysNow;
-    guards.forEach((g, i) => { const n = Math.floor(g.step * 3.4 / Math.PI), d = Math.hypot(g.x - player.x, g.z - player.z); if (n !== feet[i] && audio && sound && !isTop && g.moving && d < 14) thud(.5 * (1 - d / 14) ** 2 + .01); feet[i] = n; });
+    if (!ears.ctx) return; if (!isTop) ears.listen(player, player.yaw);
+    guards.forEach((g, i) => { const n = Math.floor(g.step * 3.4 / Math.PI), d = Math.hypot(g.x - player.x, g.z - player.z); if (n !== feet[i] && !isTop && g.moving && d < STEPS_HEARD) { const runs = g.mode === 'chase' || g.errand?.run; ears.play(many('GuardStep', 4), { vol: (runs ? 1 : .8) * (listens ? 1.5 : 1), rate: (runs ? 1.1 : 1) * (.96 + Math.random() * .08), at: { x: g.x, y: .1, z: g.z }, walls: !listens && !clearLine(map, g.x, g.z, player.x, player.z, seeThrough), wet: .45, near: 2, fall: 1.25 }); } feet[i] = n; });
+    const mine = Math.floor(player.walked / (player.eye < LOW_EYE ? .55 : .74)); if (mine !== myFoot && !isTop) player.eye < LOW_EYE ? ears.play(many('DigFall', 4), { vol: .12, rate: .7, wet: .2 }) : ears.play(many('Step', 4), { vol: .3, wet: .15 }); myFoot = mine;
   }
 
   let shown = null;
@@ -302,7 +334,8 @@ const q = touring ? null : story?.near ?? story?.side, inside = story?.inTunnel(
     if (story.meal && AT_MOUTH[inHand]) {
       const e = story.meal, k = smooth(Math.max(0, Math.min(1, e.part / HAND_MOVES, (1 - e.part) / HAND_MOVES))), push = k * .02 * Math.abs(Math.sin(e.part * (e.count + 1) * Math.PI)); spot.lerp(AT_MOUTH[inHand], k); spot.y += push; spot.z += push; t.rotation.x = TURN[inHand] * k;
     } else if (inHand === 'spade') {
-      const works = player.working && story.meal === null, k = (time % .86) / .86, s = !works ? 0 : k < .35 ? -k / .35 * .5 : k < .5 ? -.5 + (k - .35) / .15 * 1.5 : 1 - (k - .5) / .5;   // back slowly, a fast strike, and out with the earth
+      const act = story.near ?? story.side;
+      const works = player.working && story.meal === null, k = (time % .86) / .86, lands = works && k >= .5 && lastK < .5 && act?.noise; lastK = k; if (lands) ears.stroke(act.id === 'root' ? 'root' : act.dig ? 'earth' : 'stone', story.hope < BROKEN); const s = !works ? 0 : k < .35 ? -k / .35 * .5 : k < .5 ? -.5 + (k - .35) / .15 * 1.5 : 1 - (k - .5) / .5;   // back slowly, a fast strike, and out with the earth
       spot.set(.09, -.19 - (1 - smooth(up)) * .4, -.3); spot.z -= s * .1; spot.y += s * .03; t.rotation.set(.42 - s * .16, .3, works && k > .5 ? .25 * Math.sin((k - .5) * 2 * Math.PI) : 0, 'YXZ'); size = .86;
     }
     const m = story.meal?.m ?? (inHand === 'bread' && story.bag[story.bag.length - 1]); if (inHand === 'bread' && m) size = SMALLEST + (1 - SMALLEST) * m.left / BITES;
@@ -310,7 +343,7 @@ const q = touring ? null : story?.near ?? story?.side, inside = story?.inTunnel(
     t.position.copy(spot); t.userData.inner.scale.setScalar(size); if (inHand === 'bulb') things.glass.material.emissive.setScalar(sim.lampOn() ? 1 : .15);
     other.visible = inHand !== 'spade'; other.children[0].visible = low < .5; other.children[1].visible = low >= .5; other.position.copy(LEFT); if (low >= .5) other.position.set(-CRAWLS.x, CRAWLS.y, CRAWLS.z); other.position.y -= Math.min(low, 1 - low) * .5; step(other.position, -swing);
   }
-  let reach = 0;
+  let reach = 0, lastK = 0;
 
   // ---- the switch of the electric room: a lever with a red handle that is pulled down. It stays down until a guard lifts it
   const lever = new THREE.Group(), bar = new THREE.Group(), knob = new THREE.Object3D(), LEVER_UP = .3, LEVER_DOWN = 2.8; {
@@ -336,15 +369,17 @@ const q = touring ? null : story?.near ?? story?.side, inside = story?.inTunnel(
     crate.visible = !!story; if (!story) return; lidUp += ((story.atBox() && !isTop ? 1 : 0) - lidUp) * Math.min(1, dt * 5); lid.rotation.x = -1.9 * lidUp;
     for (const [kind, o] of inside) { const m = story.stash.find(q => q.kind === kind && q.left > 0); o.visible = !!m && story.meal?.m !== m; if (m && kind === 'bread') o.scale.setScalar(SMALLEST + (1 - SMALLEST) * m.left / BITES); }
   }
+  let clock = 0;
   function frame(dt, quick) {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) renderer.setSize(w, h, false);
-    camera.aspect = w / h; $('news').classList.toggle('on', (newsLeft -= dt) > 0 && !isTop); if (reads) dt = 0; time += dt;
+    camera.aspect = w / h; $('news').classList.toggle('on', (newsLeft -= dt) > 0 && !isTop); if (!reads) { clock += dt; sight.step(dt, clock, player); } sight.stones.visible = !!story; document.body.classList.toggle('sight', sight.active); mood(dt); beaten = Math.max(0, beaten - dt); document.body.classList.toggle('beaten', beaten > 0); const still = reads || sight.active || beaten > 0; if (still) dt = 0; time += dt;   // while he reads, and while a verse is here, the time stands
     if (!(playing && (isTop || touring))) for (let left = dt * (isTop ? speed : 1); left > 0; left -= .05) guards.forEach(g => g.update(Math.min(left, .05), sim));
-    if (!isTop && !story?.ended && !reads) { if (touring) player.safe = 9; movePlayer(dt); if (!touring) story?.update(dt, !!keys.KeyE, !!keys.KeyQ, !!keys.KeyR); if (!touring && story && sim.lampOn() && !story.burn(dt)) note('הסוללה נגמרה.'); if (story?.lost) return again(story.lost); }
+    if (!isTop && !story?.ended && !still) { if (touring) player.safe = 9; movePlayer(dt); if (!touring) story?.update(dt, !!keys.KeyE, !!keys.KeyQ, !!keys.KeyR); if (!touring && story && sim.lampOn() && !story.burn(dt)) note('הסוללה נגמרה.'); if (story?.lost) return again(story.lost); }
     cover.visible = !!story && (story.found || story.covered); drawn += ((story?.covered ? 0 : 1) - drawn) * Math.min(1, dt * 6); blanket.scale.x = 1 - .74 * drawn; blanket.position.set(-.53 * drawn, .67, 0); foot.position.set(-.55 * drawn, .16, .2);
     if (plugs['4,8']) { const k = story.sealed ? story.sideWork / SECONDS_TO_REOPEN : (story.work.open ?? 0) / 12, st = plugs['4,8'].children.filter(o => o.userData.stone); st.forEach((o, i) => o.visible = i < st.length * (1 - k)); }
     const now = story ? story.bag.length + '-' + [...story.done].join() + story.dug + story.open().length + story.carried.length + '/' + story.meals.filter(m => m.taken).length + story.wrote : ''; if (now !== shown) { if (shown !== null && !isTop && story) news('היומן התעדכן · J'); shown = now; showStory(); }
-    showBody(); hear(); showLever(dt); showHand(dt); showBox(dt);
+    hopeNewsLeft -= dt; showBody(); hearGuards(dt); hear(); showLever(dt); showHand(dt); showBox(dt);
+    hand.position.y = -.5 * sight.deep; if (!isTop) UNI.uGain.value = (isNew ? 2.7 : 1.2) * (1 - .72 * sight.deep);
     const off = !!story?.powerless(); shake = Math.max(0, shake - dt / 1.6); UNI.uPow.value += ((off ? .07 : 1) - UNI.uPow.value) * Math.min(1, dt * 14);
     UNI.uFlick.value = calm ? 1 : Math.sin(time * .9) + Math.sin(time * 2.3) > 1.75 ? .45 : 1;
     for (const g of world.glows) g.material.color.copy(g.userData.c).multiplyScalar(UNI.uPow.value * (g.userData.flick ? UNI.uFlick.value : 1));
@@ -364,7 +399,7 @@ const q = touring ? null : story?.near ?? story?.side, inside = story?.inTunnel(
       const mw = map.w * TILE, mh = map.h * TILE, side = w > 900 ? 0 : 0; camera.fov = 32; const t = Math.tan(16 * Math.PI / 180), dist = Math.max(mh * .5 / t, mw * .53 / (t * camera.aspect)) / pan.zoom, tilt = .3;
       const cx = (map.w - 1) / 2 * TILE + pan.x + side, cz = (map.h - 1) / 2 * TILE + pan.z; camera.position.set(cx, Math.cos(tilt) * dist, cz + Math.sin(tilt) * dist); camera.lookAt(cx, 0, cz); own.position.set(player.x, 1, player.z);
     } else { camera.fov = 72; camera.position.set(player.x, player.eye + (calm ? 0 : Math.sin(player.walked * 5) * .025), player.z); camera.rotation.set(player.pitch + Math.sin(time * 47) * .012 * shake, -player.yaw + Math.sin(time * 39) * .01 * shake, 0); own.position.copy(camera.position); }
-    own.intensity = !isTop && sim.lampOn() ? 1.5 : .3; own.distance = sim.lampOn() ? 8 : 4;
+    const faith = story && !isTop && !touring ? story.hope / 100 : .4; own.intensity = !isTop && sim.lampOn() ? 1.5 : .12 + .45 * faith; own.distance = sim.lampOn() ? 8 : 2.6 + 3.6 * faith;   // hope is a light around him
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     if (ping.userData.t < 1.4) { ping.userData.t += dt; const k = ping.userData.t / 1.4; ping.scale.setScalar(1 + k * (ping.userData.r ?? HEAR_RANGE) * .6); ping.material.opacity = (1 - k) * .7; ping.visible = true; } else ping.visible = false;
     $('labels').hidden = false; map.rooms.forEach(r => r.el.hidden = !isTop);
@@ -375,7 +410,7 @@ const q = touring ? null : story?.near ?? story?.side, inside = story?.inTunnel(
     const goals = story && !story.ended && (isTop || day !== 738) ? story.open() : []; for (let i = 0; i < 4; i++) { const el = $('goal' + i), q = goals[i]; el.hidden = !q; if (!q) continue; const [x, y] = story.spot(q), m = Math.round(Math.hypot(player.x - x * TILE, player.z - y * TILE)); el.textContent = isTop ? q.text : `${m} מ׳`; if (story.near === q && !isTop) el.style.display = 'none'; else place(el, x * TILE, isTop ? .5 : 1.5, y * TILE); }
     if (!quick) renderer.render(scene, camera);
   }
-  let last = 0, paused = false; const loop = t => { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (!paused) frame(dt); requestAnimationFrame(loop); };
-  window.simulation = { enter: i => enter(map.rooms[i]), get rooms() { return map.rooms; }, get guards() { return guards; }, get map() { return map; }, sim, player, view, noise, keys, lamp(v) { lampOn = v; }, play: () => $('play').onclick(), get touring() { return touring; }, step: dt => frame(dt, true), get story() { return story; }, pause: v => paused = v };
+  let last = 0, paused = false;  const loop = t => { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (!paused) frame(dt); requestAnimationFrame(loop); };
+  window.simulation = { enter: i => enter(map.rooms[i]), get rooms() { return map.rooms; }, get guards() { return guards; }, get map() { return map; }, sim, player, view, noise, keys, lamp(v) { lampOn = v; }, play: () => $('play').onclick(), get touring() { return touring; }, step: dt => frame(dt, true), get story() { return story; }, sight, ears, get danger() { return inDanger; }, get beaten() { return beaten; }, pause: v => paused = v };
   setTimeout(() => { load(); $('wait').remove(); requestAnimationFrame(loop); }, 60);
 }

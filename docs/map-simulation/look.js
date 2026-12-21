@@ -233,7 +233,8 @@ function buildWorld(m) {
     strip(16, 23.4, 0xd8ecdf, 2.7, 9, 0); strip(22, 25.2, 0xd8ecdf, 2.2, 9, 0, true);
     shelf(16.5, 24, 2.9, 0); shelf(20.5, 24, 2.9, 0); shelf(14.2, 24.6, 2.2, Math.PI / 2 + 3.14); crate(23, 22, 1.1); crate(23, 22, .85, .88, .5); crate(24, 22.1, .8);
     sacks(24, 26.1, 5, 2, 0, 0xf2ead8); sacks(18.7, 26.25, 3, 3, 0, 0xf2ead8); bottles(15, 26.2); bottles(15.5, 26.25, .3); bottles(15.2, 26, .1); box('wood', 1.0, .5, .5, 17, 0, 26.2, 0, 0xa5855c); box('sack', .3, .13, .18, 16.9, .5, 26.2, .4, 0xd49a55); box('sack', .3, .13, .18, 17.15, .5, 26.2, -.2, 0xd49a55);
-    for (let i = 0; i < 6; i++) put('water', new THREE.PlaneGeometry(.2, 2.3), 17.58 + i * .165, 1.3, 21.45, [0, rnd(-.25, .25), 0], 0xa9c4c2);
+    for (const x of [17.55, 18.45]) box('metal', .1, 2.06, .2, x, 0, 21.46, 0, 0x5d6663); box('metal', 1.45, .12, .2, 18, 2.02, 21.46, 0, 0x5d6663);
+    { const [x, y, turn] = [17.08, 21.62, .09]; box('metal', 1.18, 1.96, .05, x, .04, y, turn, 0x6f7a72); for (const h of [.35, 1.05, 1.75]) box('metal', 1.1, .07, .075, x, h, y, turn, 0x4c5450); for (const h of [.4, 1.62]) tube('metal', .022, .16, 17.49, h + .05, 21.55, [0, 0, 0], 0x8a8f8c); box('metal', .05, .2, .13, 16.78, .98, 21.68, turn, 0x9a9f9a); }   // the leaf, three bars, two hinges and a handle
     bulb(18, 20, 0xffb66b, 1, 5, true); bulb(11, 21, 0xff9a50, 1.2, 7); if (late) bulb(9, 24, 0xff9a50, .9, 5); rib(18, 20, false); rib(13, 24, true); rib(11, 20, false); rib(11, 22, false); crate(12.1, 21, .6); if (late) { rib(8, 22, false); stones(8, 21.4, 6, .3, .2); }
     if (!late) return;
     // the electrical room: green and red points of light, cabinets, cables like a spider's web
