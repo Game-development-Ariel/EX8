@@ -80,6 +80,24 @@ public class LevelSettings : ScriptableObject
     [Tooltip("How much hope a catch costs. The design: 5, 10, 20")]
     public int hopeLostWhenCaught = 10;
 
+    [Tooltip("With this catch the day is lost and starts again. 0 means a catch never ends the day by itself")]
+    [Min(0)] public int catchesThatLoseTheDay;
+
+    [Header("Hunger")]
+    [Tooltip("The food in him when he wakes up, from 0 to 100. The design: 30 on day 23. 0 means the level has no hunger")]
+    [Range(0f, 100f)] public float foodAtStart;
+
+    [Tooltip("How much of the food a minute takes")]
+    [Min(0f)] public float foodLostPerMinute = 5f;
+
+    [Header("Guards")]
+    [Tooltip("Closer than this, in meters, a guard feels the hero in front of him or beside him, also outside his light. 0 turns it off")]
+    [Min(0f)] public float guardsFeelWithinMeters;
+
+    [Header("Memories")]
+    [Tooltip("The memories of the level, in the order of their places on the map, row by row from the top")]
+    [TextArea] public string[] memories = new string[0];
+
     [Header("Prayer")]
     [Tooltip("Seconds the key is held for a prayer. The design: 4, 5, 6")]
     [Min(0.1f)] public float prayerSeconds = 4f;
@@ -89,6 +107,9 @@ public class LevelSettings : ScriptableObject
 
     [Tooltip("The verses of the level, in the order they are said")]
     [TextArea] public string[] verses = new string[0];
+
+    [Tooltip("The verse he learns at the tally marks. It makes a prayer give everything again. Empty for none")]
+    [TextArea] public string verseAtTheMarks = "";
 
     [Header("Digging and the lamp")]
     [Tooltip("Seconds to dig one meter with light. 6 in the design")]

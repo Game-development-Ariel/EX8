@@ -14,7 +14,7 @@ using UnityEngine;
 ///  N  the journal      D  the cell door      d  the electrical room's door      W  water      F  food
 ///  L  floor with a bulb above it      M  a broken lamp      K  the bucket      P  a puddle
 ///  H  a hiding place      Q  a quiet corner      B  sandbags      c  a cable      g  where a guard sits
-///  x  rubble (slow to cross)
+///  x  rubble (slow to cross)      m  a memory of the family
 /// The tunnel the hero digs:
 ///  =  already dug      ~  earth not dug yet      Y  the root that blocks the last meter      O  the way out
 ///
@@ -50,6 +50,7 @@ public class LevelLayout : ScriptableObject
     public const char Cable = 'c';
     public const char GuardSeat = 'g';
     public const char Rubble = 'x';
+    public const char Memory = 'm';
 
     public const char Dug = '=';
     public const char Earth = '~';
@@ -57,7 +58,7 @@ public class LevelLayout : ScriptableObject
     public const char WayOut = 'O';
 
     // Every character a map may use. A character that is not here is a typo, and a test looks for it.
-    private const string Legend = "#CVT.rseN@SDdWFLMKPHQBcgx=~YO";
+    private const string Legend = "#CVT.rseN@SDdWFLMKPHQBcgxm=~YO";
     private const string SolidSymbols = "#CVT";
     private const string DigSymbols = "=~YO";
 

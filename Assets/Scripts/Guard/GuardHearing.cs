@@ -31,6 +31,12 @@ public class GuardHearing : MonoBehaviour
 
     [SerializeField] private GameEvent playerCaught;
 
+    [Tooltip("Where the reason of a catch is written, for the player. Empty in the tutorial")]
+    [SerializeField] private LastCatch lastCatch;
+
+    [Tooltip("The reason, in the hero's words")]
+    [SerializeField] private string reason = "a guard noticed me at the tunnel";
+
     private float[] distances;
     private bool[] isComing;
     private bool[] wasWarned;
@@ -116,6 +122,10 @@ public class GuardHearing : MonoBehaviour
         if (Suspicion >= 1f)
         {
             Suspicion = 0f;
+            if (lastCatch != null)
+            {
+                lastCatch.Remember(reason);
+            }
             playerCaught.Raise();
             // After the catch, so these words are the ones that stay on the screen.
             GaveHimAway?.Invoke(lightOnly);

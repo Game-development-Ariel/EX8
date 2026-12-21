@@ -14,23 +14,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: LightInTheTunnel::LevelLayout
   rows:
   - '##########################'
-  - '#......###########rrrrrr##'
-  - '#.S....####C######rrrrrr##'
-  - '#......D.H........rrrrrr##'
-  - '#......####.##############'
-  - '#......####.##############'
-  - '###########.H#############'
-  - '##########BQ.....#########'
-  - '###############T.#########'
-  - '#############ssssss#######'
+  - '#......#######m###rrrrrr##'
+  - '#.S....#######.###rrrrrr##'
+  - '#......D.H........rrrrrm##'
+  - '#......####.####.###.#####'
+  - '#......#xxx.####.H##.#####'
+  - '########x##.####.###.H####'
+  - '########x#BQ.....###.#####'
+  - '########x##C####.###.#####'
+  - '########xxxxxssssss..T####'
   - '#############sFWssQ#######'
   - '#############ssssss#######'
+  - '#############H############'
   - '##########################'
   tileSize: 1.5
   wallHeight: 2.5
   guards:
   - stops:
-    - tile: {x: 18, y: 3}
+    - tile: {x: 20, y: 3}
       seconds: 5
     - tile: {x: 11, y: 3}
       seconds: 0
@@ -40,10 +41,32 @@ MonoBehaviour:
       seconds: 0
     - tile: {x: 16, y: 9}
       seconds: 5
+    - tile: {x: 20, y: 9}
+      seconds: 0
+    - tile: {x: 20, y: 3}
+      seconds: 5
+    - tile: {x: 20, y: 9}
+      seconds: 0
+    - tile: {x: 16, y: 9}
+      seconds: 5
     - tile: {x: 16, y: 7}
       seconds: 0
     - tile: {x: 11, y: 7}
       seconds: 0
     - tile: {x: 11, y: 3}
+      seconds: 0
+    speed: 1.4
+  - stops:
+    - tile: {x: 20, y: 1}
+      seconds: 20
+    - tile: {x: 20, y: 3}
+      seconds: 0
+    - tile: {x: 16, y: 3}
+      seconds: 0
+    - tile: {x: 16, y: 7}
+      seconds: 0
+    - tile: {x: 16, y: 3}
+      seconds: 0
+    - tile: {x: 20, y: 3}
       seconds: 0
     speed: 1.4

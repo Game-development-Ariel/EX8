@@ -22,6 +22,12 @@ public class CellCheck : MonoBehaviour
     [SerializeField] private GameEvent heroAwake;
     [SerializeField] private GameEvent playerCaught;
 
+    [Tooltip("Where the reason of a catch is written, for the player. Empty in the tutorial")]
+    [SerializeField] private LastCatch lastCatch;
+
+    [Tooltip("The reason, in the hero's words")]
+    [SerializeField] private string reason = "I was not on the mattress at the cell check";
+
     [Tooltip("Raised when the guard is about to leave for the cell. The HUD shows a thought")]
     [SerializeField] private GameEvent cellCheckComing;
 
@@ -70,6 +76,10 @@ public class CellCheck : MonoBehaviour
         }
         if (point == doorPoint && heroIsAwake && !mattress.HeroIsOnIt)
         {
+            if (lastCatch != null)
+            {
+                lastCatch.Remember(reason);
+            }
             playerCaught.Raise();
         }
     }

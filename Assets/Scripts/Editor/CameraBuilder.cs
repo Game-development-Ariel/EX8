@@ -76,6 +76,7 @@ public static class CameraBuilder
         SetupTools.SetField(vision, "flashlight", eye);
         SetupTools.SetField(vision, "playerCaught", GameAssets.PlayerCaught);
         SetupTools.SetField(vision, "heroAwake", GameAssets.HeroAwake);
+        SetupTools.SetText(vision, "reason", "a camera saw me");
         var visionFields = new UnityEditor.SerializedObject(vision);
         visionFields.FindProperty("walls").intValue = LayerMask.GetMask(GameAssets.WallsLayer);
         visionFields.ApplyModifiedPropertiesWithoutUndo();

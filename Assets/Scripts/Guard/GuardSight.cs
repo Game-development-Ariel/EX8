@@ -35,4 +35,10 @@ public static class GuardSight
         }
         return Mathf.Clamp01(exposure);
     }
+
+    /// <summary>True for someone close to the guard who is in front of him or beside him, and not behind his back.</summary>
+    public static bool Feels(Vector3 forward, Vector3 toPlace, float distance)
+    {
+        return toPlace.magnitude <= distance && Vector3.Dot(forward, toPlace) >= 0f;
+    }
 }

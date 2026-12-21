@@ -153,6 +153,7 @@ public static class LevelSceneBuilder
         SetupTools.SetField(settings, "pictureLook", PostFxBuilder.Build(head.GetComponent<Camera>()));
 
         LevelGame built = LevelGameBuilder.Build(level, dressing, digLayers, game, hero, head, mattress, guardWalks);
+        ConnectLastCatch(game, built.Round, eyes);
         // A guard who hears him dig is a danger too: the screen edges and the heartbeat show it.
         SetupTools.SetField(danger, "hearing", built.Hearing);
         SetupTools.SetField(hero.GetComponent<PlayerFreeze>(), "dayLost", GameAssets.DayLost);
@@ -265,6 +266,20 @@ public static class LevelSceneBuilder
         }
     }
 
+    /// <summary>Everyone who can catch the hero writes the reason in one place, and the round shows it next to the hope bar.</summary>
+    private static void ConnectLastCatch(GameObject game, LevelRound round, List<Object> eyes)
+    {
+        LastCatch lastCatch = game.AddComponent<LastCatch>();
+        SetupTools.SetField(round, "lastCatch", lastCatch);
+        var catchers = new List<Object>(eyes);
+        catchers.AddRange(Object.FindObjectsByType<GuardHearing>(FindObjectsSortMode.None));
+        catchers.AddRange(Object.FindObjectsByType<CellCheck>(FindObjectsSortMode.None));
+        foreach (Object catcher in catchers)
+        {
+            SetupTools.SetField(catcher, "lastCatch", lastCatch);
+        }
+    }
+
     /// <summary>
     /// When the level is won or the day is lost nobody catches any more: the eyes of the guards and the cameras,
     /// the guards' ears at the tunnel, the check of the cell and the bombings (which would turn the cameras on again) are turned off.
@@ -330,6 +345,7 @@ public static class LevelSceneBuilder
         SceneBuilder.AddSound(effects, GameAssets.ItemTaken, "CrateTouch");
         SceneBuilder.AddSound(effects, GameAssets.TaskDone, "Memory");
         SceneBuilder.AddSound(effects, GameAssets.Prayed, "Memory");
+        SceneBuilder.AddSound(effects, GameAssets.MemoryFound, "Memory");
         SceneBuilder.AddSound(effects, GameAssets.LampBuilt, "Click");
         SceneBuilder.AddSound(effects, GameAssets.LampSwitched, "Click");
         SceneBuilder.AddSound(effects, GameAssets.PowerOut, "Rumble");

@@ -27,6 +27,18 @@ public class GuardVision : MonoBehaviour
     [SerializeField] private float sightPartOfRange = 0.7f;
 
     [SerializeField] private GameEvent playerCaught;
+
+    [Tooltip("Where the reason of a catch is written, for the player. Empty in the tutorial")]
+    [SerializeField] private LastCatch lastCatch;
+
+    [Tooltip("The reason, in the hero's words")]
+    [SerializeField] private string reason = "a guard saw me";
+
+    [Tooltip("Closer than this to the guard, in meters, he feels the hero in front of him or beside him, also outside the light. 0 turns it off")]
+    [SerializeField] private float feelsWithinMeters;
+
+    [Tooltip("The places where he does not feel the hero. Empty when he feels nobody")]
+    [SerializeField] private HidingPlaces hidingPlaces;
     [SerializeField] private GameEvent heroAwake;
 
     [Tooltip("The hero's mattress in a level. A hero on his mattress is where a prisoner should be, so he is not caught there. Empty in the tutorial")]
@@ -87,11 +99,16 @@ public class GuardVision : MonoBehaviour
         }
         // Until the hero is awake nothing is seen, and farPart only counts while he is seen.
         bool isSafe = safePlace != null && safePlace.HeroIsOnIt;
-        bool seen = ClosestSeenPart(out float farPart) && heroIsAwake && !isSafe;
+        bool isNoticed = ClosestSeenPart(out float farPart) || Feels(out farPart);
+        bool seen = isNoticed && heroIsAwake && !isSafe;
         Exposure = GuardSight.NextExposure(Exposure, seen, farPart, secondsToNoticeNear, secondsToNoticeFar, secondsToForget, Time.deltaTime);
 
         if (Exposure >= 1f)
         {
+            if (lastCatch != null)
+            {
+                lastCatch.Remember(reason);
+            }
             playerCaught.Raise();
         }
     }
@@ -114,6 +131,29 @@ public class GuardVision : MonoBehaviour
         }
         farPart = closest / sightRange;
         return closest < float.MaxValue;
+    }
+
+    /// <summary>
+    /// A guard is not a machine that sees only what it lights: he feels someone who stands right next to him.
+    /// Not behind his back, not through a wall, and not in a hiding place.
+    /// </summary>
+    private bool Feels(out float farPart)
+    {
+        farPart = 0f;
+        if (feelsWithinMeters <= 0f)
+        {
+            return false;
+        }
+        Vector3 toHero = target.position - transform.position;
+        toHero.y = 0f;
+        if (!GuardSight.Feels(transform.forward, toHero, feelsWithinMeters)
+            || hidingPlaces.Hides(target.position)
+            || Physics.Linecast(flashlight.transform.position, target.position, walls))
+        {
+            return false;
+        }
+        farPart = toHero.magnitude / feelsWithinMeters;
+        return true;
     }
 
     private bool CanSee(Vector3 position, float sightRange)

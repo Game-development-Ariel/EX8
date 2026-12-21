@@ -60,6 +60,8 @@ public static class HudBuilder
 
     // The lamp's battery: a small bar under the hope's reason, with the state of the lamp to its right.
     private static readonly Vector2 BatteryBarPosition = new Vector2(40f, -118f);
+    // Under the battery: a level can have both.
+    private static readonly Vector2 HungerBarPosition = new Vector2(40f, -150f);
     private static readonly Vector2 BatteryBarSize = new Vector2(220f, 14f);
     private static readonly Vector2 BatteryLabelPosition = new Vector2(232f, 6f);
     private static readonly Vector2 BatteryLabelSize = new Vector2(460f, 26f);
@@ -210,6 +212,10 @@ public static class HudBuilder
         BuildHopeBar(hud.transform, built.Hope);
         BuildHopeReason(hud, built.Hope, font);
         BuildBatteryBar(hud, built.Lamp, font);
+        if (built.Hunger != null)
+        {
+            BuildHungerBar(hud, built.Hunger, font);
+        }
         BuildTaskList(hud, built, font);
         BuildMarkers(hud, level, built, font);
         BuildPrompt(hud, built.Hands, font);
@@ -271,22 +277,37 @@ public static class HudBuilder
     /// <summary>The lamp's battery: a small bar under the hope bar with the state of the lamp, shown from the moment he has one.</summary>
     private static void BuildBatteryBar(GameObject hud, Lamp lamp, Font font)
     {
-        Image back = AddImage(hud.transform, "Battery Bar", Color.white);
-        back.sprite = Resources.Load<Sprite>(BarBackPath);
-        Place(back.rectTransform, TopLeft, BatteryBarPosition, BatteryBarSize);
-        Image fill = AddImage(back.transform, "Fill", BatteryColor);
-        fill.sprite = Resources.Load<Sprite>(BarFillPath);
-        fill.type = Image.Type.Filled;
-        fill.fillMethod = Image.FillMethod.Horizontal;
-        Stretch(fill.rectTransform);
-        Text label = AddText(back.transform, "Label", TopLeft, BatteryLabelPosition, BatteryLabelSize, font, BatteryLabelFontSize, TextAnchor.MiddleLeft);
-        label.color = QuietTextColor;
-
+        AddSmallBar(hud, "Battery Bar", BatteryBarPosition, BatteryColor, font, out Image back, out Image fill, out Text label);
         BatteryBar bar = hud.AddComponent<BatteryBar>();
         SetupTools.SetField(bar, "lamp", lamp);
         SetupTools.SetField(bar, "label", label);
         SetupTools.SetField(bar, "bar", back.gameObject);
         SetupTools.SetField(bar, "fill", fill);
+    }
+
+    /// <summary>The food he has in him, under the lamp's battery.</summary>
+    private static void BuildHungerBar(GameObject hud, Hunger hunger, Font font)
+    {
+        AddSmallBar(hud, "Hunger Bar", HungerBarPosition, Color.white, font, out Image _, out Image fill, out Text label);
+        HungerBar bar = hud.AddComponent<HungerBar>();
+        SetupTools.SetField(bar, "hunger", hunger);
+        SetupTools.SetField(bar, "fill", fill);
+        SetupTools.SetField(bar, "label", label);
+    }
+
+    /// <summary>A small bar at the top left, with words next to it.</summary>
+    private static void AddSmallBar(GameObject hud, string name, Vector2 place, Color color, Font font, out Image back, out Image fill, out Text label)
+    {
+        back = AddImage(hud.transform, name, Color.white);
+        back.sprite = Resources.Load<Sprite>(BarBackPath);
+        Place(back.rectTransform, TopLeft, place, BatteryBarSize);
+        fill = AddImage(back.transform, "Fill", color);
+        fill.sprite = Resources.Load<Sprite>(BarFillPath);
+        fill.type = Image.Type.Filled;
+        fill.fillMethod = Image.FillMethod.Horizontal;
+        Stretch(fill.rectTransform);
+        label = AddText(back.transform, "Label", TopLeft, BatteryLabelPosition, BatteryLabelSize, font, BatteryLabelFontSize, TextAnchor.MiddleLeft);
+        label.color = QuietTextColor;
     }
 
     /// <summary>The list of the level's tasks at the top right, like the headings of the journal.</summary>

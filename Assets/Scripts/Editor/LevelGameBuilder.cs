@@ -18,6 +18,9 @@ public class LevelGame
     public Transform Mattress;
     public Transform[] Guards;
 
+    /// <summary>The hero's hunger. Null in a level without hunger.</summary>
+    public Hunger Hunger;
+
     /// <summary>The digging of the level. All three are null in a level with nothing to dig.</summary>
     public Interactable Spoon;
     public DigTunnel Tunnel;
@@ -100,7 +103,7 @@ public static class LevelGameBuilder
 
         if (level.findTheMarks)
         {
-            tasks.Add(MarksTask(layout, things, taskParent));
+            tasks.Add(MarksTask(level, things, taskParent, hero.GetComponent<Prayer>()));
         }
         DigSite digSite = BuildDigging(level, dressing, digLayers, things, game, hero, head, built, out int metersToDig);
         List<Pickup> pickups = BuildPickups(level, layout, things, carrier);
@@ -120,6 +123,8 @@ public static class LevelGameBuilder
             tasks.Add(FoodTask(level, taskParent, stash, carrier, pickups));
         }
         BuildQuietPlaces(level, things, mattressObject.transform, hero.GetComponent<Prayer>());
+        DiscoveryBuilder.BuildMemories(level, things, built);
+        DiscoveryBuilder.LetGuardsFeel(level, game, guardWalks);
 
         built.Tasks = game.AddComponent<LevelTasks>();
         SetupTools.SetArray(built.Tasks, "tasks", tasks.ToArray());
@@ -260,13 +265,15 @@ public static class LevelGameBuilder
     // ---------------------------------------------------------------- the tasks
 
     /// <summary>Stage 2 of the design: the tally marks of those who were here before, scratched in the wall by the turn.</summary>
-    private static LevelTask MarksTask(LevelLayout layout, Transform things, Transform taskParent)
+    private static LevelTask MarksTask(LevelSettings level, Transform things, Transform taskParent, Prayer prayer)
     {
+        LevelLayout layout = level.layout;
         Vector2Int wallTile = layout.FindAll(LevelLayout.TallyMarks)[0];
         // The marks are on a wall tile. He looks at them from the floor tile in front of it.
         GameObject place = SetupTools.Child(things, "Marks to Look At");
         place.transform.position = layout.TileCenter(wallTile + layout.FirstOpenSide(wallTile)) + Vector3.up * ThingHeight;
         Interactable marks = SetupTools.MakeUsable(place, "look at the marks on the wall", LookSeconds, true);
+        DiscoveryBuilder.AddVerse(level, place, prayer);
 
         UseTask task = AddTask<UseTask>(taskParent, "Find the marks of those before me",
             "Lines in the wall. Someone counted the days here.\n\"Though I walk through the valley of the shadow of death,\nI will fear no evil, for You are with me.\"",
@@ -391,6 +398,7 @@ public static class LevelGameBuilder
         SetupTools.SetField(task, "stash", stash);
         SetupTools.SetField(task, "carrier", carrier);
         SetupTools.SetText(task, "hint", "take the bread and the water with E, and bring them to the mattress");
+        SetupTools.SetField(task, "raisedWhenDone", GameAssets.FoodEaten);
         SetNeeds(task, pickups, (ItemKind.Food, 1), (ItemKind.Water, 1));
         return task;
     }
@@ -559,6 +567,19 @@ public static class LevelGameBuilder
         SetupTools.SetField(built.Round, "levelWon", GameAssets.LevelWon);
         SetupTools.SetNumber(built.Round, "hopeLostWhenCaught", level.hopeLostWhenCaught);
         SetupTools.SetFlag(built.Round, "endsOnMattress", !level.isLastLevel);
+        SetupTools.SetField(built.Round, "dayLost", GameAssets.DayLost);
+        SetupTools.SetNumber(built.Round, "catchesThatLoseTheDay", level.catchesThatLoseTheDay);
+
+        if (level.foodAtStart > 0f)
+        {
+            built.Hunger = game.AddComponent<Hunger>();
+            SetupTools.SetNumber(built.Hunger, "atStart", level.foodAtStart);
+            SetupTools.SetNumber(built.Hunger, "lostPerMinute", level.foodLostPerMinute);
+            SetupTools.SetField(built.Hunger, "heroAwake", GameAssets.HeroAwake);
+            SetupTools.SetField(built.Hunger, "foodEaten", GameAssets.FoodEaten);
+            SetupTools.SetField(built.Hunger, "levelWon", GameAssets.LevelWon);
+            SetupTools.SetField(built.Hunger, "dayLost", GameAssets.DayLost);
+        }
 
         HopeDrain drain = game.AddComponent<HopeDrain>();
         SetupTools.SetField(drain, "hope", built.Hope);
@@ -566,6 +587,7 @@ public static class LevelGameBuilder
         SetupTools.SetField(drain, "heroAwake", GameAssets.HeroAwake);
         SetupTools.SetField(drain, "levelWon", GameAssets.LevelWon);
         SetupTools.SetField(drain, "dayLost", GameAssets.DayLost);
+        SetupTools.SetField(drain, "hunger", built.Hunger);
 
         LastPrayer lastPrayer = game.AddComponent<LastPrayer>();
         SetupTools.SetField(lastPrayer, "hope", built.Hope);

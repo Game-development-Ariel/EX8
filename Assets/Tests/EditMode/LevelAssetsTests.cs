@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEngine;
 
 /// <summary>
 /// Tests of the real level assets in the project: every map uses only the legend, is a rectangle, has a mattress and a
@@ -80,5 +81,39 @@ public class LevelAssetsTests
         {
             Assert.IsTrue(scenes.Add(AssetDatabase.LoadAssetAtPath<LevelSettings>(path).sceneName), path);
         }
+    }
+
+    [Test]
+    public void EveryMemoryOnTheMapHasItsWords()
+    {
+        foreach (string path in LevelPaths)
+        {
+            LevelSettings level = AssetDatabase.LoadAssetAtPath<LevelSettings>(path);
+
+            Assert.AreEqual(level.layout.FindAll(LevelLayout.Memory).Count, level.memories.Length, level.name);
+        }
+    }
+
+    // One tile in the middle of each way between the junction and the storeroom of the easy level, as (column, row).
+    private static readonly Vector2Int WestPassage = new Vector2Int(11, 6);
+    private static readonly Vector2Int MiddlePassage = new Vector2Int(16, 5);
+    private static readonly Vector2Int EastPassage = new Vector2Int(20, 5);
+    private static readonly Vector2Int Shaft = new Vector2Int(8, 7);
+
+    [Test]
+    public void OnTheEasyLevelEachOfTheFourWaysLeadsToTheFoodByItself()
+    {
+        LevelLayout layout = AssetDatabase.LoadAssetAtPath<LevelSettings>(LevelPaths[0]).layout;
+        var ways = new[] { WestPassage, MiddlePassage, EastPassage, Shaft };
+        Vector2Int food = layout.FindAll(LevelLayout.Food)[0];
+        foreach (Vector2Int open in ways)
+        {
+            Dictionary<Vector2Int, int> steps = layout.StepsFrom(layout.HeroStartTile(),
+                tile => layout.IsWalkable(tile) && (tile == open || System.Array.IndexOf(ways, tile) < 0));
+
+            Assert.IsTrue(steps.ContainsKey(food), "Only through " + open);
+        }
+        Assert.IsFalse(layout.StepsFrom(layout.HeroStartTile(),
+            tile => layout.IsWalkable(tile) && System.Array.IndexOf(ways, tile) < 0).ContainsKey(food), "There is a fifth way.");
     }
 }

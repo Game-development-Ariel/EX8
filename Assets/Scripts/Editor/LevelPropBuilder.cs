@@ -246,7 +246,7 @@ public static class LevelPropBuilder
                 List<Vector2Int> spots = LevelZones.PickEvenly(candidates, things.Count);
                 if (spots.Count < things.Count)
                 {
-                    Debug.LogWarning($"{layout.name}: the {zone.zone} has room for {spots.Count} of its {things.Count} {place} things.");
+                    Debug.LogWarning($"The {zone.zone} of this map has room for {spots.Count} of its {things.Count} {place} things.");
                 }
                 for (int i = 0; i < spots.Count; i++)
                 {

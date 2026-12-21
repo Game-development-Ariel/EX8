@@ -60,20 +60,24 @@ public static class LevelDefaults
     };
 
     // Stage 2, "day 23": the cell, the corridor, the guards' room, the storeroom, and a turn with a wall of sandbags.
+    // After the first playtest (assignment 8) it is no longer the vision's drawing: there was one way everywhere, and it was
+    // the guard's way too. Now four ways lead to the storeroom, each with another danger: the west passage (the camera),
+    // the middle one (the second guard), the east one (through the guards' room), and a narrow shaft full of rubble (slow).
     private static readonly string[] EasyRows =
     {
         "##########################",
-        "#......###########rrrrrr##",
-        "#.S....####C######rrrrrr##",
-        "#......D.H........rrrrrr##",
-        "#......####.##############",
-        "#......####.##############",
-        "###########.H#############",
-        "##########BQ.....#########",
-        "###############T.#########",
-        "#############ssssss#######",
+        "#......#######m###rrrrrr##",
+        "#.S....#######.###rrrrrr##",
+        "#......D.H........rrrrrm##",
+        "#......####.####.###.#####",
+        "#......#xxx.####.H##.#####",
+        "########x##.####.###.H####",
+        "########x#BQ.....###.#####",
+        "########x##C####.###.#####",
+        "########xxxxxssssss..T####",
         "#############sFWssQ#######",
         "#############ssssss#######",
+        "#############H############",
         "##########################",
     };
 
@@ -128,6 +132,14 @@ public static class LevelDefaults
     private const float EasyHopeLostPerMinute = 3f;
     // The hope a catch takes.
     private const int EasyHopeLostWhenCaught = 5;
+    // With this catch the day starts again. The vision: 100 points of life, and every catch takes 25.
+    private const int EasyCatchesThatLoseTheDay = 4;
+    // The food in him when he wakes up, from the vision's table.
+    private const float EasyFoodAtStart = 30f;
+    // The food a minute takes. He gets hungry (under 25) after the first minute, so going out for food soon is worth it.
+    private const float EasyFoodLostPerMinute = 5f;
+    // A bit more than one tile: whoever presses himself against the wall of a corridor next to a guard is felt.
+    private const float EasyGuardsFeelWithinMeters = 1.6f;
     // Seconds the key is held for a prayer.
     private const float EasyPrayerSeconds = 4f;
     // Seconds he waits between prayers.
@@ -190,12 +202,15 @@ public static class LevelDefaults
     private static readonly Vector2Int TutorialRingSouthEast = new Vector2Int(16, 6);
     private static readonly Vector2Int TutorialRingSouthWest = new Vector2Int(6, 6);
 
-    // The easy map: from the guards' room west along the corridor, south at the junction, east, and south into the storeroom.
-    private static readonly Vector2Int EasyGuardRoomEntrance = new Vector2Int(18, 3);
+    // The easy map: the ring around the level, and the middle passage inside it.
+    private static readonly Vector2Int EasyEastCorner = new Vector2Int(20, 3);
     private static readonly Vector2Int EasyJunction = new Vector2Int(11, 3);
     private static readonly Vector2Int EasySouthCorner = new Vector2Int(11, 7);
     private static readonly Vector2Int EasyTurnToStoreroom = new Vector2Int(16, 7);
     private static readonly Vector2Int EasyStoreroom = new Vector2Int(16, 9);
+    private static readonly Vector2Int EasyEastBend = new Vector2Int(20, 9);
+    private static readonly Vector2Int EasyGuardRoomSeat = new Vector2Int(20, 1);
+    private static readonly Vector2Int EasyMiddlePassage = new Vector2Int(16, 3);
 
     // The medium and the hard maps: the same route, two rows lower.
     private static readonly Vector2Int GuardRoomEntrance = new Vector2Int(18, 5);
@@ -276,11 +291,17 @@ public static class LevelDefaults
     // Psalms 121:1-2, without the title "A song of ascents": "I lift up my eyes to the mountains. From where will
     // my help come? My help comes from the Lord, maker of heaven and earth."
     private const string LiftMyEyes = "\"אשא עיני אל ההרים מאין יבא עזרי\nעזרי מעם ה' עשה שמים וארץ\"\nתהלים קכא, א-ב";
+    // Psalms 23:4: "Though I walk through the valley of the shadow of death, I will fear no evil, for You are with me."
+    private const string ValleyOfTheShadow = "\"גם כי אלך בגיא צלמות לא אירא רע\nכי אתה עמדי\"\nתהלים כג, ד";
     // Jeremiah 31:16 in the common Hebrew numbering, 31:17 in the English one: "And there is hope for your future,
     // says the Lord, and the children will come back to their own border."
     private const string HopeForYourFuture = "\"ויש תקוה לאחריתך נאם ה'\nושבו בנים לגבולם\"\nירמיהו לא, טז";
 
-    // Stage 2 of the design, "day 23": learn the guard, find the marks and the soft wall, and bring food. One guard, one camera.
+    // The memories. The vision has both: the family around the Shabbat table, and the note with the names of the family.
+    private const string MemoryOfShabbat = "Friday evening. Everyone around the table.\nThey are keeping my chair.";
+    private const string MemoryOfTheNames = "A note with the names of my family.\nI read them one by one, without a sound.";
+
+    // Stage 2 of the design, "day 23": learn the guards, find the marks and the soft wall, and bring food. Two guards, one camera.
     // The hope numbers are the design's table "the progress between the stages", and the price of a catch is topic 1.2 (5, 10, 20).
     // The fall of the hope per minute is lower than the design's first guess (5, 7, 10): with those a careful player lost
     // the day before he could finish. The design says these numbers are tuned after playing.
@@ -299,6 +320,12 @@ public static class LevelDefaults
         level.prayerSeconds = EasyPrayerSeconds;
         level.secondsBetweenPrayers = EasySecondsBetweenPrayers;
         level.verses = new[] { WaitForTheLord, KeeperOfIsrael };
+        level.verseAtTheMarks = ValleyOfTheShadow;
+        level.catchesThatLoseTheDay = EasyCatchesThatLoseTheDay;
+        level.foodAtStart = EasyFoodAtStart;
+        level.foodLostPerMinute = EasyFoodLostPerMinute;
+        level.guardsFeelWithinMeters = EasyGuardsFeelWithinMeters;
+        level.memories = new[] { MemoryOfShabbat, MemoryOfTheNames };
     }
 
     // Stage 3, "day 140": build the lamp from two cables and a bulb, and dig the first three meters. Two guards, two cameras,
@@ -355,14 +382,20 @@ public static class LevelDefaults
         level.cellDoorStop = HardCellDoorStop;
     }
 
-    // The vision: one guard leaves the guards' room, walks west to the junction, south, east, and south to the storeroom,
-    // stopping five seconds at every end. The way back is listed too, because a route goes back to its first stop.
+    // The first guard walks the whole ring, once one way and once the other, and rests at the guards' room and at the storeroom.
+    // So he is not always on the hero's way: while he is on one side, the other side is free.
+    // The second sits in the guards' room, and then walks down the middle passage and back. His round is half the first one's,
+    // so the two never meet in a passage that has room for one.
     private static List<GuardRoute> EasyGuards()
     {
         return new List<GuardRoute>
         {
-            Route((EasyGuardRoomEntrance, PatrolEndSeconds), (EasyJunction, NoStop), (EasySouthCorner, NoStop), (EasyTurnToStoreroom, NoStop),
-                (EasyStoreroom, PatrolEndSeconds), (EasyTurnToStoreroom, NoStop), (EasySouthCorner, NoStop), (EasyJunction, NoStop)),
+            Route((EasyEastCorner, PatrolEndSeconds), (EasyJunction, NoStop), (EasySouthCorner, NoStop), (EasyTurnToStoreroom, NoStop),
+                (EasyStoreroom, PatrolEndSeconds), (EasyEastBend, NoStop),
+                (EasyEastCorner, PatrolEndSeconds), (EasyEastBend, NoStop), (EasyStoreroom, PatrolEndSeconds),
+                (EasyTurnToStoreroom, NoStop), (EasySouthCorner, NoStop), (EasyJunction, NoStop)),
+            Route((EasyGuardRoomSeat, SeatedSeconds), (EasyEastCorner, NoStop), (EasyMiddlePassage, NoStop),
+                (EasyTurnToStoreroom, NoStop), (EasyMiddlePassage, NoStop), (EasyEastCorner, NoStop)),
         };
     }
 

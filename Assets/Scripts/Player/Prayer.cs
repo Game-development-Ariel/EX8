@@ -42,8 +42,23 @@ public class Prayer : MonoBehaviour
     [SerializeField] private float thoughtSeconds = 6f;
     [SerializeField] private float verseSeconds = 9f;
 
+    // All the prayers of the level, for the wait between them and for the order of the verses.
     private int prayersSaid;
+    // The prayers since he last learned a new verse, for how much a prayer still gives.
+    private int prayersWithTheseWords;
+    // The verse he found in the tunnel. Empty until then.
+    private string learnedVerse = "";
     private float lastPrayerTime;
+
+    /// <summary>
+    /// He found new words. The design: "the words no longer touch. Something new is needed". The next prayer says them,
+    /// and it gives everything again, like the first one. The wait between prayers stays.
+    /// </summary>
+    public void Learn(string verse)
+    {
+        learnedVerse = verse;
+        prayersWithTheseWords = 0;
+    }
 
     /// <summary>Called by a quiet place when the hero finished holding the key there.</summary>
     public void Pray()
@@ -58,8 +73,8 @@ public class Prayer : MonoBehaviour
             thoughts.Show(thoughtWhenTooSoon, thoughtSeconds);
             return;
         }
-        int gain = PrayerRules.Gain(prayersSaid, fullGain);
-        if (gain == 0 || verses.Length == 0)
+        int gain = PrayerRules.Gain(prayersWithTheseWords, fullGain);
+        if (gain == 0 || (verses.Length == 0 && learnedVerse.Length == 0))
         {
             thoughts.Show(thoughtWhenWornOut, thoughtSeconds);
             return;
@@ -69,13 +84,19 @@ public class Prayer : MonoBehaviour
             thoughts.Show(thoughtWhenFull, thoughtSeconds);
             return;
         }
-        // After the last verse of the level he says the last one again.
-        string verse = verses[Mathf.Min(prayersSaid, verses.Length - 1)];
+        string verse = NextVerse();
         prayersSaid++;
+        prayersWithTheseWords++;
         lastPrayerTime = Time.time;
         thoughts.Show(verse, verseSeconds);
         hope.Add(gain, reason);
         prayed.Raise();
+    }
+
+    /// <summary>The verse he found in the tunnel, if he found one. If not, the next of the level, and after the last one the last again.</summary>
+    private string NextVerse()
+    {
+        return learnedVerse.Length > 0 ? learnedVerse : verses[Mathf.Min(prayersSaid, verses.Length - 1)];
     }
 
     private bool IsQuiet()
