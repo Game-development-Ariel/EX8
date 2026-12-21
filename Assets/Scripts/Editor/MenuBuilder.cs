@@ -5,7 +5,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Builds the main menu on the HUD: a black screen with a weak, trembling glow like a far bulb, the game's name,
-/// the buttons (Begin, one button for every level, How to play) and a second page with the keys.
+/// the buttons (Continue, Begin, one button for every level, How to play, and who is playing), a page with the keys,
+/// and the page that asks who is playing (LoginPageBuilder).
 /// The buttons are plain words that light up when chosen. Begin plays the opening and the tutorial in this scene,
 /// and a level's button opens that level's scene, so every level can be chosen and tested from the first screen.
 /// Positions are in pixels of the reference screen (1920 by 1080), measured from the middle of the screen.
@@ -48,6 +49,8 @@ public static class MenuBuilder
     private const float FirstButtonY = -40f;
     private const float ButtonSpacing = 70f;
     private const float ButtonX = 0f;
+    // Continue stands above the others, and only a player who finished a stage sees it.
+    private const float ContinueButtonY = FirstButtonY + ButtonSpacing;
 
     // The weak glow behind the game's name: a square this wide, above the middle of the screen.
     private static readonly Vector2 GlowPosition = new Vector2(0f, 230f);
@@ -93,6 +96,7 @@ public static class MenuBuilder
         Transform first = SetupTools.Child(background.transform, "First Page").AddComponent<RectTransform>();
         AddText(first, "Title", titleFont, TitleFontSize, TitleColor, TitlePosition, TitleSize).text = Title;
         AddText(first, "Subtitle", smallFont, SubtitleFontSize, QuietColor, SubtitlePosition, SubtitleSize).text = Subtitle;
+        Button continueButton = AddButton(first, "Continue", smallFont, new Vector2(ButtonX, ContinueButtonY));
         float y = FirstButtonY;
         Button begin = AddButton(first, "Begin", smallFont, new Vector2(ButtonX, y));
         foreach (LevelSettings level in GameAssets.Levels)
@@ -105,6 +109,8 @@ public static class MenuBuilder
         }
         y -= ButtonSpacing;
         Button howTo = AddButton(first, "How to play", smallFont, new Vector2(ButtonX, y));
+        y -= ButtonSpacing;
+        Button changePlayer = AddButton(first, "Change player", smallFont, new Vector2(ButtonX, y));
         AddText(first, "Warning", smallFont, WarningFontSize, QuietColor, WarningPosition, WarningSize).text = Warning;
 
         Transform second = SetupTools.Child(background.transform, "How to Play Page").AddComponent<RectTransform>();
@@ -123,6 +129,12 @@ public static class MenuBuilder
         SetupTools.SetField(menu, "howToPlayButton", howTo);
         SetupTools.SetField(menu, "howToPlayPage", second.gameObject);
         SetupTools.SetField(menu, "backButton", back);
+        SetupTools.SetField(menu, "continueButton", continueButton);
+        SetupTools.SetField(menu, "continueWords", continueButton.GetComponent<Text>());
+        SetupTools.SetField(menu, "changePlayerButton", changePlayer);
+        SetupTools.SetField(menu, "changePlayerWords", changePlayer.GetComponent<Text>());
+        SetupTools.SetArray(menu, "levels", GameAssets.Levels);
+        SetupTools.SetField(menu, "loginPage", LoginPageBuilder.Build(background.transform, titleFont, smallFont));
         return background.gameObject;
     }
 
@@ -140,6 +152,8 @@ public static class MenuBuilder
         Text text = AddText(parent, label + " Button", font, ButtonFontSize, Color.white, position, ButtonSize);
         text.text = label;
         text.raycastTarget = true; // The words themselves are what the mouse clicks.
+        // A long line (a player's name, or the level to continue from) goes on past the button's edges and is not cut.
+        text.horizontalOverflow = HorizontalWrapMode.Overflow;
 
         Button button = text.gameObject.AddComponent<Button>();
         button.targetGraphic = text;

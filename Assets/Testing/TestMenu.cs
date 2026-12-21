@@ -100,7 +100,7 @@ public class TestMenu : MonoBehaviour
         {
             KeepTheChanges();
             // While the pause window is open the game is already stopped, and this menu stays out of it.
-            if (keyboard.tKey.wasPressedThisFrame && Time.timeScale > 0f)
+            if (keyboard.tKey.wasPressedThisFrame && Time.timeScale > 0f && !IsTyping())
             {
                 Open();
             }
@@ -123,6 +123,13 @@ public class TestMenu : MonoBehaviour
             Close();
             choice();
         }
+    }
+
+    /// <summary>True while a name is typed in the login page: there a T is only a letter.</summary>
+    private static bool IsTyping()
+    {
+        GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+        return selected != null && selected.TryGetComponent(out InputField field) && field.isFocused;
     }
 
     /// <summary>1 in a frame in which the list should move: the key was just pressed, or it is held for a while.</summary>

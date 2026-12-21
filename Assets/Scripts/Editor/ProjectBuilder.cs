@@ -10,8 +10,8 @@ using UnityEngine;
 public static class ProjectBuilder
 {
     // Outside the project folder (next to it), so the build never gets into git.
-    private const string WebGLFolder = "../ex7-webgl-build";
-    private const string TestWebGLFolder = "../ex7-webgl-build-test";
+    private const string WebGLFolder = "../ex8-webgl-build";
+    private const string TestWebGLFolder = "../ex8-webgl-build-test";
 
     // With this word the test menu (Assets/Testing) is compiled into the build. Without it the menu does not exist.
     private const string TestMenuDefine = "TUNNEL_TEST_MENU";
@@ -28,14 +28,14 @@ public static class ProjectBuilder
         SceneBuilder.Build();
     }
 
-    /// <summary>Builds the game into ../ex7-webgl-build, ready to zip and upload to itch.io.</summary>
+    /// <summary>Builds the game into ../ex8-webgl-build, ready to zip and upload to itch.io.</summary>
     [MenuItem("Tools/Tunnel/Build WebGL")]
     public static void BuildWebGL()
     {
         BuildWebGL(WebGLFolder);
     }
 
-    /// <summary>Builds the game with the test menu (the T key) into ../ex7-webgl-build-test. For us only: never upload it.</summary>
+    /// <summary>Builds the game with the test menu (the T key) into ../ex8-webgl-build-test. For us only: never upload it.</summary>
     [MenuItem("Tools/Tunnel/Build Test WebGL")]
     public static void BuildTestWebGL()
     {

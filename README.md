@@ -373,6 +373,36 @@ flowchart LR
 * בחזון אי אפשר לחפור כשהתקווה מתחת ל-25. כאן החפירה רק איטית פי שניים, כדי שלא יהיה מצב בלי מוצא.
 * ההפצצה מגיעה לפי שעון קבוע, ולא באקראי, כדי שאפשר יהיה ללמוד אותה.
 
+## כניסה ושמירה בענן (מטלה 8)
+
+בתחילת המשחק נפתח הדף "Who is playing?". השחקן מקליד שם ובוחר: שחקן חדש (New player), שחקן שכבר היה כאן (I played before), או משחק בלי שמירה (Play without saving). ההתקדמות נשמרת ב-Unity Cloud, ואפשר להמשיך ממנה גם במחשב אחר. מי שסיים שלב רואה בתפריט את הכפתור Continue, שפותח את השלב הבא.
+
+**שם בלי סיסמה.** השחקן מקליד רק שם, והסיסמה קבועה בקוד, כמו שהמטלה מתירה. לכן כל מי שיודע שם של שחקן יכול להיכנס בשמו, ולא שומרים שום דבר פרטי. בדף כתוב לשחקן שכינוי מספיק.
+
+**מה נשמר** (ב-Cloud Save, תחת המפתח `progress` של כל שחקן):
+
+| שדה | מה הוא אומר |
+|---|---|
+| `playerName` | השם שהשחקן בחר |
+| `stagesDone` | כמה שלבים הוא סיים. עולה בלבד: מי שחוזר לשלב מוקדם לא מאבד התקדמות |
+| `stages` | לכל שלב: ניסיונות (`tries`), תפיסות (`catches`), ימים שאבדו (`daysLost`), ניצחונות (`wins`), זמן משחק בשניות (`secondsPlayed`) והניצחון המהיר ביותר (`fastestWinSeconds`) |
+
+**מתי נשמר:** כשהגיבור מתעורר, בכל תפיסה, כשהיום אבד, כשהשלב נגמר, כשיוצאים מהשלב, וכל דקה של משחק. כך יש נתונים גם על מי שהפסיק באמצע. לא שומרים את המקום של הגיבור בתוך השלב: כל שלב הוא יום אחד קצר, שמתחיל תמיד מאותו מצב.
+
+**אם אין חיבור** המשחק ממשיך כרגיל, והשמירה הבאה שולחת הכול. אם אי אפשר לקרוא שמירה קיימת, השחקן לא נכנס, כדי ששמירה ריקה לא תדרוס את האמיתית.
+
+| מחלקה | התפקיד שלה |
+|---|---|
+| [PlayerSave](Assets/Scripts/Cloud/PlayerSave.cs), [StageRecord](Assets/Scripts/Cloud/StageRecord.cs) | הנתונים שנשמרים, והכללים שלהם |
+| [PlayerSession](Assets/Scripts/Cloud/PlayerSession.cs) | מי משחק עכשיו. חי יותר מסצנה אחת, ושולח שמירה אחת בכל פעם |
+| [IPlayerAccount](Assets/Scripts/Cloud/IPlayerAccount.cs), [EntryResult](Assets/Scripts/Cloud/EntryResult.cs) | מה המשחק צריך מהענן, ואיך נגמר ניסיון כניסה |
+| [UnityAccount](Assets/Scripts/Cloud/UnityAccount.cs) | הקוד היחיד שמכיר את Unity Cloud. מבוסס על [הדוגמה של הקורס](https://github.com/gamedev-at-ariel/test-cloud-save) |
+| [PlayerNameRules](Assets/Scripts/Cloud/PlayerNameRules.cs) | אילו שמות מותרים |
+| [StageRecorder](Assets/Scripts/Cloud/StageRecorder.cs) | מקשיב לאירועים של השלב ורושם אותם |
+| [LoginPage](Assets/Scripts/UI/LoginPage.cs), [LoginPageBuilder](Assets/Scripts/Editor/LoginPageBuilder.cs) | דף הכניסה, והקוד שבונה אותו |
+
+הבדיקות משתמשות בענן מדומה ([FakeAccount](Assets/Tests/EditMode/FakeAccount.cs)), ולכן רצות בלי אינטרנט.
+
 ## תקלות שתוקנו
 
 | התקלה | התיקון |
@@ -421,6 +451,9 @@ flowchart LR
 | [HearingRulesTests](Assets/Tests/EditMode/HearingRulesTests.cs) | האוזניים של השומרים: חושך ושקט בטוחים, אור או רעש מסגירים, מחוץ למנהרה הכלל לא חל, מתי שומר "מתקרב", והחשד שמתמלא ומתרוקן |
 | [ClothRulesTests](Assets/Tests/EditMode/ClothRulesTests.cs) | הבד שעל פתח המנהרה: מתי הוא נפתח לפי המרחק של הגיבור ([ClothRules](Assets/Scripts/Digging/ClothRules.cs)) |
 | [TunnelRulesTests](Assets/Tests/EditMode/TunnelRulesTests.cs) | האם מקום נמצא בתוך המנהרה: אמצע משבצת, קצה, מחוץ לה, והגובה לא נחשב |
+| [PlayerSaveTests](Assets/Tests/EditMode/PlayerSaveTests.cs) | ההתקדמות רק עולה, לכל שלב רשומה אחת, הניצחון המהיר נשמר, ושום דבר לא אובד במעבר לטקסט ובחזרה |
+| [PlayerSessionTests](Assets/Tests/EditMode/PlayerSessionTests.cs) | הרשמה, כניסה ושמירה מול ענן מדומה: ההתקדמות חוזרת, שם תפוס, שם לא קיים, אורח, ונפילת חיבור שלא הורסת שמירה |
+| [PlayerNameRulesTests](Assets/Tests/EditMode/PlayerNameRulesTests.cs) | אילו שמות מותרים |
 | [DayCounterTests](Assets/Tests/EditMode/DayCounterTests.cs) | המונה של הסוף: מתחיל ביום 1, נגמר בדיוק ב-738, אף פעם לא הולך אחורה ולא מדלג על היום האחרון |
 
 בדיקות המשחק (PlayMode), שבהן בוט משחק בסצנות האמיתיות, נמצאות ב-[Assets/Tests/PlayMode](Assets/Tests/PlayMode) ומפורטות בפרק הבא:
@@ -429,6 +462,7 @@ flowchart LR
 |---|---|
 | [LevelBotTests](Assets/Tests/PlayMode/LevelBotTests.cs) | אפשר לסיים את שלב הלימוד. הבוט החכם מסיים את הרמה הקלה, הבינונית והקשה עם ערכי ברירת המחדל (הבינונית והקשה משלוש נקודות התחלה). הבוט החכם נתפס פחות מהבוט הפשוט. אפשר לנצח גם אחרי תפיסה. התקווה נשארת בין 0 לתקרה. יום שאבד לא מנוצח אחר כך, ואחרי ניצחון אין תפיסה ואין הפסד |
 | [TestMenuTests](Assets/Tests/PlayMode/TestMenuTests.cs) | תפריט הבדיקה: אפשר לסיים איתו כל משימה, ולהגיע לכל חפץ בכל רמה. ובעזרתו: הסמן מצביע על המטר שחופרים עכשיו, והמילה מופיעה על השק הלבן רק אחרי שהגיבור כתב אותה |
+| [SavingTests](Assets/Tests/PlayMode/SavingTests.cs) | מה כל שלב רושם על ניצחון, תפיסה ויום שאבד, ודף הכניסה וכפתור Continue בתפריט |
 | [PlaytestExperiments](Assets/Tests/PlayMode/PlaytestExperiments.cs) | הניסויים של שאלות בדיקת המשחק (קטגוריה Experiment). לא רצים עם הבדיקות הרגילות |
 
 ## בדיקות משחק ובוטים (מטלה 7, חלקים ב ו-ג)
@@ -491,9 +525,9 @@ Unity -batchmode -projectPath <התיקייה> -runTests -testPlatform PlayMode 
 
 הסצנות נבנות מקוד. אחרי שינוי במפה, בנכס של רמה או בכלי העורך מריצים `Tools > Tunnel > Build All Scenes` (או רק `Build Tutorial Scene` / `Build Level Scenes`). את הטקסטורות ואת ציורי הסרט צובעים מחדש ב-`Tools > Tunnel > Paint Textures` וב-`Tools > Tunnel > Paint Opening Pictures`.
 
-**בדפדפן:** לכל הפלטפורמות יש נכס רינדור אחד (`Assets/Settings/Mobile_RPAsset`), עם צללים לאורות נקודתיים. בלי זה כל המשטחים המוארים יוצאים שחורים ב-WebGL, אז לא לכבות שם את Additional Lights > Cast Shadows. בנייה לדפדפן: `Tools > Tunnel > Build WebGL` (יוצאת לתיקייה `../ex7-webgl-build`, מחוץ למאגר).
+**בדפדפן:** לכל הפלטפורמות יש נכס רינדור אחד (`Assets/Settings/Mobile_RPAsset`), עם צללים לאורות נקודתיים. בלי זה כל המשטחים המוארים יוצאים שחורים ב-WebGL, אז לא לכבות שם את Additional Lights > Cast Shadows. בנייה לדפדפן: `Tools > Tunnel > Build WebGL` (יוצאת לתיקייה `../ex8-webgl-build`, מחוץ למאגר).
 
-**תפריט בדיקה, רק בשבילנו:** בעורך, ובבנייה נפרדת (`Tools > Tunnel > Build Test WebGL`, לתיקייה `../ex7-webgl-build-test`), המקש T פותח תפריט שקופץ לכל שלב, מסיים את המשימה הבאה, שם את הגיבור ליד כל חפץ ומפעיל הפצצה, בדיקת תא או את נקודת השבירה. בוחרים בחיצים ומפעילים ב-Enter. הקוד ([TestMenu](Assets/Testing/TestMenu.cs) ו-[TestActions](Assets/Testing/TestActions.cs)) נמצא ב-[Assets/Testing](Assets/Testing), ב-assembly נפרד שלא נכנס לבנייה הרגילה, וקוד המשחק לא מכיר אותו.
+**תפריט בדיקה, רק בשבילנו:** בעורך, ובבנייה נפרדת (`Tools > Tunnel > Build Test WebGL`, לתיקייה `../ex8-webgl-build-test`), המקש T פותח תפריט שקופץ לכל שלב, מסיים את המשימה הבאה, שם את הגיבור ליד כל חפץ ומפעיל הפצצה, בדיקת תא או את נקודת השבירה. בוחרים בחיצים ומפעילים ב-Enter. הקוד ([TestMenu](Assets/Testing/TestMenu.cs) ו-[TestActions](Assets/Testing/TestActions.cs)) נמצא ב-[Assets/Testing](Assets/Testing), ב-assembly נפרד שלא נכנס לבנייה הרגילה, וקוד המשחק לא מכיר אותו.
 
 ## קרדיטים
 

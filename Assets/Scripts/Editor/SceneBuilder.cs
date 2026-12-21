@@ -28,6 +28,9 @@ public static class SceneBuilder
     private const float BottleTriggerRadius = 1.45f;
     private const float BottleTriggerHeight = 0.8f;
 
+    // The tutorial is the first stage of the game, and the levels are counted after it.
+    private const int TutorialStageNumber = 0;
+
     private const string ArrowSpotName = "Arrow Spot";
     // The arrow floats 1.2 meters above its target, so this puts it at about head height in the doorway.
     private const float DoorArrowHeight = 0.4f;
@@ -76,6 +79,7 @@ public static class SceneBuilder
         SetupTools.SetField(round, "playerCaught", GameAssets.PlayerCaught);
         SetupTools.SetField(round, "bottleDelivered", GameAssets.BottleDelivered);
         SetupTools.SetField(round, "levelWon", GameAssets.LevelWon);
+        AddRecorder(game, TutorialStageNumber, null);
         OpeningFilm film = game.AddComponent<OpeningFilm>();
         SetupTools.SetField(film, "timeline", GameAssets.Opening);
         SetupTools.SetField(film, "openingFinished", GameAssets.OpeningFinished);
@@ -117,6 +121,20 @@ public static class SceneBuilder
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = FogColor;
         RenderSettings.fogDensity = FogDensity;
+    }
+
+    /// <summary>
+    /// Adds the script that writes down what the player does in the stage and saves it to the cloud. The levels use it too.
+    /// dayLost is null in the tutorial, which can't be lost.
+    /// </summary>
+    public static void AddRecorder(GameObject game, int stageNumber, GameEvent dayLost)
+    {
+        StageRecorder recorder = game.AddComponent<StageRecorder>();
+        SetupTools.SetNumber(recorder, "stageNumber", stageNumber);
+        SetupTools.SetField(recorder, "heroAwake", GameAssets.HeroAwake);
+        SetupTools.SetField(recorder, "playerCaught", GameAssets.PlayerCaught);
+        SetupTools.SetField(recorder, "levelWon", GameAssets.LevelWon);
+        SetupTools.SetField(recorder, "dayLost", dayLost);
     }
 
     /// <summary>The world position of the first tile with this symbol.</summary>

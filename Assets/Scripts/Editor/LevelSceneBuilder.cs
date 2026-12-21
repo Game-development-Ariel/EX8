@@ -26,9 +26,11 @@ public static class LevelSceneBuilder
         {
             TextureFactory.PaintAll();
         }
-        foreach (LevelSettings level in GameAssets.Levels)
+        LevelSettings[] levels = GameAssets.Levels;
+        for (int i = 0; i < levels.Length; i++)
         {
-            Build(level);
+            // The tutorial is stage 0, so the first level is stage 1.
+            Build(levels[i], i + 1);
         }
         GameAssets.PutScenesInTheBuild();
         AssetDatabase.SaveAssets();
@@ -72,7 +74,7 @@ public static class LevelSceneBuilder
         return problems.Count == 0;
     }
 
-    private static void Build(LevelSettings level)
+    private static void Build(LevelSettings level, int stageNumber)
     {
         LevelLayout layout = level.layout;
         if (!IsReadyToBuild(layout))
@@ -143,6 +145,7 @@ public static class LevelSceneBuilder
         SetupTools.SetField(levelStart, "openingFinished", GameAssets.OpeningFinished);
         SetupTools.SetField(levelStart, "eyesOpen", GameAssets.EyesOpen);
         SetupTools.SetField(levelStart, "heroAwake", GameAssets.HeroAwake);
+        SceneBuilder.AddRecorder(game, stageNumber, GameAssets.DayLost);
         DangerMeter danger = game.AddComponent<DangerMeter>();
         SetupTools.SetArray(danger, "guards", eyes.ToArray());
         GameSettings settings = game.AddComponent<GameSettings>();
