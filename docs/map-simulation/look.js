@@ -239,7 +239,7 @@ function buildWorld(m) {
     // the electrical room: green and red points of light, cabinets, cables like a spider's web
     lamp(30, 14, 2.4, 0x49e0a8, 2.6, 8); lamp(28.4, 12.2, 1.3, 0x4dffb0, 1.3, 4.5); lamp(33, 15.6, 1, 0xff5038, 1.6, 5, true); strip(31.5, 13, 0x9fffdc, 1.3, 7, 0, true);
     for (const x of [27.3, 28, 28.7, 31.2, 31.9, 32.6]) { box('metal', .92, 1.95, .5, x, 0, 11.75, 0, 0x86958f); for (let i = 0; i < 7; i++) glow(new THREE.BoxGeometry(.035, .035, .02), x - .2 + (i % 4) * .13, 1.35 + Math.floor(i / 4) * .14, 11.915, [0x4dffa6, 0xff4a36, 0xffc04a][i % 3], [0, 0, 0], i % 3 === 1); }
-    box('plain', .12, .34, .12, 28, 1.0, 11.97, 0, 0xff3a26); box('metal', 1.3, 1.25, 1.1, 29, 0, 14, 0, 0x5e7a70); for (const a of [-.25, 0, .25]) { tube('plain', .07, .36, 29 + a, 1.42, 14, [0, 0, 0], 0xb9a48a); cable(29 + a, 14, 28 + a * 2, 11.8, 1.6, -.9); }
+    box('metal', 1.3, 1.25, 1.1, 29, 0, 14, 0, 0x5e7a70); for (const a of [-.25, 0, .25]) { tube('plain', .07, .36, 29 + a, 1.42, 14, [0, 0, 0], 0xb9a48a); cable(29 + a, 14, 28 + a * 2, 11.8, 1.6, -.9); }
     for (let i = 0; i < 10; i++) cable(rnd(27, 33), 11.7, rnd(27, 33), 16.3, rnd(2.5, 3), rnd(.2, .7), [0x15161a, 0x6a1d14, 0x23344c][i % 3]);
     tube('wood', .5, .1, 32.6, .55, 15.8, [0, 0, 0], 0x9c7c54); tube('wood', .5, .1, 32.6, .05, 15.8, [0, 0, 0], 0x9c7c54); tube('plain', .3, .42, 32.6, .3, 15.8, [0, 0, 0], 0x17181b); chair(27.6, 15.8, .6, 0x55606a);
     bulb(25, 14, 0xffb66b, 1, 5); bulb(30, 9.6, 0xffb66b, 1.1, 5.5, true); rib(25, 14, true); rib(30, 9, false); crate(31, 10, .6);

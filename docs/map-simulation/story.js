@@ -1,5 +1,5 @@
 // The story of the map. Every place is here because of a step: the player always knows what to do and why.
-// at is the point to stand near, in tiles. hold is how many seconds to hold E. after lists the steps that must come first.
+// at is the point to stand near, in tiles. hold is how many seconds to hold E, and tap is one press of E. after lists the steps that must come first.
 // A step with noise can be heard by a guard who is close. prop is the thing that is taken: [column, height in meters, row].
 const DEAD_END = [21, 8];
 const BOX = [5.4, 2.8], BOX_AT = [5.4, 3.7];   // the box in the cell, and where to stand next to it
@@ -10,11 +10,11 @@ const STORY = {
     steps: [
       { id: 'wind', text: 'לבדוק את האבנים בקיר התא', why: 'נושבת משם רוח. מאיפה היא באה?', at: [4, 7], hold: 1, say: 'יש חלל מאחורי האבנים. בידיים זה לא יזוז, צריך כלי.' },
       { id: 'marks', text: 'למצוא את סימני הספירה', why: 'ביומן כתוב: ״גם אנחנו ספרנו. תמצא אותנו.״ הם במעבר שנגמר בקיר. שומר בא להאיר לשם, ואין משם יציאה אחרת. לא להתעכב.', at: DEAD_END, hold: 1, verse: true, hope: 10, say: 'קווים בקיר. מישהו ספר כאן את הימים. ״גם כי אלך בגיא צלמות לא אירא רע, כי אתה עמדי״' },
-      { id: 'bread', text: 'לקחת לחם מהמחסן', why: 'אתה רעב, ורעב מפיל את התקווה פי שניים מהר.', at: [17, 25.6], hold: 0.4, after: ['wind'], prop: ['bread', 17, .55, 26.15], say: 'לחם. R לאכול עכשיו, או לשמור לקופסה שבתא.' },
-      { id: 'water', text: 'לקחת מים מהמחסן', why: 'מים לא מלוחים. גם הם נשמרים בקופסה.', at: [19, 25.6], hold: 0.4, after: ['wind'], prop: ['water', 19, .55, 26.15], say: 'מים. R לשתות עכשיו, או לשמור לקופסה שבתא.' },
-      { id: 'spoon', text: 'לקחת כף מתכת מהמחסן', why: 'איתה אפשר להזיז את האבנים בתא.', at: [22.2, 25.6], hold: 0.4, after: ['wind'], prop: ['spoon', 22.2, .62, 26.1], say: 'כף. עכשיו יש במה לחפור.' },
-      { id: 'keep', text: 'לשים את הלחם והמים בקופסה שבתא', why: 'מה שבקופסה נשמר, ואפשר לאכול ולשתות ממנו אחר כך.', at: BOX_AT, hold: 0.8, after: ['bread', 'water'], hope: 10, say: 'לחם ומים בקופסה. לאט לאט, שיספיק. לידה: R לאכול ולשתות.' },
-      { id: 'open', text: 'לפתוח את הפיר בתא', why: 'להזיז אבנים מרעיש ומשאיר סימנים. שומר מתקרב? להפסיק, ולהסתיר בשמיכה (Q) לפני שהוא רואה.', at: [4, 7], hold: 12, after: ['keep', 'spoon'], noise: true, opens: '4,8', say: 'הפיר פתוח. עכשיו צריך להסתיר אותו: אם שומר יראה פתח בקיר, הוא יסתום אותו.' },
+      { id: 'bread', text: 'לקחת לחם מהמחסן', why: 'אתה רעב, ורעב מפיל את התקווה פי שניים מהר.', at: [17, 25.6], tap: true, after: ['wind'], prop: ['bread', 17, .55, 26.15], say: 'לחם. R לאכול עכשיו, או לשמור לקופסה שבתא.' },
+      { id: 'water', text: 'לקחת מים מהמחסן', why: 'מים לא מלוחים. גם הם נשמרים בקופסה.', at: [19, 25.6], tap: true, after: ['wind'], prop: ['water', 19, .55, 26.15], say: 'מים. R לשתות עכשיו, או לשמור לקופסה שבתא.' },
+      { id: 'spade', text: 'למצוא את חפירה במנהרה', why: 'במעבר הצר בין האולם למחסן חפרו פעם. אולי נשאר שם כלי. בלעדיו האבנים בתא לא יזוזו.', at: [11, 21.4], tap: true, after: ['wind'], prop: ['spade', 11.24, 0, 21.4], say: 'את חפירה מתקפלת. מי שחפר כאן השאיר אותה. עכשיו יש במה לפתוח את הקיר.' },
+      { id: 'keep', text: 'לשים את הלחם והמים בקופסה שבתא', why: 'מה שבקופסה נשמר, ואפשר לאכול ולשתות ממנו אחר כך.', at: BOX_AT, tap: true, after: ['bread', 'water'], hope: 10, say: 'לחם ומים בקופסה. לאט לאט, שיספיק. לידה: R לאכול ולשתות.' },
+      { id: 'open', text: 'לפתוח את הפיר בתא', why: 'להזיז אבנים מרעיש ומשאיר סימנים. שומר מתקרב? להפסיק, ולהסתיר בשמיכה (Q) לפני שהוא רואה.', at: [4, 7], hold: 12, after: ['keep', 'spade'], noise: true, opens: '4,8', say: 'הפיר פתוח. עכשיו צריך להסתיר אותו: אם שומר יראה פתח בקיר, הוא יסתום אותו.' },
       { id: 'bags', text: 'לזחול בפיר ולראות לאן הוא מגיע', why: 'הרוח באה מהצד השני.', at: [5, 19.8], hold: 1.5, after: ['open'], hope: 5, say: 'שקי חול, והאדמה מאחוריהם רכה.' },
     ],
     end: 'מצאת מקום לחפור בו, ואף שומר לא יודע עליו. אבל בחושך אי אפשר לחפור. צריך אור.',
@@ -23,10 +23,10 @@ const STORY = {
     title: 'יום 140: להשיג אור',
     opening: 'יום 140. אני חלש יותר. אבל יש לי תוכנית: שני כבלים ונורה, ואז שקי החול.',
     steps: [
-      { id: 'power', text: 'להוריד את המתג בחדר החשמל', why: 'הכבל שצריך לאור מחובר לזרם. חייבים לכבות לפני שנוגעים בו.', at: [28, 12.6], hold: 1, say: 'חושך. המצלמה כבויה, ושומר בדרך לתקן. מהר!' },
+      { id: 'power', text: 'למשוך למטה את ידית החשמל', why: 'הכבל שצריך לאור מחובר לזרם. חייבים לכבות לפני שנוגעים בו.', at: [28, 12.6], hold: 0.9, pull: true, say: 'חושך. המצלמה כבויה, ושומר בדרך לתקן. מהר!' },
       { id: 'cable', text: 'לנתק את הכבל מהשנאי', why: 'חלק ראשון של האור.', at: [30, 14], hold: 2, needsDark: true, prop: ['cable', 29.75, .75, 14], say: 'יש כבל. לברוח מכאן לפני שהשומר מגיע.' },
-      { id: 'bulb', text: 'לקחת נורה מחדר השומרים', why: 'בלי נורה אין אור. כשהחשמל נופל, השומר יוצא לתקן והחדר מתרוקן.', at: [32, 3], hold: 2, prop: ['bulb', 32.2, .72, 2.7], say: 'יש נורה.' },
-      { id: 'cable2', text: 'למצוא כבל שבור בחלק שקרס', why: 'הקריסה קרעה את הכבלים שם. חסר עוד חלק אחד.', at: [7, 18], hold: 1.5, prop: ['cable', 7.4, .2, 18.4], say: 'הכבל השני אצלך.' },
+      { id: 'bulb', text: 'לקחת נורה מחדר השומרים', why: 'בלי נורה אין אור. כשהחשמל נופל, השומר יוצא לתקן והחדר מתרוקן.', at: [32, 3], tap: true, prop: ['bulb', 32.2, .72, 2.7], say: 'יש נורה.' },
+      { id: 'cable2', text: 'למצוא כבל שבור בחלק שקרס', why: 'הקריסה קרעה את הכבלים שם. חסר עוד חלק אחד.', at: [7, 18], tap: true, prop: ['cable', 7.4, .2, 18.4], say: 'הכבל השני אצלך.' },
       { id: 'build', text: 'לבנות את האור על המזרן', why: 'התא הוא המקום היחיד שבו אפשר לשבת בשקט.', at: [3.6, 4.4], hold: 3, after: ['cable', 'bulb', 'cable2'], hope: 25, say: 'הידיים זוכרות איך. האור הראשון כאן שהוא שלי. F מדליק, והסוללה מספיקה לדקה.' },
       { id: 'sacks', text: 'להזיז את שקי החול', why: 'החול שם רך. מאחוריהם אפשר לחפור.', at: [5, 19.8], hold: 3, after: ['build'], say: 'מאחורי השקים יש חור קטן. מישהו התחיל לחפור כאן לפניי.' },
       { id: 'dig', text: 'לחפור שלושה מטרים מאחורי שקי החול', why: 'החפירה נשמעת. כשיש צעדים: לעזוב את E, לכבות את האור (F) ולחכות. לפני בדיקה: לחזור ולהסתיר.', hold: 6, after: ['sacks'], noise: true, dig: 3 },
@@ -103,6 +103,7 @@ const SECONDS_TO_HIDE = 1;           // covering the loose stones
 const WALL = { x: 4 * TILE, z: 7.2 * TILE };
 const KEYS_BEFORE = 14;              // seconds: at night the keys are heard this long before the guard goes to check
 const HOLE = '4,8';                // the way into the shaft, in the wall of the cell
+const BLANKET = 7.38, ARM = 0.8;    // tiles: where the blanket hangs, and how far from it he can still reach it (1.2 m)
 const SECONDS_TO_COVER = 1.5, SECONDS_TO_UNCOVER = 0.6, SECONDS_TO_REOPEN = 8;
 
 /** The state of one day: what was done, what is held, and how far the work got. No drawing here, so it can be tested alone. */
@@ -117,19 +118,22 @@ class Story {
   spot(s) { if (!s.dig) return s.at; const t = this.nextDig(), i = DIG_WAY.indexOf(t); if (!t) return DIG_WAY[DIG_WAY.length - 1]; const from = i ? DIG_WAY[i - 1] : [5, 20]; return [from[0] + (t[0] - from[0]) * .2, from[1] + (t[1] - from[1]) * .2]; }
 
   update(dt, holds, hides, eats) {
+    const tapped = holds && !this.hadE; this.hadE = holds; this.tapped = tapped;
     const { sim, map } = this, p = sim.player, off = s => { const [x, y] = this.spot(s); return Math.hypot(p.x - x * TILE, p.z - y * TILE); };
     this.near = this.open().filter(s => off(s) < 1.6).sort((a, b) => off(a) - off(b))[0] ?? null;
     if (this.near?.needsCover && !this.covered) this.near = null;
     this.live(dt); this.bombing(dt); this.eating(dt, eats);
     const s = this.near; p.working = false;
-    this.blockedBy = s?.needsDark && !this.powerless() ? 'יש בו זרם! קודם להוריד את המתג' : '';
+    this.blockedBy = s?.needsDark && !this.powerless() ? 'יש בו זרם! קודם למשוך את ידית החשמל' : '';
     // What he brings to the cell is his. Until then, a guard who catches him takes it.
     if ((this.carried.length || this.fresh) && this.area() === 'cell') { sim.note(this.fresh ? 'חזרת בזמן ומה שחפרת נשמר. להסתיר את הפיר!' : 'הגעת לתא. מה שהבאת מוחבא מתחת למזרן.'); this.carried = []; this.fresh = 0; }
     this.breaking(dt);
     if (s?.id === 'open' && this.covered && holds) this.covered = false;
     this.hideWork = s?.id === 'open' && this.loose() && hides ? this.hideWork + dt : 0;
     if (this.hideWork > SECONDS_TO_HIDE) { this.covered = true; sim.note('השמיכה מסתירה את האבנים שהזזת.'); }
-    if (s && !this.blockedBy && !this.hideWork && (holds || s.hold === 0)) {
+    if (s?.pull && !holds) this.work[s.id] = 0;   // a lever that is let go jumps back up
+    if (s?.tap) { if (tapped) this.finish(s); }
+    else if (s && !this.blockedBy && !this.hideWork && (holds || s.hold === 0)) {
       p.working = true; this.work[s.id] = (this.work[s.id] ?? 0) + dt / this.slow(s);
       if (this.work[s.id] >= s.hold) this.finish(s);
     }
@@ -222,8 +226,8 @@ class Story {
   comfort() {
     const p = this.sim.player, by = ([x, y]) => Math.hypot(p.x - x * TILE, p.z - y * TILE) < REACH, r = this.rules, found = FOUND[this.map.day];
     const meal = this.meals.find(m => !m.step && !m.taken && by(m.at));
-    if (meal) return { text: KIND[meal.kind].take, hold: 0.4, run: () => { meal.taken = true; this.bag.push(meal); this.sim.taken(meal); this.sim.note(`R ${KIND[meal.kind].eat} עכשיו, או לשמור לקופסה שבתא.`); } };
-    if (this.bag.length && this.atBox()) return { text: 'לשים בקופסה', hold: 0.8, run: () => { this.store(); if (this.map.day > 23 && !this.fed && this.meals.every(m => this.stash.includes(m))) { this.fed = true; this.raise(10); } this.sim.note('בקופסה זה שמור. לידה: R לאכול ולשתות, מתי שרוצים.'); } };
+    if (meal) return { text: KIND[meal.kind].take, tap: true, run: () => { meal.taken = true; this.bag.push(meal); this.sim.taken(meal); this.sim.note(`R ${KIND[meal.kind].eat} עכשיו, או לשמור לקופסה שבתא.`); } };
+    if (this.bag.length && this.atBox()) return { text: 'לשים בקופסה', tap: true, run: () => { this.store(); if (this.map.day > 23 && !this.fed && this.meals.every(m => this.stash.includes(m))) { this.fed = true; this.raise(10); } this.sim.note('בקופסה זה שמור. לידה: R לאכול ולשתות, מתי שרוצים.'); } };
     if (this.map.day === 738 && !this.wrote && by(SACK)) return { text: 'לכתוב ״חטוף״ על השק', hold: SECONDS_TO_WRITE, run: () => { this.wrote = true; this.raise(SACK_HOPE); this.sim.wrote(); this.sim.note('״חטוף״. שיידעו שאני כאן.', 7); } };
     if (!this.foundIt && by(DEAD_END)) return { text: found.text, hold: 1.5, run: () => { this.foundIt = true; this.raise(found.hope); this.sim.note(found.say, 7); } };
     if (!by(MATTRESS) && !(r.quiet && this.area() === 'niche')) return null;
@@ -241,7 +245,7 @@ class Story {
    * A guard who comes in and sees an open hole blocks it with stones.
    */
   hole(dt, holds, hides) {
-    const p = this.sim.player, x = Math.abs(p.x / TILE - 4), y = p.z / TILE, inCell = x < .9 && y > 6 && y < 7.29, inside = x < .5 && y > 8.72 && y < 9.7;
+    const p = this.sim.player, x = Math.abs(p.x / TILE - 4), y = p.z / TILE, inCell = x < .9 && y > BLANKET - ARM && y < BLANKET, inside = x < .5 && y > BLANKET && y < BLANKET + ARM;
     if (!holds && !hides) this.letGo = false;
     this.side = null; if (this.near) { this.sideWork = 0; return; }
     if (!this.found || !(inCell || inside)) this.side = this.comfort();
@@ -250,10 +254,13 @@ class Story {
     else this.side = { key: 'Q', text: inCell ? 'להסתיר את הפיר בשמיכה' : 'למשוך את השמיכה מאחוריך', hold: SECONDS_TO_COVER, run: () => { this.covered = true; this.map.blocked.add(HOLE); this.sim.note('הפיר מוסתר.'); } };
     if ((this.side?.text ?? '') !== this.sideKey) { this.sideKey = this.side?.text ?? ''; this.sideWork = 0; }
     const held = this.side?.key === 'Q' ? hides : holds;   // Q is always the blanket, and E is everything else
+    if (this.side?.tap) { if (this.tapped && !this.letGo) { this.letGo = true; this.side.run(); this.side = null; } return; }
     if (!this.side?.hold || !held || this.letGo) { if (!this.side?.noise) this.sideWork = 0; return; }
     p.working = true;
     if ((this.sideWork += dt) >= this.side.hold) { this.sideWork = 0; this.letGo = true; this.side.run(); this.side = null; }
   }
+  /** The blanket closes the way, but it is thin: whoever is in the shaft can crawl right up to it. */
+  behindBlanket(x, y) { return x + ',' + y === HOLE && this.covered && this.found && this.area() === 'shaft'; }
   uncover() { this.covered = false; this.map.blocked.delete(HOLE); this.sim.opened(HOLE); }
   seal() { this.sealed = true; this.covered = false; this.sideWork = 0; this.map.blocked.add(HOLE); this.sim.closed([4, 8]); }
 
@@ -327,7 +334,7 @@ class Story {
     g.send({ t: [x, y], face: 0, sec: REPAIR_SECONDS, way: 'הולך לתקן את החשמל', say: 'מתקן את הלוח', done: () => this.repaired() });
   }
   repaired() {
-    this.dark = false; this.sim.note(this.checksOn ? 'השומר תיקן את החשמל.' : 'השומר תיקן את החשמל, והבין שמישהו הוריד את המתג. מעכשיו הם בודקים שאתה בתא!'); this.checksOn = true;
+    this.dark = false; this.sim.note(this.checksOn ? 'השומר תיקן את החשמל.' : 'השומר תיקן את החשמל, והבין שמישהו הוריד את הידית. מעכשיו הם בודקים שאתה בתא!'); this.checksOn = true;
     if (!this.done.has('cable') || !this.done.has('bulb')) this.done.delete('power');   // he can bring it down again
   }
 
