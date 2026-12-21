@@ -29,6 +29,11 @@ public static class GuardFlashlightBuilder
     private const float LightOverTorch = 1f;
     private const float TiltDown = 49.2f;
     private const float NearestShadow = 0.1f;
+    // The simulation draws the shadow of the flashlight in 512 x 512 points, URP's middle size, and softens its edge a little.
+    // A finer, softer shadow costs more than everything the guards think, every frame.
+    private static readonly int ShadowSize = UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierMedium;
+    private const SoftShadowQuality ShadowEdge = SoftShadowQuality.Low;
+    private const string SavedShadowSize = "m_AdditionalLightsShadowResolutionTier";
 
     /// <summary>
     /// The groups of light it is in: everything, and one more. That one more tells the material (WornSurface) that this light
@@ -96,7 +101,13 @@ public static class GuardFlashlightBuilder
         light.innerSpotAngle = Angle * BrightPart;
         light.shadows = LightShadows.Soft;
         light.shadowNearPlane = NearestShadow;
-        light.GetUniversalAdditionalLightData().renderingLayers = SimulationLight;
+        UniversalAdditionalLightData more = light.GetUniversalAdditionalLightData();
+        more.renderingLayers = SimulationLight;
+        more.softShadowQuality = ShadowEdge;
+        // URP reads the size of the shadow only from what is saved in the scene.
+        var saved = new SerializedObject(more);
+        saved.FindProperty(SavedShadowSize).intValue = ShadowSize;
+        saved.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private static void Part(Transform torch, string name, Mesh mesh, float back, Material material)
