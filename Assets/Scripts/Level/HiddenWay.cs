@@ -63,6 +63,9 @@ public class HiddenWay : MonoBehaviour
     /// <summary>True while he moves stones. It is heard, and whoever sees it understands.</summary>
     public bool IsBeingWorked => stonesToMove.IsBeingHeld;
 
+    /// <summary>True while his hands move the blanket. It is quiet, but whoever sees it understands.</summary>
+    public bool IsBlanketMoved => blanketToMove.IsBeingHeld;
+
     /// <summary>True when a guard who looks at the wall sees that somebody touched it.</summary>
     public bool LeavesSign => !IsCovered && (state == State.Open || HasLooseStones);
 

@@ -11,6 +11,9 @@ Shader "Tunnel/Worn Surface"
         _Smoothness ("Smoothness", Range(0, 1)) = 0.1
         [Toggle] _DarkAtTheFloor ("Dark at the Floor", Float) = 0
         _Opacity ("Opacity", Range(0, 1)) = 1
+        _LampPart ("Part of a Room's Lamp, the Same From Every Side (0: Lit Like a Wall)", Range(0, 1)) = 0
+        _LitAt ("Where the Lamps Reach All of It (the Last Number: 1 On, 0 Every Point by Itself)", Vector) = (0, 0, 0, 0)
+        _AmbientPart ("Part of the Light That Is Everywhere", Range(0, 1)) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _FromIt ("Its Part (One, or Src Alpha to See Through)", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _FromBehind ("The Part Behind It", Float) = 0
         [Toggle] _HidesBehind ("Hides What Is Behind", Float) = 1
@@ -31,6 +34,9 @@ Shader "Tunnel/Worn Surface"
             float _Smoothness;
             float _DarkAtTheFloor;
             float _Opacity;
+            float _LampPart;
+            float4 _LitAt;
+            float _AmbientPart;
         CBUFFER_END
         ENDHLSL
 
@@ -65,6 +71,8 @@ Shader "Tunnel/Worn Surface"
             static const float FOOT_HEIGHT = 0.35;
             // The part of the light that is everywhere which the corners and the bumps don't darken.
             static const float FLAT_AMBIENT = 0.38;
+            // How the light of a flashlight of the simulation gets weaker along its way: the power of the part that is left.
+            static const float TORCH_FADE = 1.1;
             // The shine of the smoothest and the roughest material (the power of the highlight), and its strength.
             static const float ROUGH_POWER = 8.0;
             static const float SMOOTH_POWER = 120.0;
@@ -119,6 +127,14 @@ Shader "Tunnel/Worn Surface"
                 return seen;
             }
 
+            // A flashlight of the simulation (GuardFlashlightBuilder): a soft edge, and it gets weaker slowly along its way.
+            float TorchAmount(float3 spotDirection, float3 toLight, float4 weakens, float far)
+            {
+                float inCone = saturate(dot(spotDirection, toLight) * weakens.z + weakens.w);
+                float left = saturate(1.0 - far * sqrt(weakens.x));
+                return inCone * inCone * (3.0 - 2.0 * inCone) * pow(left, TORCH_FADE);
+            }
+
             float4 Fragment(Pixel pixel) : SV_Target
             {
                 float3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, pixel.uv).rgb * _BaseColor.rgb;
@@ -134,7 +150,7 @@ Shader "Tunnel/Worn Surface"
                 float foot = lerp(1.0, FOOT + (1.0 - FOOT) * saturate(pixel.world.y / FOOT_HEIGHT), _DarkAtTheFloor);
                 float shade = pixel.shadeAndFog.x * foot;
 
-                float3 light = SampleSH(face) * lerp(relief * shade, 1.0, FLAT_AMBIENT);
+                float3 light = SampleSH(face) * lerp(relief * shade, 1.0, FLAT_AMBIENT) * _AmbientPart;
                 float3 shine = 0.0;
                 float3 toEye = normalize(GetWorldSpaceViewDir(pixel.world));
                 #if defined(_ADDITIONAL_LIGHTS)
@@ -153,24 +169,39 @@ Shader "Tunnel/Worn Surface"
                         #if USE_STRUCTURED_BUFFER_FOR_LIGHT_DATA
                             float4 place = _AdditionalLightsBuffer[index].position;
                             float4 weakens = _AdditionalLightsBuffer[index].attenuation;
+                            float3 spotDirection = _AdditionalLightsBuffer[index].spotDirection.xyz;
                         #else
                             float4 place = _AdditionalLightsPosition[index];
                             float4 weakens = _AdditionalLightsAttenuation[index];
+                            float3 spotDirection = _AdditionalLightsSpotDir[index].xyz;
                         #endif
+                        // The first group is every light. A light with another group is a lamp of one room, or a flashlight of the simulation.
+                        uint ownGroups = lamp.layerMask & ~1u;
+                        // In a scene without groups every lamp that shines all around is a lamp of a room.
+                        bool isFlat = _LampPart > 0.0 && weakens.z == 0.0 && (ownGroups != 0u || layers == 1u);
+                        float3 way = place.xyz - lerp(pixel.world, _LitAt.xyz, isFlat ? _LitAt.w : 0.0);
+                        float far = dot(way, way);
                         float amount;
                         if (weakens.z == 0.0)
                         {
                             // A lamp that shines all around lights the room: soft near it, and with a wrap.
-                            float3 way = place.xyz - pixel.world;
-                            float far = dot(way, way);
                             float inRange = saturate(1.0 - far * weakens.x);
-                            float turned = saturate(dot(face, lamp.direction)) * (1.0 - WRAP) + WRAP;
-                            amount = inRange * inRange / (1.0 + far * WEAKENS) * turned * relief * shade * lamp.shadowAttenuation * SeenFrom(pixel, lamp.layerMask & ~1u);
+                            amount = inRange * inRange / (1.0 + far * WEAKENS);
+                            if (isFlat)
+                            {
+                                amount *= _LampPart;
+                            }
+                            else
+                            {
+                                float turned = saturate(dot(face, lamp.direction)) * (1.0 - WRAP) + WRAP;
+                                amount *= turned * relief * shade * lamp.shadowAttenuation * SeenFrom(pixel, ownGroups);
+                            }
                         }
                         else
                         {
                             // A flashlight or a camera: hard light, on the bumps themselves.
-                            amount = saturate(dot(bumpy, lamp.direction)) * lamp.distanceAttenuation * lamp.shadowAttenuation;
+                            float reaches = ownGroups != 0u ? TorchAmount(spotDirection, lamp.direction, weakens, sqrt(far)) : lamp.distanceAttenuation;
+                            amount = saturate(dot(bumpy, lamp.direction)) * reaches * lamp.shadowAttenuation;
                             float glance = saturate(dot(bumpy, normalize(lamp.direction + toEye)));
                             shine += lamp.color * amount * pow(glance, lerp(ROUGH_POWER, SMOOTH_POWER, _Smoothness)) * _Smoothness * SHINE;
                         }

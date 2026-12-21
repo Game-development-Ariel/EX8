@@ -157,7 +157,8 @@ public class NewDayTests
             {
                 Vector3 place = guard.transform.position;
                 Assert.IsTrue(team.Map.CanWalk(layout.TileAt(place)), $"{guard.name} is inside {layout.TileAt(place)}.");
-                bool isStill = guard.Motor.HasWay && Vector3.Distance(place, lastPlace[guard]) < Mathf.Epsilon;
+                bool wantsToWalk = guard.Motor.HasWay && !guard.IsStanding && !guard.Talk.IsOn;
+                bool isStill = wantsToWalk && Vector3.Distance(place, lastPlace[guard]) < Mathf.Epsilon;
                 secondsStill[guard] = isStill ? secondsStill[guard] + Time.deltaTime : 0f;
                 Assert.Less(secondsStill[guard], StuckSeconds, $"{guard.name} is stuck at {place}.");
                 lastPlace[guard] = place;
@@ -232,6 +233,25 @@ public class NewDayTests
         }
     }
 
+    [UnityTest]
+    [Timeout(TestLimitMilliseconds)]
+    public IEnumerator AGuardSeesWhatIsInFrontOfHimAndNotWhatIsBehindAWall()
+    {
+        GuardBrain guard = team.Guards[1];
+        StandInTheLightOf(guard);
+        Vector3 inFront = walker.Hero.position;
+        // The hero is back in his cell, so nothing takes the guard from where he stands.
+        PutHero(layout.TileCenter(layout.FindAll(LevelLayout.HeroStart)[0]));
+        yield return null;
+        yield return null;
+        Assert.IsTrue(guard.Eyes.SeesPlace(inFront), "In front of him.");
+
+        // The start of the second guard is next to the west wall of the hall.
+        guard.transform.rotation = Quaternion.LookRotation(Vector3.left);
+        guard.StandAndTurn(LongLookSeconds, GuardSight.FacingOf(Vector3.left));
+        Assert.IsFalse(guard.Eyes.SeesPlace(guard.transform.position + Vector3.left * InFrontOfGuard), "Behind the wall.");
+    }
+
     // ---------------------------------------------------------------- helpers
 
     /// <summary>The guards and the cameras are turned off, for a test that is not about them.</summary>
@@ -262,14 +282,17 @@ public class NewDayTests
         }
     }
 
-    /// <summary>The guard turns to the middle of the hall, and the hero stands in front of him.</summary>
+    /// <summary>The guard is back where his day began, turned to the middle of the hall, and the hero stands in front of him.</summary>
     private void StandInTheLightOf(GuardBrain guard)
     {
-        Vector3 place = guard.transform.position;
+        // The guards already lived a while before the hero woke up, so he can be anywhere by now, also asleep.
+        Vector3 place = team.Map.PlaceOf(guard.Character.startTile);
+        guard.BackToRoutine();
+        guard.transform.position = place;
         Vector3 toMiddle = layout.TileCenter(MiddleOfTheHall) - place;
         toMiddle.y = 0f;
         guard.transform.rotation = Quaternion.LookRotation(toMiddle);
-        guard.StopFor(LongLookSeconds, toMiddle);
+        guard.StandAndTurn(LongLookSeconds, GuardSight.FacingOf(toMiddle));
         PutHero(place + toMiddle.normalized * InFrontOfGuard);
     }
 

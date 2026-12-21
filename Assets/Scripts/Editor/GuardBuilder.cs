@@ -4,13 +4,14 @@ using UnityEngine;
 
 /// <summary>
 /// Builds the guard: his body and clothes (GuardBodyBuilder), a flashlight whose beam is seen in the air, his eyes and his steps.
+/// A guard on a fixed route has the flashlight that is built here, and a guard who thinks has the one of GuardFlashlightBuilder.
 /// Sizes are in meters.
 /// </summary>
 public static class GuardBuilder
 {
     private const string BeamMeshPath = "Assets/Meshes/FlashlightBeam.asset";
 
-    // The flashlight is in his right fist, in front of him, and points a little down.
+    // The flashlight is in his right fist, in front of him, and points a little down. It doesn't rise and fall with his steps.
     private static readonly Vector3 FlashlightPlace = new Vector3(0.25f, 1.2f, 0.5f);
     private static readonly Color FlashlightBodyColor = new Color(0.09f, 0.094f, 0.1f);
     private static readonly Vector3 FlashlightBodyScale = new Vector3(0.045f, 0.09f, 0.045f);
@@ -56,8 +57,10 @@ public static class GuardBuilder
         }
 
         // He starts at the first point of his route and walks to the second.
-        GuardVision vision = BuildGuard(name, layout.TileCenter(route.stops[0].tile), heroHead, out _);
-        GuardWalk walk = vision.gameObject.AddComponent<GuardWalk>();
+        GameObject guard = BuildGuard(name, layout.TileCenter(route.stops[0].tile), out _);
+        GuardVision vision = guard.AddComponent<GuardVision>();
+        ConnectEyes(vision, heroHead, BuildFlashlight(guard.transform));
+        GuardWalk walk = guard.AddComponent<GuardWalk>();
         SetupTools.SetArray(walk, "route", points);
         SetupTools.SetField(walk, "startWalking", GameAssets.OpeningFinished);
         var walkFields = new SerializedObject(walk);
@@ -79,29 +82,46 @@ public static class GuardBuilder
     public static GuardVision BuildThinking(LevelLayout layout, GuardPlan plan, int characterNumber, Transform heroHead)
     {
         GuardCharacter character = plan.characters[characterNumber];
-        GuardVision vision = BuildGuard(character.name, layout.TileCenter(character.startTile), heroHead, out Light flashlight);
-        SetupTools.SetFlag(vision, "catchesByItself", false);
-        SetupTools.SetNumber(vision, "sightPartOfRange", plan.sightPartOfRange);
-        SetupTools.SetNumber(vision, "secondsToNoticeNear", plan.secondsToBeSureNear);
-        SetupTools.SetNumber(vision, "secondsToNoticeFar", plan.secondsToBeSureFar);
-        SetupTools.SetNumber(vision, "secondsToForget", plan.secondsToForget);
+        GameObject guard = BuildGuard(character.name, layout.TileCenter(character.startTile), out GuardBodyParts parts);
+        Transform torch = GuardFlashlightBuilder.Build(parts.Body);
+        Light flashlight = torch.GetComponentInChildren<Light>();
+        SetupTools.SetArray(guard.AddComponent<GuardMotor>(), "turnsWithHead", new Object[] { parts.Neck, torch });
+        ThinkingEyes eyes = guard.AddComponent<ThinkingEyes>();
+        ConnectEyes(eyes, heroHead, flashlight);
+        SetupTools.SetFlag(eyes, "catchesByItself", false);
+        SetupTools.SetNumber(eyes, "secondsToNoticeNear", plan.secondsToBeSureNear);
+        SetupTools.SetNumber(eyes, "secondsToNoticeFar", plan.secondsToBeSureFar);
+        SetupTools.SetNumber(eyes, "secondsToForget", plan.secondsToForget);
 
-        GameObject guard = vision.gameObject;
-        Transform headPivot = guard.transform.Find(GuardBodyBuilder.UpperBodyName).Find(GuardBodyBuilder.HeadName);
-        SetupTools.SetArray(guard.AddComponent<GuardMotor>(), "turnsWithHead", new Object[] { headPivot, flashlight.transform });
         GuardBrain brain = guard.AddComponent<GuardBrain>();
         SetupTools.SetField(brain, "plan", plan);
         SetupTools.SetNumber(brain, "characterNumber", characterNumber);
-        SetupTools.SetField(brain, "body", guard.GetComponent<GuardBody>());
-        SetupTools.SetField(brain, "flashlight", flashlight.gameObject);
         SetupTools.SetField(brain, "startWalking", GameAssets.OpeningFinished);
         SetupTools.SetField(brain, "playerCaught", GameAssets.PlayerCaught);
         SetupTools.SetField(brain, "heroRecovered", GameAssets.HeroRecovered);
-        return vision;
+        ConnectPoses(guard.AddComponent<GuardPoses>(), brain, parts, torch);
+        return eyes;
     }
 
-    /// <summary>What every guard has: a body, a flashlight, eyes that see what it lights, and the sound of his boots.</summary>
-    private static GuardVision BuildGuard(string name, Vector3 place, Transform heroHead, out Light flashlight)
+    private static void ConnectPoses(GuardPoses poses, GuardBrain brain, GuardBodyParts parts, Transform torch)
+    {
+        SetupTools.SetField(poses, "brain", brain);
+        SetupTools.SetField(poses, "body", parts.Body);
+        SetupTools.SetField(poses, "head", parts.Head);
+        SetupTools.SetField(poses, "leftLeg", parts.LeftLeg);
+        SetupTools.SetField(poses, "rightLeg", parts.RightLeg);
+        SetupTools.SetField(poses, "freeArm", parts.RifleArm);
+        SetupTools.SetField(poses, "flashlightArm", parts.FlashlightArm);
+        SetupTools.SetField(poses, "flashlight", torch.GetComponentInChildren<Light>());
+        SetupTools.SetField(poses, "ember", parts.Ember);
+        SetupTools.SetArray(poses, "hiddenWhenSeated", new Object[]
+        {
+            parts.Rifle, torch.Find(GuardFlashlightBuilder.BeamName).gameObject, torch.Find(GuardFlashlightBuilder.LensName).gameObject,
+        });
+    }
+
+    /// <summary>What every guard has: a body, and the sound of his boots.</summary>
+    private static GameObject BuildGuard(string name, Vector3 place, out GuardBodyParts parts)
     {
         var guard = new GameObject(name);
         guard.transform.position = place;
@@ -110,17 +130,7 @@ public static class GuardBuilder
         body.radius = BodyRadius;
         body.center = Vector3.up * (BodyHeight * Proportions.Half);
 
-        GuardBodyBuilder.Build(guard);
-        flashlight = BuildFlashlight(guard.transform);
-
-        GuardVision vision = guard.AddComponent<GuardVision>();
-        SetupTools.SetField(vision, "target", heroHead);
-        SetupTools.SetField(vision, "flashlight", flashlight);
-        SetupTools.SetField(vision, "playerCaught", GameAssets.PlayerCaught);
-        SetupTools.SetField(vision, "heroAwake", GameAssets.HeroAwake);
-        var visionFields = new SerializedObject(vision);
-        visionFields.FindProperty("walls").intValue = LayerMask.GetMask(GameAssets.WallsLayer);
-        visionFields.ApplyModifiedPropertiesWithoutUndo();
+        parts = GuardBodyBuilder.Build(guard);
 
         // A 3D sound: it gets weaker with distance and comes from the guard's direction.
         AudioSource stepsSource = guard.AddComponent<AudioSource>();
@@ -136,7 +146,19 @@ public static class GuardBuilder
             GameAssets.Sound("GuardStep1"), GameAssets.Sound("GuardStep2"), GameAssets.Sound("GuardStep3"), GameAssets.Sound("GuardStep4"),
         });
         SetupTools.SetNumber(steps, "volume", StepsVolume);
-        return vision;
+        return guard;
+    }
+
+    /// <summary>What every pair of eyes needs: whom to look for, the light, the walls that hide him, and when to look.</summary>
+    private static void ConnectEyes(GuardVision eyes, Transform heroHead, Light flashlight)
+    {
+        SetupTools.SetField(eyes, "target", heroHead);
+        SetupTools.SetField(eyes, "flashlight", flashlight);
+        SetupTools.SetField(eyes, "playerCaught", GameAssets.PlayerCaught);
+        SetupTools.SetField(eyes, "heroAwake", GameAssets.HeroAwake);
+        var fields = new SerializedObject(eyes);
+        fields.FindProperty("walls").intValue = LayerMask.GetMask(GameAssets.WallsLayer);
+        fields.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private static Light BuildFlashlight(Transform guard)

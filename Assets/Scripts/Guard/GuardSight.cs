@@ -41,4 +41,10 @@ public static class GuardSight
     {
         return toPlace.magnitude <= distance && Vector3.Dot(forward, toPlace) >= 0f;
     }
+
+    /// <summary>The way a direction faces, in degrees around the up axis: 0 is north, 90 is east.</summary>
+    public static float FacingOf(Vector3 direction)
+    {
+        return Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+    }
 }

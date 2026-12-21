@@ -12,6 +12,20 @@ public class GuardPlan : ScriptableObject
     public List<GuardActivity> activities = new List<GuardActivity>();
     public List<GuardCharacter> characters = new List<GuardCharacter>();
 
+    [Header("What a guard is sent to do")]
+    [Tooltip("Somebody saw the hero outside: he runs to search the cell")]
+    public GuardErrand searchTheCell = new GuardErrand();
+    [Tooltip("He is not sure what he saw: he goes to see who is in the cell")]
+    public GuardErrand lookIntoTheCell = new GuardErrand();
+    [Tooltip("Another guard runs after the hero: he runs to stand on the way home")]
+    public GuardErrand blockTheWay = new GuardErrand();
+    [Tooltip("He heard the stones move: he runs into the cell")]
+    public GuardErrand lookForTheNoise = new GuardErrand();
+    [Tooltip("He found nothing there: he stays outside the cell and listens")]
+    public GuardErrand listenByTheCell = new GuardErrand();
+    [Tooltip("The same, when he heard a noise from there before")]
+    public GuardErrand listenLonger = new GuardErrand();
+
     [Header("Speeds, in meters per second")]
     [Tooltip("Running after the hero. Faster than the hero (2.6), so once he is seen only cunning helps")]
     public float runSpeed = 3.5f;
@@ -19,14 +33,34 @@ public class GuardPlan : ScriptableObject
     public float searchSpeed = 2.1f;
     [Tooltip("Walking to do something he was sent to do")]
     public float errandSpeed = 1.9f;
+    [Tooltip("Running to do something he was sent to do")]
+    public float errandRunSpeed = 2.8f;
+
+    [Header("Turning: the part of the turn he does in a second")]
+    [Tooltip("At the place of an activity")]
+    public float calmTurnRate = 3f;
+    [Tooltip("When something is wrong, on an errand, and to a guard he talks to")]
+    public float quickTurnRate = 4f;
 
     [Header("Seeing and hearing")]
-    [Tooltip("How far he sees, as a part of his flashlight's reach")]
-    [Range(0f, 1f)] public float sightPartOfRange = 0.47f;
-    [Tooltip("Seconds until he is sure, when the hero is next to him")]
-    public float secondsToBeSureNear = 0.38f;
-    [Tooltip("Seconds until he is sure, at the far end of his sight")]
-    public float secondsToBeSureFar = 0.9f;
+    [Tooltip("How far a guard sees, in meters, before his character and his mood change it")]
+    public float sightMeters = 8f;
+    [Tooltip("The part of it that a calm guard sees")]
+    public float sightWhenCalm = 0.9f;
+    [Tooltip("How much of it the biggest worry adds")]
+    public float sightFromWorry = 0.25f;
+    [Tooltip("The part of it that a guard who sits sees")]
+    public float sightWhenSeated = 0.6f;
+    [Tooltip("A lamp in the hero's hand is seen from this many times farther")]
+    public float lampIsSeenFrom = 1.4f;
+    [Tooltip("He sees into a hiding place only from this close, in meters, when he looks right into it")]
+    public float seesIntoHidingWithin = 4.5f;
+    [Tooltip("Closer than this, in meters, he is sure fast")]
+    public float surelySeesWithin = 3f;
+    [Tooltip("Seconds until he is sure, when the hero is close")]
+    public float secondsToBeSureNear = 0.385f;
+    [Tooltip("Seconds until he is sure, when the hero is farther")]
+    public float secondsToBeSureFar = 0.91f;
     [Tooltip("Seconds until he forgets what he thought he saw")]
     public float secondsToForget = 4f;
     [Tooltip("When he is this sure (0 to 1) he comes to look")]
@@ -49,6 +83,8 @@ public class GuardPlan : ScriptableObject
     [Header("Looking for what was wrong")]
     [Tooltip("The shortest and the longest stop, in seconds, before he comes to look. It is the sign to hide")]
     public Vector2 stopBeforeSearch = new Vector2(0.8f, 1.4f);
+    [Tooltip("The stop, in seconds, before he runs to look")]
+    public float stopBeforeRun = 0.5f;
     [Tooltip("How many places he searches")]
     public int placesToSearch = 3;
     [Tooltip("How far around, in tiles, the next place he searches is")]
@@ -57,8 +93,16 @@ public class GuardPlan : ScriptableObject
     public Vector2 searchSeconds = new Vector2(2f, 4f);
 
     [Header("Worry, from 0 (calm) to 1")]
-    [Tooltip("How much worry something wrong adds")]
-    [Range(0f, 1f)] public float worryFromSign = 0.35f;
+    [Tooltip("How much worry it adds to see somebody for a moment")]
+    [Range(0f, 1f)] public float worryFromShadow = 0.25f;
+    [Tooltip("How much worry steps behind him add")]
+    [Range(0f, 1f)] public float worryFromSteps = 0.3f;
+    [Tooltip("How much worry a noise adds")]
+    [Range(0f, 1f)] public float worryFromNoise = 0.35f;
+    [Tooltip("The worry of the other guards when one of them sees the hero")]
+    [Range(0f, 1f)] public float worryOfTheOthers = 0.6f;
+    [Tooltip("With more worry than this he runs to a noise")]
+    [Range(0f, 1f)] public float worryThatMakesHimRun = 0.5f;
     [Tooltip("The worry of every guard after a catch")]
     [Range(0f, 1f)] public float worryAfterCatch = 0.4f;
     [Tooltip("Seconds until the biggest worry is gone")]
@@ -78,15 +122,48 @@ public class GuardPlan : ScriptableObject
     [Tooltip("How different the way can be from the shortest one. 0 is always the shortest")]
     public float wayVariety = 3f;
 
-    [Header("On the way")]
-    [Tooltip("The shortest and the longest time between two stops on the way, in seconds")]
-    public Vector2 secondsBetweenStops = new Vector2(5f, 13f);
-    [Tooltip("The shortest and the longest stop to listen, in seconds")]
-    public Vector2 listenSeconds = new Vector2(1f, 2.4f);
-    [Tooltip("How often a stop is a look back over his shoulder, from 0 to 1. A guard with a habit never looks back")]
-    [Range(0f, 1f)] public float looksBackOften = 0.4f;
     [Tooltip("How different one walk is from the next, as parts of his speed")]
     public Vector2 pace = new Vector2(0.8f, 1.15f);
+    [Tooltip("The same, for a guard who does his habit")]
+    public Vector2 habitPace = new Vector2(0.9f, 1.05f);
+
+    [Header("On the way. Times are in seconds, and chances are from 0 to 1")]
+    [Tooltip("The shortest and the longest time until the first thing that stops him")]
+    public Vector2 secondsToFirstStop = new Vector2(4f, 9f);
+    [Tooltip("The shortest and the longest time between two of them")]
+    public Vector2 secondsBetweenStops = new Vector2(5f, 13f);
+    [Tooltip("The chance that he stops to listen")]
+    [Range(0f, 1f)] public float listensOften = 0.4f;
+    public Vector2 listenSeconds = new Vector2(1f, 2.4f);
+    [Tooltip("The chance that he looks back over his shoulder. A guard with a habit never does")]
+    [Range(0f, 1f)] public float looksBackOften = 0.3f;
+    public Vector2 lookBackSeconds = new Vector2(1.2f, 2f);
+    [Tooltip("How far he turns to look back, in degrees")]
+    public Vector2 lookBackTurn = new Vector2(126f, 180f);
+    [Tooltip("The chance that he changes his mind and goes somewhere else. A guard with a habit never does")]
+    [Range(0f, 1f)] public float changesMindOften = 0.15f;
+    public float changeMindSeconds = 1f;
+    [Tooltip("Otherwise he only walks faster or slower from here. These are parts of his speed")]
+    public Vector2 newPace = new Vector2(0.65f, 1.3f);
+
+    [Header("Talking with another guard, in seconds and meters")]
+    public Vector2 secondsToFirstTalk = new Vector2(15f, 30f);
+    public Vector2 secondsBetweenTalks = new Vector2(40f, 80f);
+    public Vector2 talkSeconds = new Vector2(4f, 9f);
+    [Tooltip("They talk when they are closer than this")]
+    public float talkDistance = 3f;
+    [Tooltip("A guard who would want to talk within this time agrees now")]
+    public float talksIfReadyWithin = 10f;
+
+    [Header("Sitting down and getting up")]
+    [Tooltip("How fast he sits down and gets up: the part of the way that is left which he does in a second")]
+    public float sitDownRate = 3f;
+    [Tooltip("Seconds until he goes when he is sent")]
+    public float getUpSeconds = 0.8f;
+    [Tooltip("The seconds it adds when he sits")]
+    public float getUpFromSeatSeconds = 1.2f;
+    [Tooltip("The seconds it adds when he sits and goes to look for what was wrong")]
+    public float getUpToSearchSeconds = 1f;
 
     /// <summary>The activity with this name, or null.</summary>
     public GuardActivity Activity(string activityName)
@@ -106,6 +183,13 @@ public class GuardPlan : ScriptableObject
             if (!layout.IsForGuards(activity.tile))
             {
                 problems.Add($"The activity {activity.name} is on {activity.tile}, where no guard can stand.");
+            }
+        }
+        foreach (GuardErrand errand in new[] { searchTheCell, lookIntoTheCell, blockTheWay, lookForTheNoise, listenByTheCell, listenLonger })
+        {
+            if (!layout.IsForGuards(errand.tile))
+            {
+                problems.Add($"A guard is sent to {errand.tile}, where no guard can stand.");
             }
         }
         foreach (GuardCharacter character in characters)

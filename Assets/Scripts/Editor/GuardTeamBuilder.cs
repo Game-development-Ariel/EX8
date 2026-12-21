@@ -22,9 +22,8 @@ public static class GuardTeamBuilder
         {
             brains[i] = guards[i].GetComponent<GuardBrain>();
             SetupTools.SetField(brains[i], "team", team);
+            SetupTools.SetField(guards[i], "heroLamp", built.Lamp);
         }
-        Vector2Int door = layout.FindAll(LevelLayout.Door)[0];
-        Vector2Int inward = InwardFrom(layout, door);
         SetupTools.SetArray(team, "guards", brains);
         SetupTools.SetField(team, "layout", layout);
         SetupTools.SetField(team, "hero", hero.GetComponent<FirstPersonMovement>());
@@ -34,8 +33,6 @@ public static class GuardTeamBuilder
         SetupTools.SetField(team, "playerCaught", GameAssets.PlayerCaught);
         var fields = new SerializedObject(team);
         fields.FindProperty("walls").intValue = LayerMask.GetMask(GameAssets.WallsLayer);
-        fields.FindProperty("insideTheCell").vector2IntValue = door + inward;
-        fields.FindProperty("outsideTheCell").vector2IntValue = door - inward;
         SerializedProperty taken = fields.FindProperty("furniture");
         taken.arraySize = furniture.Count;
         for (int i = 0; i < furniture.Count; i++)
@@ -55,7 +52,6 @@ public static class GuardTeamBuilder
         SetupTools.SetField(watch, "team", team);
         SetupTools.SetField(watch, "way", built.Way);
         SetupTools.SetField(watch, "cell", built.Cell);
-        SetupTools.SetNumber(watch, "walls", LayerMask.GetMask(GameAssets.WallsLayer));
         built.Thinkers.Add(watch);
         return watch;
     }
@@ -73,19 +69,5 @@ public static class GuardTeamBuilder
             tiles.Add(character.startTile);
         }
         return tiles;
-    }
-
-    /// <summary>The step from the door into the cell.</summary>
-    private static Vector2Int InwardFrom(LevelLayout layout, Vector2Int door)
-    {
-        HashSet<Vector2Int> cell = layout.CellTiles();
-        foreach (Vector2Int side in LevelLayout.FourSides)
-        {
-            if (cell.Contains(door + side))
-            {
-                return side;
-            }
-        }
-        return Vector2Int.zero;
     }
 }

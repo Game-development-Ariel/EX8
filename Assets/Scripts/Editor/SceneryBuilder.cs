@@ -237,6 +237,7 @@ public static class SceneryBuilder
                 KeepWhatEveryCornerSees(layout, lamps, tile, part);
             }
         }
+        RoomLightBuilder.Build(layout, groups, tunnel);
     }
 
     private static uint GroupOf(int lamp)

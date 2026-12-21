@@ -6,36 +6,41 @@ using UnityEngine;
 /// </summary>
 public class SearchState : GuardState
 {
+    // How he moves his light: how far to each side in degrees, and how fast (radians of the wave in a second).
     private const float WalkSweep = 20f;
-    private const float WalkSweepsPerSecond = 0.32f;
+    private const float WalkSpeed = 2f;
     private const float StandSweep = 63f;
-    private const float StandSweepsPerSecond = 0.29f;
+    private const float StandSpeed = 1.8f;
+
     // How many random tiles he tries before he gives up looking for a next place.
     private const int TriesForNextPlace = 20;
 
-    private readonly bool sawSomeone;
-    private readonly bool runs;
     private int placesLeft;
     private float secondsLeft;
+    private bool runs;
 
     public SearchState(GuardBrain guard, Vector3 place, bool sawSomeone, bool runs) : base(guard)
     {
-        this.sawSomeone = sawSomeone;
+        SawSomeone = sawSomeone;
         this.runs = runs;
         placesLeft = guard.Plan.placesToSearch;
         GoTo(guard.Map.Nearest(guard.Map.TileAt(place)));
     }
 
-    public override void Tick()
+    /// <summary>True when he half saw the hero, and didn't only hear something.</summary>
+    public bool SawSomeone { get; }
+
+    public override void Tick(float seconds)
     {
-        bool isFirstPlace = placesLeft == Guard.Plan.placesToSearch;
-        if (!Guard.Motor.Walk(runs && isFirstPlace ? Guard.Plan.runSpeed : Guard.Plan.searchSpeed))
+        if (!Guard.Motor.Walk(runs ? Guard.Plan.runSpeed : Guard.Plan.searchSpeed, seconds))
         {
-            Guard.Motor.Look(WalkSweep * Waves.Sine(Time.time * WalkSweepsPerSecond));
+            Guard.Motor.Look(Guard.Wave(WalkSweep, WalkSpeed));
             return;
         }
-        Guard.Motor.Look(StandSweep * Waves.Sine(Time.time * StandSweepsPerSecond));
-        secondsLeft -= Time.deltaTime;
+        // He runs only to the first place.
+        runs = false;
+        Guard.Motor.Look(Guard.Wave(StandSweep, StandSpeed));
+        secondsLeft -= seconds;
         if (secondsLeft > 0f)
         {
             return;
@@ -47,7 +52,7 @@ public class SearchState : GuardState
             return;
         }
         Guard.BackToRoutine();
-        if (sawSomeone)
+        if (SawSomeone && placesLeft <= 0)
         {
             Guard.Team.LookIntoTheCell(Guard);
         }
@@ -56,7 +61,7 @@ public class SearchState : GuardState
     private void GoTo(Vector2Int tile)
     {
         Guard.GoTo(tile, 0f);
-        secondsLeft = Random.Range(Guard.Plan.searchSeconds.x, Guard.Plan.searchSeconds.y);
+        secondsLeft = Guard.Plan.searchSeconds.Random();
     }
 
     private bool FindNextPlace(out Vector2Int place)
@@ -65,8 +70,7 @@ public class SearchState : GuardState
         int far = Guard.Plan.searchTiles;
         for (int i = 0; i < TriesForNextPlace; i++)
         {
-            // The upper end of a range of whole numbers is not included, so 1 is added to it.
-            place = here + new Vector2Int(Random.Range(-far, far + 1), Random.Range(-far, far + 1));
+            place = here + new Vector2Int(Mathf.RoundToInt(Random.Range((float)-far, far)), Mathf.RoundToInt(Random.Range((float)-far, far)));
             if (Guard.Map.CanWalk(place) && !Guard.Team.IsInTheCell(place))
             {
                 return true;

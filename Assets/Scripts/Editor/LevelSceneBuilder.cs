@@ -198,6 +198,10 @@ public static class LevelSceneBuilder
         HeroBuilder.WeakenTheLight(hero);
         BuildSounds(danger, Object.FindAnyObjectByType<DigSite>(), built.Hope);
         HudBuilder.BuildForLevel(game, danger, level, built);
+        if (level.guardPlan != null)
+        {
+            GuardMarkBuilder.Build(Object.FindAnyObjectByType<PauseMenu>().gameObject, guards, head.GetComponent<Camera>());
+        }
         HeroBuilder.ConnectToScene(hero, head, built.Blanket);
         SceneryBuilder.LightOnlyWhatIsReached(layout, lamps, tunnel.transform);
 
