@@ -93,6 +93,10 @@ public class LevelSettings : ScriptableObject
     [Tooltip("With this catch the day is lost and starts again. 0 means a catch never ends the day by itself")]
     [Min(0)] public int catchesThatLoseTheDay;
 
+    [Header("Small things")]
+    [Tooltip("The exact places of the things he takes, one line for every thing")]
+    public List<ThingPlace> thingPlaces = new List<ThingPlace>();
+
     [Header("Hunger")]
     [Tooltip("The food in him when he wakes up, from 0 to 100. The design: 30 on day 23. 0 means the level has no hunger")]
     [Range(0f, 100f)] public float foodAtStart;
@@ -150,6 +154,12 @@ public class LevelSettings : ScriptableObject
 
     [Tooltip("The number of the stop on his route that is the cell door, counted from 1")]
     [Min(1)] public int cellDoorStop = 3;
+
+    /// <summary>The exact places of the things with this letter on the map. Empty when their tiles are enough.</summary>
+    public List<ThingPlace> PlacesOf(char letter)
+    {
+        return thingPlaces.FindAll(thing => thing.letter == letter.ToString());
+    }
 
     /// <summary>The tiles where he can pray: his mattress, and the hiding places if the level allows it.</summary>
     public List<Vector2Int> PrayerTiles()

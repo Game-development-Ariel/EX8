@@ -52,6 +52,10 @@ public class VerseSight : MonoBehaviour
     private const float ScreenFadeSeconds = 0.4f;
     // A slow frame, or a browser tab that was hidden, doesn't skip the verse.
     private const float LongestStep = 0.1f;
+    // The world steps back in this time, and comes back in this time, which ends a little after the verse is gone.
+    private const float StepsBackSeconds = 0.5f;
+    private const float ComesBackSeconds = 0.8f;
+    private const float ComesBackAfter = 0.3f;
     // Before this part of the writing a key press doesn't hurry it: the hand is still on the key of the prayer.
     private const float CanHurryAfter = 0.8f;
 
@@ -86,6 +90,11 @@ public class VerseSight : MonoBehaviour
     private MaterialPropertyBlock veilLook;
 
     public bool IsShowing => letters != null;
+
+    /// <summary>How deep he is in the verse: 0 is in the tunnel, and 1 is only with the words. His hands go down by it.</summary>
+    public float Deep => IsShowing
+        ? Mathf.Clamp01(Mathf.Min(seconds / StepsBackSeconds, (readEnd + LeaveSeconds + ComesBackAfter - seconds) / ComesBackSeconds))
+        : 0f;
 
     private void Awake()
     {

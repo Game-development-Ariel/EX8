@@ -13,7 +13,7 @@ public class Lamp : MonoBehaviour
     [Tooltip("The light of the lamp, a child of the hero's head. It is on only while the lamp is lit")]
     [SerializeField] private Light lampLight;
 
-    [Tooltip("The bulb in his hand. It is seen only while the lamp is lit. Can be empty")]
+    [Tooltip("The bulb in his hand. It is seen only while the lamp is lit. Empty in a level where HeroHands shows it")]
     [SerializeField] private GameObject bulbInHand;
 
     [Tooltip("True when the hero has the lamp from the start of the level (the last night)")]
@@ -51,8 +51,11 @@ public class Lamp : MonoBehaviour
     /// <summary>True when the battery ran out.</summary>
     public bool IsEmpty => HasBattery && secondsLeft <= 0f;
 
+    /// <summary>True while he holds the lamp up, also when its battery is empty.</summary>
+    public bool IsInHand => isBuilt && isOn;
+
     /// <summary>True while the lamp really gives light: it is built, it is turned on, and the battery is not empty.</summary>
-    public bool IsLit => isBuilt && isOn && !IsEmpty;
+    public bool IsLit => IsInHand && !IsEmpty;
 
     private void Awake()
     {

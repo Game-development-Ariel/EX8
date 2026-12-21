@@ -111,7 +111,7 @@ public static class LevelGameBuilder
         Mattress mattress = mattressObject.GetComponent<Mattress>();
         Transform things = new GameObject("Things").transform;
         bool hasShaft = layout.FindAll(LevelLayout.Stones).Count > 0;
-        Stash stash = hasShaft ? ShaftBuilder.FoodBox(layout, things, carrier) : MattressStash(mattressObject, carrier);
+        Stash stash = hasShaft ? ShaftBuilder.FoodBox(level, things, carrier) : MattressStash(mattressObject, carrier);
         built.Stash = stash;
         Transform taskParent = SetupTools.Child(game.transform, "Tasks").transform;
         var tasks = new List<Object>();
@@ -158,7 +158,12 @@ public static class LevelGameBuilder
         built.Thinkers.Add(built.Tasks);
 
         built.Hunger = BuildHunger(level, game);
-        MealBuilder.Build(built, hero, head, stash, pickups);
+        MealBuilder.Build(built, hero, stash, pickups);
+        if (hasShaft)
+        {
+            SmallThingsBuilder.ConnectFoodBox(stash, hero.GetComponent<MealInHand>());
+            HandsBuilder.Build(built, hero, head);
+        }
         BuildRules(level, game, mattress, built);
         if (level.hasBreakingPoint)
         {
@@ -212,7 +217,11 @@ public static class LevelGameBuilder
         lampLight.intensity = LampIntensity;
         built.Lamp = hero.AddComponent<Lamp>();
         SetupTools.SetField(built.Lamp, "lampLight", lampLight);
-        SetupTools.SetField(built.Lamp, "bulbInHand", DigPropBuilder.BulbInHand(head));
+        // In a level with a shaft the bulb is one of the things in his hands (HandsBuilder).
+        if (level.layout.FindAll(LevelLayout.Stones).Count == 0)
+        {
+            SetupTools.SetField(built.Lamp, "bulbInHand", DigPropBuilder.BulbInHand(head));
+        }
         SetupTools.SetField(built.Lamp, "playerCaught", GameAssets.PlayerCaught);
         SetupTools.SetField(built.Lamp, "lampSwitched", GameAssets.LampSwitched);
         SetupTools.SetFlag(built.Lamp, "isBuilt", level.startsWithLamp);
@@ -229,24 +238,20 @@ public static class LevelGameBuilder
     private static List<Pickup> BuildPickups(LevelSettings level, LevelLayout layout, Transform things, Carrier carrier)
     {
         var pickups = new List<Pickup>();
-        foreach (Vector2Int tile in layout.FindAll(LevelLayout.Food))
+        AddAtPlaces(pickups, level, things, carrier, LevelLayout.Food, ItemKind.Food, "take the bread", SmallThingsBuilder.Bread);
+        AddAtPlaces(pickups, level, things, carrier, LevelLayout.Water, ItemKind.Water, "take the water", SmallThingsBuilder.Bottle);
+        AddAtPlaces(pickups, level, things, carrier, LevelLayout.Spade, ItemKind.Spade, "take the folding spade", SmallThingsBuilder.Spade);
+        foreach (Vector2Int tile in TilesOf(level, LevelLayout.Food))
         {
             Transform crate = LevelPropBuilder.Anchor(things, "Food", layout, tile);
             GameObject bread = LevelPropBuilder.Food(crate);
             pickups.Add(MakePickup(crate.gameObject, bread, ItemKind.Food, "take the bread", 0f, carrier));
         }
-        foreach (Vector2Int tile in layout.FindAll(LevelLayout.Water))
+        foreach (Vector2Int tile in TilesOf(level, LevelLayout.Water))
         {
             GameObject crates = PropBuilder.WaterOnCrates(layout.TileCenter(tile), out GameObject bottle);
             crates.transform.SetParent(things, true);
             pickups.Add(MakePickup(crates, bottle, ItemKind.Water, "take the water", 0f, carrier));
-        }
-        foreach (Vector2Int tile in layout.FindAll(LevelLayout.Spade))
-        {
-            GameObject place = SetupTools.Child(things, "Spade to Take");
-            place.transform.position = layout.TileCenter(tile);
-            GameObject spade = ShaftPropBuilder.SpadeOnTheGround(place.transform);
-            pickups.Add(MakePickup(place, spade, ItemKind.Spade, "take the folding spade", 0f, carrier));
         }
         foreach (Vector2Int tile in layout.FindAll(LevelLayout.Cable))
         {
@@ -275,6 +280,24 @@ public static class LevelGameBuilder
             pickups.Add(MakePickup(place, bulb, ItemKind.Bulb, "take the bulb from the broken lamp", TakeBulbSeconds, carrier));
         }
         return pickups;
+    }
+
+    /// <summary>The things of one kind that have an exact place in the level. He takes them from the place next to them.</summary>
+    private static void AddAtPlaces(List<Pickup> pickups, LevelSettings level, Transform things, Carrier carrier,
+        char letter, ItemKind kind, string prompt, System.Func<Transform, GameObject> build)
+    {
+        foreach (ThingPlace spot in level.PlacesOf(letter))
+        {
+            GameObject thing = SmallThingsBuilder.AtPlace(things, level.layout, spot, $"{kind} to Take", build, out GameObject shape);
+            pickups.Add(MakePickup(thing, shape, kind, prompt, 0f, carrier));
+            SmallThingsBuilder.UsedFromItsPlace(thing.GetComponent<Interactable>());
+        }
+    }
+
+    /// <summary>The tiles of the things with this letter, or none when the level has their exact places.</summary>
+    private static List<Vector2Int> TilesOf(LevelSettings level, char letter)
+    {
+        return level.PlacesOf(letter).Count > 0 ? new List<Vector2Int>() : level.layout.FindAll(letter);
     }
 
     private static Pickup MakePickup(GameObject thing, GameObject shape, ItemKind kind, string prompt, float holdSeconds, Carrier carrier)

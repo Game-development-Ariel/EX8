@@ -27,6 +27,12 @@ public class Interactable : MonoBehaviour
     [Tooltip("True while the thing can't be used yet. The hero still sees the words that say what is missing")]
     [SerializeField] private bool isLocked;
 
+    [Tooltip("What his hands do while he works on it")]
+    [SerializeField] private HandWork handWork;
+
+    [Tooltip("True when he must turn to it. False for a thing that is used from its place, whatever way he faces")]
+    [SerializeField] private bool needsLooking = true;
+
     /// <summary>
     /// The words on the screen: what the key does, or what is missing while the thing is locked.
     /// The dig site changes what the key does: in the dark the earth says so.
@@ -41,6 +47,12 @@ public class Interactable : MonoBehaviour
     public bool IsLocked => isLocked;
 
     public float Reach => reach;
+
+    /// <summary>What his hands do while he works on it.</summary>
+    public HandWork HandWork => handWork;
+
+    /// <summary>True when he must turn to it to use it.</summary>
+    public bool NeedsLooking => needsLooking;
 
     /// <summary>Seconds of holding the key. The dig site changes it: digging is slower in the dark.</summary>
     public float HoldSeconds

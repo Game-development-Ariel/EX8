@@ -158,6 +158,7 @@ public static class DigBuilder
         Interactable dig = SetupTools.MakeUsable(block, isRoot ? "dig through the root" : "dig", seconds, true);
         // The block fills its tile, so its middle is far from where he stands: he reaches it from the tile before.
         SetupTools.SetNumber(dig, "reach", layout.tileSize * DigReachInTiles);
+        SetupTools.SetNumber(dig, "handWork", (int)HandWork.Spade);
         EarthBlock earthBlock = block.AddComponent<EarthBlock>();
         SetupTools.SetArray(earthBlock, "pieces", pieces);
         SetupTools.SetArray(earthBlock, "lumps", DigPropBuilder.EarthLumps(block.transform, layout, earth));

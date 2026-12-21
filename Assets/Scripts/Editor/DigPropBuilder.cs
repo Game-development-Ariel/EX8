@@ -312,12 +312,6 @@ public static class DigPropBuilder
         return bulb.gameObject;
     }
 
-    /// <summary>The hero's closed hand on a thing he holds.</summary>
-    public static void Fist(Transform thing, Vector3 place)
-    {
-        PropBuilder.Shape(thing, "Fist", PrimitiveType.Sphere, place, FistSize, GameAssets.Plain("HeroSkin", SkinColor));
-    }
-
     /// <summary>Things held in front of the eyes cast no shadow: a huge shadow of a hand on the wall would look wrong.</summary>
     public static void NoShadows(Transform parent)
     {

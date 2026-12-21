@@ -9,6 +9,12 @@ public static class MealMotion
     // The part of the meal in which the hand goes up, and the same part at the end in which it goes down.
     private const float HandMoves = 0.18f;
 
+    // How far the food moves toward the mouth at every mouthful, in meters.
+    private const float PushLength = 0.02f;
+
+    // The size of the food after the last mouthful, as a part of its first size.
+    private const float SmallestSize = 0.45f;
+
     /// <summary>How close the hand is to the mouth: 0 is down, 1 is at the mouth.</summary>
     public static float Raised(float partOfMeal)
     {
@@ -24,9 +30,15 @@ public static class MealMotion
         return Mathf.Clamp(Mathf.FloorToInt(atTheMouth * (count + 1)), 0, count);
     }
 
-    /// <summary>How big the food in his hand still is, from 1 before the first mouthful to smallest after the last.</summary>
-    public static float SizeLeft(int mouthfuls, int count, float smallest)
+    /// <summary>One soft push toward the mouth for every mouthful, in meters.</summary>
+    public static float Push(float partOfMeal, int count)
     {
-        return Mathf.Lerp(1f, smallest, (float)mouthfuls / count);
+        return Raised(partOfMeal) * PushLength * Mathf.Abs(Mathf.Sin(partOfMeal * (count + 1) * Mathf.PI));
+    }
+
+    /// <summary>How big the food still is, from 1 before the first mouthful to its smallest size after the last.</summary>
+    public static float SizeLeft(int mouthfuls, int count)
+    {
+        return Mathf.Lerp(1f, SmallestSize, (float)mouthfuls / count);
     }
 }

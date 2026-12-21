@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Builds the hidden way of a level: the stones in the wall of the cell with the blanket over them, crawling in the shaft behind it,
-/// the box of food in the cell, and the tasks that belong to them. The shapes are in ShaftPropBuilder.
+/// the box of food in the cell, and the tasks that belong to them. The shapes are in SmallThingsBuilder.
 /// Nothing here is built in a level whose map has no stones ('j').
 /// </summary>
 public static class ShaftBuilder
@@ -26,13 +26,12 @@ public static class ShaftBuilder
     private static readonly Vector2Int NoTile = new Vector2Int(-1, -1);
 
     /// <summary>The box in the cell, and the stash in it.</summary>
-    public static Stash FoodBox(LevelLayout layout, Transform things, Carrier carrier)
+    public static Stash FoodBox(LevelSettings level, Transform things, Carrier carrier)
     {
-        Transform anchor = LevelPropBuilder.Anchor(things, "Food Box", layout, layout.FindAll(LevelLayout.FoodBox)[0]);
-        ShaftPropBuilder.FoodBox(anchor);
-        SetupTools.MakeUsable(anchor.gameObject, "put it in the box", 0f, false);
-        FoodBox box = anchor.gameObject.AddComponent<FoodBox>();
-        Stash stash = anchor.gameObject.AddComponent<Stash>();
+        GameObject anchor = SmallThingsBuilder.AtPlace(things, level.layout, level.PlacesOf(LevelLayout.FoodBox)[0], "Food Box to Use", SmallThingsBuilder.FoodBox, out _);
+        SmallThingsBuilder.UsedFromItsPlace(SetupTools.MakeUsable(anchor, "put it in the box", 0f, false));
+        FoodBox box = anchor.AddComponent<FoodBox>();
+        Stash stash = anchor.AddComponent<Stash>();
         SetupTools.SetField(stash, "carrier", carrier);
         SetupTools.SetFlag(stash, "fillsByItself", false);
         SetupTools.SetField(box, "hero", carrier.transform);
@@ -60,17 +59,16 @@ public static class ShaftBuilder
         Interactable wind = AtTheWall(wall, "Wind", "feel the wind between the stones", FeelSeconds, true);
         Interactable stones = AtTheWall(wall, "Stones to Move", "move the stones", OpenSeconds, true);
         SetupTools.SetFlag(stones, "isLocked", true);
+        SetupTools.SetNumber(stones, "handWork", (int)HandWork.Spade);
         SetupTools.SetText(stones, "promptWhileLocked", "the stones don't move with bare hands. I need a tool");
         Interactable blanket = AtTheWall(wall, "Blanket to Move", "hide it with the blanket", 0f, false);
 
         HiddenWay way = wayObject.AddComponent<HiddenWay>();
         SetupTools.SetField(way, "stonesToMove", stones);
         SetupTools.SetField(way, "blanketToMove", blanket);
-        SetupTools.SetField(way, "stones", ShaftPropBuilder.Stones(wall, layout.tileSize, layout.HeightAt(stonesTile)));
-        SetupTools.SetField(way, "firstGap", ShaftPropBuilder.Gap(wall));
-        SetupTools.SetField(way, "blanket", ShaftPropBuilder.Blanket(wall, layout.tileSize));
-        SetupTools.SetField(way, "blanketAside", ShaftPropBuilder.BlanketAside(wall, layout.tileSize));
-        ShaftPropBuilder.Rope(wall, layout.tileSize);
+        float holeHeight = layout.HeightAt(stonesTile);
+        SetupTools.SetField(way, "stones", SmallThingsBuilder.Stones(wall, way, layout.tileSize, holeHeight));
+        SetupTools.SetField(way, "blanket", SmallThingsBuilder.Blanket(wall, way, layout.tileSize, holeHeight));
 
         Crawling crawling = hero.AddComponent<Crawling>();
         SetupTools.SetField(crawling, "movement", hero.GetComponent<FirstPersonMovement>());
@@ -131,6 +129,7 @@ public static class ShaftBuilder
         thing.transform.localPosition = new Vector3(0f, ThingHeight, InFrontOfWall);
         Interactable usable = SetupTools.MakeUsable(thing, prompt, seconds, worksOnce);
         SetupTools.SetNumber(usable, "reach", WallReach);
+        SetupTools.SetFlag(usable, "needsLooking", false);
         return usable;
     }
 

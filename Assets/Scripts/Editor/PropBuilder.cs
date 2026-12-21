@@ -293,15 +293,9 @@ public static class PropBuilder
     /// <summary>The bottle itself: the water, glowing a little, and a cap. It stands on its parent's position.</summary>
     public static void BottleShapes(Transform parent)
     {
-        BottleShapes(parent, GameAssets.Glowing("Water", WaterColor), GameAssets.Plain("Paper", PaperColor));
-    }
-
-    /// <summary>The bottle in other materials: the one in the hero's hand doesn't glow, because it is right at his eyes.</summary>
-    public static void BottleShapes(Transform parent, Material water, Material cap)
-    {
         // A cylinder primitive is 2 units tall, so the Y scale is half the bottle's height.
-        Shape(parent, "Water", PrimitiveType.Cylinder, Vector3.up * BottleSize.y, BottleSize, water);
-        Shape(parent, "Cap", PrimitiveType.Cylinder, Vector3.up * (BottleSize.y * Proportions.CylinderHeight + BottleCapSize.y), BottleCapSize, cap);
+        Shape(parent, "Water", PrimitiveType.Cylinder, Vector3.up * BottleSize.y, BottleSize, GameAssets.Glowing("Water", WaterColor));
+        Shape(parent, "Cap", PrimitiveType.Cylinder, Vector3.up * (BottleSize.y * Proportions.CylinderHeight + BottleCapSize.y), BottleCapSize, GameAssets.Plain("Paper", PaperColor));
     }
 
     public static void Puddle(Transform parent, Vector3 floorPlace)
