@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>סימולציית המפה</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#0c0a09;color:#f1e7d8;font:16px/1.4 "Heebo","Arial Hebrew",Arial,sans-serif;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+header,footer{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 16px;background:#1a1512}
+h1{font-size:21px;margin:0;font-weight:700}
+#size{color:#b9a78f;font-size:14px;margin-inline-start:auto}
+main{position:relative;min-height:0}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.inside #view{cursor:crosshair}
+.seg{display:flex;background:#0c0a09;border-radius:8px;padding:3px}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:6px;padding:7px 13px;cursor:pointer;min-height:38px}
+button:hover{background:#3a2e25}
+button:focus-visible{outline:2px solid #ff9d3c;outline-offset:1px}
+.seg button[aria-pressed=true]{background:#e08a32;color:#1a0f05;font-weight:700}
+.act{background:#33291f}
+#trails[aria-pressed=true]{background:#5a4128}
+#rooms{display:flex;flex-wrap:wrap;gap:6px}
+#rooms button{background:#241d17}
+#labels{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#labels>*{position:absolute;left:0;top:0;white-space:nowrap}
+.room{pointer-events:auto;background:#0c0a09b8;font-weight:700;font-size:15px;min-height:0;padding:3px 9px}
+.small{font-weight:400;font-size:13px;pointer-events:none;border-radius:6px}
+.tag{text-align:center;font-size:13px;line-height:1.25;background:var(--c);color:#140c06;border-radius:7px;padding:2px 8px;pointer-events:none;z-index:2}
+.tag b{display:block}
+.tag.mark{font-size:26px;padding:0 11px}.tag.mark span{display:none}
+.tag span{display:block}
+#note{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#0c0a09dd;padding:9px 18px;border-radius:9px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;text-align:center}
+#note.on{opacity:1}
+#hint{position:absolute;top:58%;width:100%;text-align:center;font-weight:700;text-shadow:0 1px 6px #000;pointer-events:none}
+body:not(.inside) #hint{display:none}
+#danger{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 140px 30px #c01c10}
+.keys{color:#cdbda6;font-size:14px}
+.inside .fromtop,body:not(.inside) .within{display:none}
+#wait{position:absolute;inset:0;display:grid;place-items:center;background:#0c0a09;font-size:20px;z-index:5}
+#play{background:#e08a32;color:#1a0f05;font-weight:700;font-size:18px;padding:9px 20px}
+button:disabled{opacity:.4;cursor:default}
+/* the journal: an old padded leather cover, and two worn pages */
+#story{position:absolute;inset:0;display:grid;place-items:center;background:#000000b8;z-index:3;padding:14px}
+#cover{width:min(1060px,100%);height:min(660px,100%);padding:26px 30px;border-radius:16px 20px 18px 22px;position:relative;background:radial-gradient(circle at 50% 0,#ffffff14,#0000 60%),repeating-linear-gradient(45deg,#00000038 0 2px,#ffffff0a 2px 4px,#0000 4px 34px),repeating-linear-gradient(-45deg,#00000038 0 2px,#ffffff0a 2px 4px,#0000 4px 34px),linear-gradient(100deg,#4a2c18,#6b4124 30%,#53311b 52%,#6a4025 70%,#3c2313);box-shadow:0 22px 60px #000,inset 0 0 26px #000000b0,inset 0 3px 5px #ffffff26,inset 0 -5px 9px #000000a0}
+#cover:before{content:"";position:absolute;inset:9px;border:2px dashed #c09a6a8c;border-radius:12px;pointer-events:none}
+#pages{height:100%;position:relative;color:#33210f;font:21px/30px "Guttman Yad-Brush","Corsiva Hebrew","Guttman Yad",David,"Times New Roman",serif;padding:30px 46px 24px;background:linear-gradient(90deg,#0000 46%,#4a2c1270 49.6%,#2a16087d 50%,#4a2c1270 50.4%,#0000 54%),radial-gradient(ellipse 130px 100px at 14% 82%,#7d4f2060,#7d4f2024 60%,#0000 72%),radial-gradient(circle 62px at 83% 16%,#0000 74%,#6d431a55 82%,#6d431a30 92%,#0000),radial-gradient(ellipse 90px 160px at 100% 60%,#5c391a66,#0000),radial-gradient(ellipse 200px 60px at 60% 100%,#5c391a70,#0000),repeating-linear-gradient(#0000 0 29px,#5d7c8a3d 29px 30px),linear-gradient(95deg,#c9ad7d,#e0c999 22%,#d3b98a 49%,#dcc494 70%,#bd9e6c)}
+#pages:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 55px #5a3410a8}
+#blood{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply;pointer-events:none}
+#storytitle,#tasks{position:relative}
+h2{margin:0}
+#storytitle{font-size:27px;line-height:30px;font-weight:700;margin-bottom:30px}
+#tasks{margin:0;padding:0;list-style:none;height:calc(100% - 60px);columns:2;column-gap:84px;column-fill:auto}
+#tasks li{break-inside:avoid;margin-bottom:15px;padding-inline-start:30px;position:relative}
+#tasks li:before{content:"";position:absolute;inset-inline-start:2px;top:9px;width:13px;height:13px;border:2px solid #4a2f16;border-radius:3px 5px 2px 4px;transform:rotate(-4deg)}
+#tasks b{font-weight:700}
+#tasks span{display:block;font-size:18px;color:#5a3d20}
+#tasks .did{color:#7b5f3f}
+#tasks .did b{font-weight:400;text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:#6d2a18c0}
+#tasks .did:before{content:"✓";border:0;top:0;color:#6d2a18;font-size:24px}
+#tasks .later{opacity:.62}
+#tasks .maybe:before{border-radius:50%}
+#shut{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font:15px/20px "Heebo","Arial Hebrew",Arial,sans-serif;color:#e8d2ac;pointer-events:none}
+#news{position:absolute;top:14px;right:14px;background:#0c0a09cc;border-radius:10px;padding:8px 15px;font-weight:700;opacity:0;transition:opacity .4s;pointer-events:none}
+#news.on{opacity:1}
+@media(max-width:760px),(max-height:560px){#pages{font-size:18px;line-height:26px;padding:20px 26px}#tasks{columns:1;overflow:auto}}
+#goals{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#goals .arrow{width:0;height:0;padding:0;background:none}
+#goals .arrow::before{content:'';position:absolute;left:-13px;top:-16px;width:26px;height:17px;background:#f6e27a;clip-path:polygon(0 0,50% 32%,100% 0,50% 100%);filter:drop-shadow(0 1px 2px #000);animation:point 1.4s ease-in-out infinite}
+@keyframes point{50%{transform:translateY(-7px)}}
+@media (prefers-reduced-motion:reduce){#goals .arrow::before{animation:none}}
+#goals div{position:absolute;left:0;top:0;white-space:nowrap;background:#f6e27a;color:#1b1503;font-weight:700;font-size:14px;border-radius:20px;padding:2px 11px}
+#barbox{position:absolute;top:65%;left:50%;width:240px;height:10px;margin-left:-120px;background:#0c0a09cc;border-radius:5px;overflow:hidden}
+#bar{display:block;height:100%;background:#f6e27a}
+#hint.warn,#check.warn{color:#ff8a70}
+#check{position:absolute;top:14px;left:14px;background:#0c0a09cc;border-radius:10px;padding:10px 16px;font-weight:700;font-size:18px}
+body.playing #rooms,body.playing #play{display:none}
+.inside:not(.playing) #goals{display:none}
+body:not(.inside) #check,body:not(.inside) #barbox{display:none}
+#end{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;background:#0c0a09f2;z-index:4;padding:20px}
+#end h2{font-size:32px}
+#end p{font-size:20px;max-width:34em;white-space:pre-line}
+#end.sky{background:radial-gradient(1.5px 1.5px at 12% 20%,#fff,#fff0),radial-gradient(2px 2px at 30% 12%,#fff,#fff0),radial-gradient(1.5px 1.5px at 44% 28%,#fff,#fff0),radial-gradient(2.5px 2.5px at 63% 15%,#fff,#fff0),radial-gradient(1.5px 1.5px at 78% 30%,#fff,#fff0),radial-gradient(2px 2px at 90% 14%,#fff,#fff0),radial-gradient(1.5px 1.5px at 20% 72%,#fff,#fff0),radial-gradient(2px 2px at 82% 74%,#fff,#fff0),linear-gradient(#060b1c,#14203d)}
+#next{background:#e08a32;color:#1a0f05;font-weight:700;font-size:18px;padding:10px 26px}
+#dark{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#0000 25%,#000000d9 75%,#000 100%)}
+#body{position:absolute;bottom:18px;left:14px;width:230px;background:#0c0a09cc;border-radius:10px;padding:10px 14px;font-size:14px;pointer-events:none}
+#hopenews{font-style:normal;font-weight:700;margin-left:8px;direction:ltr;unicode-bidi:isolate}
+#body b{font-size:15px;margin-inline-end:8px}
+#body u{display:block;height:8px;background:#3a2e25;border-radius:4px;overflow:hidden;margin:4px 0 8px}
+#body i{display:block;height:100%;transition:width .4s}
+#hope{background:#f6e27a}#battery{background:#8fc7e8}#food{background:#c98a4b}
+#sound[aria-pressed=true]{background:#5a4128}
+/* a verse is inside the world: everything that is written on the screen goes away */
+#hint,#body,#goals,#check,#news,#note,#barbox,#labels,#danger{transition:opacity .4s}
+.sight #hint,.sight #body,.sight #goals,.sight #check,.sight #news,.sight #note,.sight #barbox,.sight #labels,.sight #danger,.sight #dark{opacity:0!important}
+/* his eyes are shut while they beat him, and open slowly in the cell */
+#eyes{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.4s ease-in .1s;z-index:2}
+.beaten #eyes{opacity:1;transition:opacity .12s}
+#said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>המפה, לפני שבונים</h1>
+  <div class="seg" id="maps"><button data-v="new" aria-pressed="true">ההצעה החדשה</button><button data-v="old" aria-pressed="false">יום 23 של היום (בקירוב)</button></div>
+  <div class="seg" id="views"><button data-v="top" aria-pressed="true">מלמעלה</button><button data-v="in" aria-pressed="false">בתוך המנהרה</button></div>
+  <div class="seg" id="days"><button data-v="23" aria-pressed="true">יום 23</button><button data-v="140" aria-pressed="false">יום 140</button><button data-v="738" aria-pressed="false">הלילה</button></div>
+  <span id="size"></span>
+</header>
+<main>
+  <canvas id="view"></canvas>
+  <div id="dark"></div><div id="danger"></div><div id="eyes"></div><div id="labels"></div><div id="hint"></div><div id="barbox" hidden><i id="bar"></i></div><div id="check" hidden></div>
+  <div id="body" hidden><b>תקווה</b><em id="hopenews"></em><span id="hopeword"></span><u><i id="hope"></i></u><b>אוכל</b><span id="foodword"></span><u><i id="food"></i></u><span id="eat"></span><div id="light" hidden><b>סוללה</b><span id="lightword"></span><u><i id="battery"></i></u></div></div>
+  <div id="news"></div>
+  <div id="goals"><div id="goal0"></div><div id="goal1"></div><div id="goal2"></div><div id="goal3"></div></div>
+  <section id="end" hidden><h2 id="endtitle"></h2><p id="endtext"></p><button id="next"></button></section>
+  <section id="story" hidden aria-label="היומן"><div id="cover"><div id="pages"><canvas id="blood" width="1500" height="900"></canvas><h2 id="storytitle"></h2><ol id="tasks"></ol></div><span id="shut">J סוגר את היומן</span></div></section>
+  <div id="note" role="status"></div><div id="said" role="status"></div>
+  <div id="wait">בונה את המנהרה…</div>
+</main>
+<footer>
+  <div id="rooms"></div>
+  <button id="play">לשחק את הסיפור</button>
+  <button class="act" id="journal" aria-pressed="false">היומן (J)</button>
+  <button class="act fromtop" id="trails" aria-pressed="true">עקבות השומרים</button>
+  <div class="seg fromtop" id="speeds"><button data-v="1" aria-pressed="true">מהירות 1</button><button data-v="4" aria-pressed="false">4</button></div>
+  <button class="act" id="sound" aria-pressed="true">צליל</button>
+  <span class="keys fromtop">לחיצה על חדר נכנסת אליו. גלגלת מקרבת. <span id="tips">לחיצה על הרצפה היא כלי בדיקה: כאילו נשמע שם רעש.</span></span>
+  <span class="keys within">WASD ללכת, עכבר להסתכל (לחיצה נועלת, Esc משחרר), E ארוך לפעולה, Q לשמיכה, R לאכול ולשתות, F אור, J היומן, M חוזר למפה.</span>
+</footer>
+<script src="three.min.js"></script>
+<script src="textures.js"></script>
+<script src="sounds.js"></script>
+<script src="audio.js"></script>
+<script src="maps.js"></script>
+<script src="guards.js"></script>
+<script src="story.js"></script>
+<script src="hands.js"></script>
+<script src="blood.js"></script>
+<script src="look.js"></script>
+<script src="verses.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
