@@ -13,19 +13,21 @@ public static class MarksBuilder
 
     // One picture, in meters, and the height of its middle above the floor. The hand is lower than the marks.
     private static readonly Vector2 Size = new Vector2(1.3f, 0.78f);
-    private const float TallyHeight = 1.38f;
-    private const float HandHeight = 1.15f;
+    private const float TallyHeight = 1.55f;
+    private const float HandHeight = 1.02f;
 
     // The blood lies over the marks, so it is a little farther from the rock. In meters.
-    private const float TallyGap = 0.008f;
+    private const float TallyGap = 0.012f;
     private const float BloodGap = 0.014f;
 
     // Blood that dried long ago is dark.
-    private static readonly Color OldBlood = new Color(0.62f, 0.55f, 0.55f);
+    private static readonly Color OldBlood = Tone(0.54f);
+    // The simulation shows the marks without the lights of the room, and a little under their full color.
+    private static readonly Color Scratches = Tone(0.9f);
 
     // The picture is a net of this many squares, so it can bend with the rock.
-    private const int Columns = 12;
-    private const int Rows = 8;
+    private const int Columns = 10;
+    private const int Rows = 6;
 
     /// <summary>Dresses the walls around the tile in front of the tally marks of the map.</summary>
     public static void Build(LevelLayout layout, RockFace rock, Transform tunnel)
@@ -34,16 +36,28 @@ public static class MarksBuilder
         Vector2Int endWall = layout.FindAll(LevelLayout.TallyMarks)[0];
         Vector2Int place = endWall + layout.FirstOpenSide(endWall);
         Vector2Int ahead = endWall - place;
-        var sides = new[] { ahead, new Vector2Int(ahead.y, ahead.x), new Vector2Int(-ahead.y, -ahead.x) };
+        var sides = new[] { ahead, new Vector2Int(-ahead.y, -ahead.x), new Vector2Int(ahead.y, ahead.x) };
         for (int i = 0; i < sides.Length; i++)
         {
             if (layout.IsWall(place + sides[i]))
             {
-                OnWall(parent, layout, rock, place, sides[i], Tallies[i], TallyHeight, TallyGap, Color.white);
+                OnWall(parent, layout, rock, place, sides[i], Tallies[i], TallyHeight, TallyGap, Scratches);
             }
         }
         OnWall(parent, layout, rock, place, sides[0], Smear, TallyHeight, BloodGap, OldBlood);
         OnWall(parent, layout, rock, place, sides[1], Hand, HandHeight, BloodGap, OldBlood);
+
+        // The verses are built later, and connect themselves to the marks.
+        WallMarks marks = parent.gameObject.AddComponent<WallMarks>();
+        SetupTools.SetArray(marks, "pictures", parent.GetComponentsInChildren<MeshRenderer>());
+        SetupTools.SetField(marks, "powerOut", GameAssets.PowerOut);
+        SetupTools.SetField(marks, "powerBack", GameAssets.PowerBack);
+    }
+
+    /// <summary>A gray that lets this part of the light through.</summary>
+    private static Color Tone(float light)
+    {
+        return new Color(light, light, light).gamma;
     }
 
     private static void OnWall(Transform parent, LevelLayout layout, RockFace rock, Vector2Int place, Vector2Int side, string picture, float height, float gap, Color tint)

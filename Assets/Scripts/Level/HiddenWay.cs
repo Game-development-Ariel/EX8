@@ -191,6 +191,8 @@ public class HiddenWay : MonoBehaviour
         blanketAside.SetActive(!IsCovered);
         // From loose stones he pushes the blanket away with the work itself, so its key only hides them.
         blanketToMove.enabled = state == State.Open || ShowsLooseStones;
+        // He hides loose stones from wherever he moves them. The open way he hides from next to it.
+        blanketToMove.ReachedLike = HasLooseStones ? stonesToMove : null;
         blanketToMove.Prompt = IsCovered ? promptToUncover : promptToCover;
         blanketToMove.HoldSeconds = IsCovered ? secondsToUncover : state == State.Open ? secondsToCover : secondsToHideStones;
     }

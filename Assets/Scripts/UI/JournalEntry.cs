@@ -28,7 +28,7 @@ public class JournalEntry : MonoBehaviour
 
     [Tooltip("How much of the ink is seen in a task that can't be done yet, from 0 to 1")]
     [Range(0f, 1f)]
-    [SerializeField] private float laterInk = 0.62f;
+    [SerializeField] private float laterInk = 0.9f;
 
     // The strike goes this part of the letters' height under the middle of the line, through the small letters.
     private const float StrikeUnderMiddle = 0.08f;

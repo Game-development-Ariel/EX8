@@ -108,7 +108,7 @@ public class DayWalker
     /// <summary>Walks to a thing and holds the action key until it is used.</summary>
     public IEnumerator Use(Interactable thing)
     {
-        yield return WalkTo(thing.transform.position, thing.Reach * SafePartOfReach);
+        yield return WalkTo(thing.StandPlace, thing.Reach * SafePartOfReach);
         bool isUsed = false;
         void Remember() => isUsed = true;
         thing.Used += Remember;

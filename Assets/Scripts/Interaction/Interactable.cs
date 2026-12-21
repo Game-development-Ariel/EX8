@@ -46,10 +46,13 @@ public class Interactable : MonoBehaviour
     /// <summary>True while the thing can't be used yet.</summary>
     public bool IsLocked => isLocked;
 
-    public float Reach => reach;
+    public float Reach => ReachedLike != null ? ReachedLike.Reach : reach;
 
     /// <summary>The place his feet have to be close to, to use it.</summary>
-    public Vector3 StandPlace => transform.position + standOffset;
+    public Vector3 StandPlace => ReachedLike != null ? ReachedLike.StandPlace : transform.position + standOffset;
+
+    /// <summary>Another thing from whose place this one is reached now, or null when it has a place of its own.</summary>
+    public Interactable ReachedLike { get; set; }
 
     /// <summary>What happens to the part that was already done when he stops.</summary>
     public WorkMemory Memory
