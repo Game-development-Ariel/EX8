@@ -45,10 +45,12 @@ function bloodBrush(q, seed) {
   }
   return { drop, splash, drag, thumb, drip, hand };
 }
-/** On the journal: a splash, the drag of three fingers, and the print of a thumb where the page is turned. */
-function paintBlood(canvas) {
-  const w = canvas.width, h = canvas.height, { splash, drag, thumb } = bloodBrush(canvas.getContext('2d'), 7);
-  splash(w * .3, h * .5, 40, 70, 260); drag(w * .09, h * .7, 330, -.16); thumb(w * .035, h * .4, 38, .35);
-  splash(w * .955, h * .9, 25, 26, 150, 2.6, 5); thumb(w * .992, h * .52, 34, -.4);
-  splash(w * .56, h * .06, 9, 12, 90, .2, 3);
+/** On the journal. Every day keeps the marks of the days before it and adds its own: on day 23 only the thumbs that turn the page, on day 140 a splash and the drag of three fingers, and on the last night a whole hand. */
+function paintBlood(canvas, day) {
+  const q = canvas.getContext('2d'), w = canvas.width, h = canvas.height, { drop, splash, drag, thumb, hand } = bloodBrush(q, 7); q.clearRect(0, 0, w, h);
+  thumb(w * .035, h * .4, 38, .35); thumb(w * .992, h * .52, 34, -.4); splash(w * .56, h * .06, 9, 12, 90, .2, 3); drop(w * .2, h * .84, 8, 1.2, .5, .7); drop(w * .225, h * .87, 4, 1, 0, .7);
+  if (day < 140) return;
+  splash(w * .3, h * .5, 40, 70, 260); drag(w * .09, h * .7, 330, -.16); splash(w * .955, h * .9, 25, 26, 150, 2.6, 5);
+  if (day < 738) return;
+  hand(w * .17, h * .24, 1.25, 190); splash(w * .43, h * .8, 34, 46, 170); splash(w * .06, h * .93, 22, 30, 150, 4, 6.4); thumb(w * .45, h * .33, 34, -.2);
 }

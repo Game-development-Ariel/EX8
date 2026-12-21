@@ -66,6 +66,10 @@ h2{margin:0}
 #news.on{opacity:1}
 @media(max-width:760px),(max-height:560px){#pages{font-size:18px;line-height:26px;padding:20px 26px}#tasks{columns:1;overflow:auto}}
 #goals{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#goals .arrow{width:0;height:0;padding:0;background:none}
+#goals .arrow::before{content:'';position:absolute;left:-13px;top:-16px;width:26px;height:17px;background:#f6e27a;clip-path:polygon(0 0,50% 32%,100% 0,50% 100%);filter:drop-shadow(0 1px 2px #000);animation:point 1.4s ease-in-out infinite}
+@keyframes point{50%{transform:translateY(-7px)}}
+@media (prefers-reduced-motion:reduce){#goals .arrow::before{animation:none}}
 #goals div{position:absolute;left:0;top:0;white-space:nowrap;background:#f6e27a;color:#1b1503;font-weight:700;font-size:14px;border-radius:20px;padding:2px 11px}
 #barbox{position:absolute;top:65%;left:50%;width:240px;height:10px;margin-left:-120px;background:#0c0a09cc;border-radius:5px;overflow:hidden}
 #bar{display:block;height:100%;background:#f6e27a}

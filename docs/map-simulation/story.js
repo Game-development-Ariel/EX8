@@ -88,18 +88,16 @@ const GUARDS_ARE_BUSY = 45;          // seconds: while they talk and laugh nobod
 const SACK = [7, 18.4], SACK_HOPE = 30, SECONDS_TO_WRITE = 4;
 const QUIET_FROM_GUARD = 7.5;        // meters: five tiles
 const MATTRESS = [3.6, 4.4], REACH = 1.5;
-// What he can find besides the tasks. On day 23 every place has one thing: the dead end has the marks and their verse, the first niche is for a prayer,
-// the niche behind the hall has an empty chair, and the corner of the hall a note.
-const CHAIR = [12, 21];
+// What he can find besides the tasks. On day 23 every place has one thing: the dead end has the marks and their verse, the other niches are for a prayer,
+// and the corner of the hall has a note.
 const FINDS = {
   23: [
-    { id: 'chair', at: CHAIR, text: 'להסתכל על הכיסא הריק', hope: 15, say: 'ערב שבת. כולם סביב השולחן. הם שומרים לי את הכיסא.' },
     { id: 'note', at: [22.6, 17.6], prop: ['note', 23, .5, 18], text: 'לקרוא את הפתק', hope: 15, say: 'פתק עם השמות של המשפחה שלי. קראתי אותם אחד אחד, בלי קול.' },
   ],
   140: [{ id: 'page', at: DEAD_END, text: 'לקרוא את הדף', hope: 5, say: 'דף של מי שהיה כאן לפניך: ״כאן שקט״. אפשר להתפלל כאן.' }],
   738: [{ id: 'page', at: DEAD_END, text: 'לקרוא את הדף', hope: 5, say: '״אם אתה קורא את זה, תמשיך לחפור מהמקום שבו אני הפסקתי.״' }],
 };
-const PRAYS_NOT = { 23: [DEAD_END, CHAIR] };   // niches that have something else
+const PRAYS_NOT = { 23: [DEAD_END] };   // niches that have something else
 // What a guard understands. He remembers what he saw and heard, so stopping in front of him does not help.
 const SECONDS_TO_UNDERSTAND = 0.35;  // from the moment he sees the work, or a sign that it was done
 const SAME_ROOM = 7;                 // meters: noise this close, with nothing between them, is as good as seeing

@@ -9,6 +9,7 @@
   const own = new THREE.PointLight(0xffd9b0, 0.35, 5, 2); scene.add(own);
   const COLORS = ['#ff9d3c', '#58c4dd', '#e8637a'], EYE = 1.6, CRAWL = 0.75, WALK = 2.6, UPPER = 0.29, FORE = 0.335;   // UPPER, FORE: the arm of a guard, up to the middle of his fist
 
+  const ARROW_HEIGHT = 1.85;   // meters: over the goal, and still under the ceiling
   let map, world, guards = [], bodies = [], isTop = true, isNew = true, day = 23, speed = 1, showTrails = true, story = null, plugs = {}, props = {}, time = 0, noteLeft = 0, pan = { x: 0, z: 0, zoom: 1 };
   const player = { x: 0, z: 0, yaw: 0, pitch: 0, eye: EYE, visible: false, safe: 0, walked: 0 }, keys = {};
   const sim = { player, get guards() { return guards; }, cause: '',
@@ -86,7 +87,7 @@
   function read(v) { if (v === reads) return; if (v && (!story || story.ended || touring || sight.active)) return; reads = v; $('story').hidden = !v; $('journal').setAttribute('aria-pressed', v); newsLeft = 0; for (const k in keys) keys[k] = false; rustle(); }
   function news(t) { $('news').textContent = t; newsLeft = 4; }
   { // the edges of the pages are torn, and every journal is torn in another way
-    const edge = [], jag = () => Math.random() * Math.random() * 9 + 'px', N = 46; for (let i = 0; i <= N; i++) edge.push(`${i / N * 100}% ${jag()}`); for (let i = 1; i <= N; i++) edge.push(`calc(100% - ${jag()}) ${i / N * 100}%`); for (let i = N; i >= 0; i--) edge.push(`${i / N * 100}% calc(100% - ${jag()})`); for (let i = N; i > 0; i--) edge.push(`${jag()} ${i / N * 100}%`); $('pages').style.clipPath = `polygon(${edge.join(',')})`; paintBlood($('blood'));
+    const edge = [], jag = () => Math.random() * Math.random() * 9 + 'px', N = 46; for (let i = 0; i <= N; i++) edge.push(`${i / N * 100}% ${jag()}`); for (let i = 1; i <= N; i++) edge.push(`calc(100% - ${jag()}) ${i / N * 100}%`); for (let i = N; i >= 0; i--) edge.push(`${i / N * 100}% calc(100% - ${jag()})`); for (let i = N; i > 0; i--) edge.push(`${jag()} ${i / N * 100}%`); $('pages').style.clipPath = `polygon(${edge.join(',')})`;
   }
 
   // ---- a guard's body
@@ -173,7 +174,7 @@
     $('size').textContent = `${world.tiles} משבצות · ${guards.length} שומרים`;
     $('days').hidden = !isNew; $('play').hidden = !isNew;
     noteLeft = 0; shown = null; $('tips').hidden = !isNew;
-    sight.days.visible = isNew; if (isNew) sight.count(world, DEAD_END); sendToCell(); view(isTop); if (story && !isTop) { playing = { x: player.x, z: player.z, yaw: player.yaw }; note(opening(), 9); } window.simReady = true;
+    paintBlood($('blood'), +day); sight.days.visible = isNew; if (isNew) sight.count(world, DEAD_END); sendToCell(); view(isTop); if (story && !isTop) { playing = { x: player.x, z: player.z, yaw: player.yaw }; note(opening(), 9); } window.simReady = true;
   }
   const sendToCell = () => { Object.assign(player, { x: map.start[0] * TILE, z: map.start[1] * TILE, yaw: 1.57, pitch: 0, safe: 3, eye: EYE }); };
   // A room button is a tour: nobody catches him and the story waits. The play button goes back to where he was.
@@ -396,7 +397,7 @@ const q = touring ? null : story?.near ?? story?.side, inside = story?.inTunnel(
     if (isTop) { for (const r of [...map.rooms, ...map.extra]) place(r.el, r.at[0] * TILE, 1.5, r.at[1] * TILE); guards.forEach((g, i) => place(bodies[i].tag, g.x, 2.6, g.z - 1.2)); }
     if ((noteLeft -= dt) < 0) $('note').classList.remove('on');
     const seen = Math.max(0, ...guards.map(g => g.mode === 'chase' ? 1 : g.suspicion)); $('danger').style.opacity = isTop ? 0 : seen;
-    const goals = story && !story.ended && (isTop || day !== 738) ? story.open() : []; for (let i = 0; i < 4; i++) { const el = $('goal' + i), q = goals[i]; el.hidden = !q; if (!q) continue; const [x, y] = story.spot(q), m = Math.round(Math.hypot(player.x - x * TILE, player.z - y * TILE)); el.textContent = isTop ? q.text : `${m} מ׳`; if (story.near === q && !isTop) el.style.display = 'none'; else place(el, x * TILE, isTop ? .5 : 1.5, y * TILE); }
+    const goals = story && !story.ended && (isTop || day !== 738) ? story.open() : []; for (let i = 0; i < 4; i++) { const el = $('goal' + i), q = goals[i]; el.hidden = !q; if (!q) continue; const [x, y] = story.spot(q); el.classList.toggle('arrow', !isTop); el.textContent = isTop ? q.text : ''; if (story.near === q && !isTop) el.style.display = 'none'; else place(el, x * TILE, isTop ? .5 : ARROW_HEIGHT, y * TILE); }
     if (!quick) renderer.render(scene, camera);
   }
   let last = 0, paused = false;  const loop = t => { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (!paused) frame(dt); requestAnimationFrame(loop); };
