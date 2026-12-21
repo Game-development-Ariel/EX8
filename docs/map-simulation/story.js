@@ -179,19 +179,23 @@ class Story {
   /** The light burns the battery only while it is on. True if there is something left. */
   burn(dt) { if (!this.rules.battery) return true; this.battery = Math.max(0, this.battery - dt); return this.battery > 0; }
 
-  /** The food of day 23 has to reach the box, so the last bite waits until it is there. */
-  bites(m) { return m.left - (m.step && !this.stash.includes(m) ? 1 : 0); }
   atBox() { const p = this.sim.player; return Math.hypot(p.x - BOX_AT[0] * TILE, p.z - BOX_AT[1] * TILE) < REACH; }
   /** What he can eat now: what he carries, and next to the box also what is in it. */
-  next() { return this.bag.find(m => this.bites(m) > 0) ?? (this.atBox() ? this.stash.find(m => m.left > 0) : undefined); }
+  next() { return this.bag.find(m => m.left > 0) ?? (this.atBox() ? this.stash.find(m => m.left > 0) : undefined); }
   /** One press of R eats the whole thing: the hand goes up, a bite after a bite, and down. He can walk while he eats. */
   eating(dt, eats) {
     const pressed = eats && !this.hadR; this.hadR = eats;
-    if (!this.meal) { const m = pressed && this.next(); if (m) this.meal = { m, part: 0, count: this.bites(m), taken: 0, all: m.left }; return; }
+    if (!this.meal) { const m = pressed && this.next(); if (m) this.meal = { m, part: 0, count: m.left, taken: 0 }; return; }
     const e = this.meal; e.part = Math.min(1, e.part + dt / MEAL_SECONDS);
     const should = Math.min(e.count, Math.max(0, Math.floor((e.part - HAND_MOVES) / (1 - 2 * HAND_MOVES) * (e.count + 1))));
     for (; e.taken < should; e.taken++) { e.m.left--; this.food = Math.min(100, this.food + BITE); this.sim.bite(e.m.kind); }
-    if (e.part >= 1) this.meal = null;
+    if (e.part >= 1) { this.meal = null; this.finished(); }
+  }
+  /** What was eaten is gone. On day 23 he may eat all of it on the way: then nothing is left for the box, and the hope of bringing it is lost. */
+  finished() {
+    this.bag = this.bag.filter(m => m.left > 0); this.stash = this.stash.filter(m => m.left > 0);
+    if (this.map.day !== 23 || this.done.has('keep') || this.bag.length || !this.meals.every(m => this.done.has(m.id))) return;
+    this.done.add('keep'); this.sim.note(this.stash.length ? 'מה שנשאר שמור בקופסה.' : 'אכלת ושתית הכול בדרך. לא נשאר מה לשמור לאחר כך.');
   }
   /** Puts what he brought in the box. There it is safe, and he can eat it later. */
   store() { this.stash.push(...this.bag); this.bag = []; }
@@ -292,7 +296,7 @@ class Story {
     }
     // The food of this trip goes back to its place, without the bites he already took.
     if (this.bag.length) {
-      for (const m of this.bag) { m.taken = m.left <= 0 && !m.step; if (m.step) { m.left = Math.max(1, m.left); this.done.delete(m.id); this.done.delete('keep'); this.sim.returned(this.day.steps.find(s => s.id === m.id)); } else if (!m.taken) this.sim.returned(m); }
+      for (const m of this.bag.filter(q => q.left > 0)) { m.taken = false; if (m.step) { this.done.delete(m.id); this.done.delete('keep'); this.sim.returned(this.day.steps.find(s => s.id === m.id)); } else this.sim.returned(m); }
       this.bag = []; said.push('הוא לקח את האוכל שהבאת, והחזיר אותו למקום.');
     }
     // The metres of this trip were not supported yet, so the earth falls back.
