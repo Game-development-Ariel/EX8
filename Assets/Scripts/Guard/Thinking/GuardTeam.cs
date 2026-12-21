@@ -58,6 +58,7 @@ public class GuardTeam : MonoBehaviour
 
     private GuardMap map;
     private GuardBrain searcher;
+    private GuardBrain visitor;
 
     public GuardMap Map => map ??= new GuardMap(layout, furniture);
 
@@ -73,6 +74,9 @@ public class GuardTeam : MonoBehaviour
 
     /// <summary>True from the moment the hero was seen outside until he pays for it.</summary>
     public bool IsLookingForHim => searcher != null;
+
+    /// <summary>True while a guard is on his way to the cell, or looks into it.</summary>
+    public bool IsCheckingTheCell => IsLookingForHim || (visitor != null && visitor.HasErrand);
 
     private void OnEnable()
     {
@@ -188,11 +192,18 @@ public class GuardTeam : MonoBehaviour
     /// <summary>A guard half saw somebody and found nobody. He goes to see who is missing from the cell, and leaves when all is well.</summary>
     public void LookIntoTheCell(GuardBrain guard)
     {
+        LookIntoTheCell(guard, thoughtWhenHalfSeen);
+    }
+
+    /// <summary>The same for any other reason, with what the hero thinks when the guard sets out.</summary>
+    public void LookIntoTheCell(GuardBrain guard, string thought)
+    {
         if (IsLookingForHim)
         {
             return;
         }
-        thoughts.Show(thoughtWhenHalfSeen, thoughtSeconds);
+        visitor = guard;
+        thoughts.Show(thought, thoughtSeconds);
         guard.Send(LookInto(false, () =>
         {
             if (!cell.HeroIsInside)
@@ -246,7 +257,7 @@ public class GuardTeam : MonoBehaviour
         lastCatch.Remember(guard.Character.name + ": " + reason);
         // What he brought to the cell after he was seen is taken too. What he still carries, his Carrier loses by itself.
         seizedThings.Take();
-        if (way.LeavesSign || cell.HeroIsBehindTheWall)
+        if (way.LeavesSign || cell.HeroIsInTheShaft)
         {
             way.CloseByGuard();
         }

@@ -16,9 +16,8 @@ public class TestActions
     // A task that needs things never needs more than this many, so the loop that brings them always ends.
     private const int MostThingsInATask = 10;
 
-    // The asset names of the events of a bombing.
-    private const string PowerOutEvent = "PowerOut";
-    private const string PowerBackEvent = "PowerBack";
+    // The asset name of the event of a bombing.
+    private const string ExplosionEvent = "Explosion";
     private const float SecondsWithoutPower = 5f;
 
     // Shown next to the hope bar when the menu changes the hope.
@@ -75,7 +74,7 @@ public class TestActions
 
     public bool HasBombing => Object.FindAnyObjectByType<Bombing>() != null;
 
-    public bool HasCellCheck => Object.FindAnyObjectByType<CellCheck>() != null;
+    public bool HasCellCheck => Object.FindAnyObjectByType<CellRounds>() != null;
 
     /// <summary>The bulb whose taking starts the breaking point. Null when there is none to take.</summary>
     public Pickup Bulb
@@ -128,6 +127,20 @@ public class TestActions
         else if (task is StashTask)
         {
             BringHome(task);
+        }
+        else if (task is RootTask)
+        {
+            DigOneMeter();
+        }
+        else if (task is HomeTask || task is ReachTask)
+        {
+            PutHeroAt(task.Place.position);
+        }
+        else if (task is TakeTask)
+        {
+            Use(task.Place.GetComponent<Interactable>());
+            // What he took is his only at home.
+            GoToMattress();
         }
         else if (task != null && task.Place.TryGetComponent(out Interactable thing))
         {
@@ -265,9 +278,11 @@ public class TestActions
     /// <summary>One bombing now: the power falls, and comes back a few seconds later.</summary>
     public IEnumerator Bomb()
     {
-        RaiseEvent(PowerOutEvent);
+        MainPower power = Object.FindAnyObjectByType<MainPower>();
+        FindEvent(ExplosionEvent).Raise();
+        power.SetBlasted(true);
         yield return new WaitForSeconds(SecondsWithoutPower);
-        RaiseEvent(PowerBackEvent);
+        power.SetBlasted(false);
     }
 
     /// <summary>Turns everyone who can catch the hero on or off. Called every frame while it is off, because the power turns cameras on again.</summary>
@@ -275,7 +290,8 @@ public class TestActions
     {
         TurnAll<GuardVision>(canCatch);
         TurnAll<GuardHearing>(canCatch);
-        TurnAll<CellCheck>(canCatch);
+        TurnAll<CellRounds>(canCatch);
+        TurnAll<MissingThings>(canCatch);
         TurnAll<GuardBrain>(canCatch);
         TurnAll<WallWatch>(canCatch);
     }
@@ -299,14 +315,5 @@ public class TestActions
             }
         }
         return null;
-    }
-
-    private static void RaiseEvent(string name)
-    {
-        GameEvent gameEvent = FindEvent(name);
-        if (gameEvent != null)
-        {
-            gameEvent.Raise();
-        }
     }
 }

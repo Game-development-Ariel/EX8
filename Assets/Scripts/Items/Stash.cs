@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -56,6 +57,13 @@ public class Stash : MonoBehaviour
     public void PutIn(IEnumerable<Pickup> things)
     {
         hidden.AddRange(things);
+        Changed?.Invoke();
+    }
+
+    /// <summary>He made something new out of these things, so nobody can take them any more.</summary>
+    public void UseUp(IReadOnlyCollection<Pickup> things)
+    {
+        hidden.RemoveAll(things.Contains);
         Changed?.Invoke();
     }
 

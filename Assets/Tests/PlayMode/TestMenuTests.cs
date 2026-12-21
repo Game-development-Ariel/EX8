@@ -108,7 +108,7 @@ public class TestMenuTests
     public IEnumerator TheWordIsOnTheWhiteSandbagAfterHeWroteIt()
     {
         yield return Open(GameFiles.Hard);
-        GameObject sandbags = GameObject.Find("Sandbags to Use");
+        GameObject sandbags = GameObject.Find("White Sandbag to Write On");
         Text word = System.Array.Find(Object.FindObjectsByType<Text>(FindObjectsInactive.Include, FindObjectsSortMode.None),
             text => text.text == HebrewLine.ForScreen("חטוף"));
         Assert.IsNotNull(word);

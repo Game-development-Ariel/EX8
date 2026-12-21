@@ -20,18 +20,12 @@ MonoBehaviour:
   cameraSweepAngle: 90
   cameraSweepSeconds: 12
   cameraRange: 9
-  openingThought: 'Day 140. I am weaker. But I have a plan.
-
-    Two cables and a
-    bulb, and then: the sandbags.'
-  endThought: Day 140. Three meters. The light holds.
+  openingThought: "Day 140. I am weaker. But I have a plan:\ntwo cables and a bulb, and then the sandbags."
+  endThought: "Day 140. Three meters. The light holds. Enough for today."
   nextScene: LevelHard
   isLastLevel: 0
   showsTaskMarker: 1
   findTheMarks: 0
-  bringFood: 1
-  foodIsOptional: 1
-  buildTheLamp: 1
   hasBreakingPoint: 1
   canWriteOnSandbag: 0
   hopeAtStart: 50
@@ -44,11 +38,17 @@ MonoBehaviour:
   verseAtTheMarks:
     text: 
     source: 
-  bloodAtTheMarks: 0
+  bloodAtTheMarks: 1
   digSecondsPerMeter: 6
   startsWithLamp: 0
   lampBatterySeconds: 60
   secondsBetweenBombings: 90
   secondsWithoutPower: 5
-  guardWhoChecksTheCell: 0
-  cellDoorStop: 3
+  cameraTurn: 54
+  endsAtTheLastTask: 1
+  foodAtStart: 30
+  foodLostPerMinute: 5
+  guardsFeelWithinMeters: 1.6
+  scenery: {fileID: 11400000, guid: 229260b7b7ad7362cf88ee36c5c5bcb3, type: 2}
+  guardPlan: {fileID: 11400000, guid: 5a326d82ce7f4a2cb7d8c0e4f64b9b2d, type: 2}
+  laterDay: {fileID: 11400000, guid: 7239293b96e02057fef549692d1c4e17, type: 2}

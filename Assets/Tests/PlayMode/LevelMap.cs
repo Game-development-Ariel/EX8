@@ -123,9 +123,8 @@ public class LevelMap
         if (watched.Add(thing))
         {
             Vector2Int tile = TileOfThing(thing);
-            // Sandbags move only when the thing on them is a wall that can be pulled aside. On day 23 they are only touched.
-            bool staysClosed = layout.SymbolAt(tile) == LevelLayout.Sandbags && thing.GetComponent<SandbagWall>() == null;
-            if (!staysClosed)
+            // The sandbags are only touched, and stay where they are.
+            if (layout.SymbolAt(tile) != LevelLayout.Sandbags)
             {
                 thing.Used += () => closed.Remove(tile);
             }

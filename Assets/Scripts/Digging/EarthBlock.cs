@@ -98,6 +98,14 @@ public class EarthBlock : MonoBehaviour
         ShowDug(0f);
     }
 
+    /// <summary>The earth fell back: the meter is whole again.</summary>
+    public void Restore()
+    {
+        gameObject.SetActive(true);
+        dig.Forget();
+        ShowDug(0f);
+    }
+
     /// <summary>The piece of the face that a place on the face belongs to: the one whose middle is the closest, looking from the front.</summary>
     private int ClosestPiece(Vector3 place)
     {

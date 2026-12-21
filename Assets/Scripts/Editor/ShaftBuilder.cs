@@ -43,9 +43,9 @@ public static class ShaftBuilder
 
     /// <summary>
     /// The way itself, crawling, the cell, and the second pair of hands for the blanket's key.
-    /// Returns the first task of the day: to feel the wind between the stones.
+    /// Returns the place where he feels the wind between the stones, or null on the days after he opened the way.
     /// </summary>
-    public static LevelTask BuildWay(LevelSettings level, Transform things, Transform taskParent, GameObject hero, Transform head, LevelGame built)
+    public static Interactable BuildWay(LevelSettings level, Transform things, GameObject hero, Transform head, LevelGame built)
     {
         LevelLayout layout = level.layout;
         Vector2Int stonesTile = layout.FindAll(LevelLayout.Stones)[0];
@@ -57,13 +57,16 @@ public static class ShaftBuilder
         wayObject.transform.SetPositionAndRotation(layout.TileCenter(stonesTile) + toCell * (layout.tileSize * Proportions.Half), Quaternion.LookRotation(toCell));
         Transform wall = wayObject.transform;
 
-        Interactable wind = AtTheWall(wall, "Wind", "feel the wind between the stones", FeelSeconds, true);
+        bool wasOpenedBefore = level.laterDay != null;
+        Interactable wind = wasOpenedBefore ? null : AtTheWall(wall, "Wind", "feel the wind between the stones", FeelSeconds, true);
         Interactable stones = AtTheWall(wall, "Stones to Move", "move the stones", OpenSeconds, true);
-        SetupTools.SetFlag(stones, "isLocked", true);
+        // On the first day he has no tool. After it the spade is his.
+        SetupTools.SetFlag(stones, "isLocked", !wasOpenedBefore);
         SetupTools.SetText(stones, "promptWhileLocked", "the stones don't move with bare hands. I need a tool");
         Interactable blanket = AtTheWall(wall, "Blanket to Move", "hide it with the blanket", 0f, false);
 
         HiddenWay way = wayObject.AddComponent<HiddenWay>();
+        SetupTools.SetFlag(way, "startsOpen", wasOpenedBefore);
         SetupTools.SetField(way, "stonesToMove", stones);
         SetupTools.SetField(way, "blanketToMove", blanket);
         SetupTools.SetField(way, "stones", ShaftPropBuilder.Stones(wall, layout.tileSize, layout.HeightAt(stonesTile)));
@@ -94,7 +97,12 @@ public static class ShaftBuilder
         SetupTools.SetText(built.BlanketHands, "padButton", DefaultKeys.PadBlanket);
         SetupTools.SetNumber(built.BlanketHands, "sideAngle", EveryDirection);
         SetupTools.SetArray(built.BlanketHands, "things", new Object[] { blanket });
+        return wind;
+    }
 
+    /// <summary>The first task of day 23: to feel the wind between the stones.</summary>
+    public static LevelTask WindTask(Transform taskParent, Interactable wind)
+    {
         UseTask task = LevelGameBuilder.AddTask<UseTask>(taskParent, "The wind in the wall of the cell",
             "There is a hollow behind the stones.\nIt won't move with bare hands. I need a tool.", 0, "", false, wind.transform);
         SetupTools.SetText(task, "hint", "hold E at the loose stones behind the mattress");
@@ -149,11 +157,14 @@ public static class ShaftBuilder
         return NoTile;
     }
 
-    /// <summary>The tiles where he crawls: the shaft, and the hole in the wall.</summary>
+    /// <summary>The tiles where he crawls: the shaft, the hole in the wall, and the tunnel he digs.</summary>
     private static Vector3[] LowTiles(LevelLayout layout)
     {
         List<Vector2Int> tiles = layout.FindAll(LevelLayout.ShaftFloor);
         tiles.AddRange(layout.FindAll(LevelLayout.Stones));
+        tiles.AddRange(layout.FindAll(LevelLayout.Dug));
+        tiles.AddRange(layout.FindAll(LevelLayout.Earth));
+        tiles.AddRange(layout.FindAll(LevelLayout.Root));
         return tiles.ConvertAll(layout.TileCenter).ToArray();
     }
 }

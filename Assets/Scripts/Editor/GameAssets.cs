@@ -47,6 +47,7 @@ public static class GameAssets
     private const string GlowTexturePath = "Assets/Resources/UI/Glow.png";
 
     private const string EventsFolder = "Assets/Data/Events/";
+    private const string LevelsFolder = "Assets/Data/Levels/";
     private const string MaterialsFolder = "Assets/Materials/";
     public const string AudioFolder = "Assets/Resources/Audio/";
     private const string LitShader = "Universal Render Pipeline/Lit";
@@ -157,6 +158,7 @@ public static class GameAssets
     public static GameEvent LampBuilt => Event("LampBuilt");
     public static GameEvent PowerOut => Event("PowerOut");
     public static GameEvent PowerBack => Event("PowerBack");
+    public static GameEvent Explosion => Event("Explosion");
     public static GameEvent CellCheckComing => Event("CellCheckComing");
     public static GameEvent LampSwitched => Event("LampSwitched");
 
@@ -179,27 +181,13 @@ public static class GameAssets
     /// The tutorial map: the cell, and a ring corridor that the guard walks around. The water is in a nook on the far side.
     /// The two one-tile alcoves, north and south of the ring, are places to hide while the guard passes.
     /// </summary>
-    public static LevelLayout TutorialLayout
-    {
-        get
-        {
-            const string path = "Assets/Data/TutorialLayout.asset";
-            LevelLayout layout = AssetDatabase.LoadAssetAtPath<LevelLayout>(path);
-            if (layout == null)
-            {
-                layout = SetupTools.Asset<LevelLayout>(path);
-                LevelDefaults.FillTutorial(layout);
-                EditorUtility.SetDirty(layout);
-            }
-            return layout;
-        }
-    }
+    public static LevelLayout TutorialLayout => SetupTools.Load<LevelLayout>("Assets/Data/TutorialLayout.asset");
 
-    /// <summary>The three levels after the tutorial, easy first. Each is created from the design's stages if it is missing.</summary>
-    public static LevelSettings[] Levels => LevelDefaults.Levels();
+    /// <summary>The three levels after the tutorial, in the order they are played.</summary>
+    public static LevelSettings[] Levels => System.Array.ConvertAll(new[] { "Easy", "Medium", "Hard" }, name => SetupTools.Load<LevelSettings>(LevelsFolder + name + "Level.asset"));
 
     /// <summary>The dressing that all the levels share (see LevelDressing).</summary>
-    public static LevelDressing Dressing => LevelDefaults.Dressing();
+    public static LevelDressing Dressing => SetupTools.Load<LevelDressing>(LevelsFolder + "LevelDressing.asset");
 
     /// <summary>The scene file of a level.</summary>
     public static string LevelScenePath(LevelSettings level)

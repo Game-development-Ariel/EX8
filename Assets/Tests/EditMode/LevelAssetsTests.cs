@@ -65,8 +65,9 @@ public class LevelAssetsTests
     }
 
     [Test]
-    public void EveryLevelHasMoreEyesThanTheOneBeforeAndCamerasNoNarrower()
+    public void NoLevelHasFewerEyesOrNarrowerCamerasAndTheLastHasTheMost()
     {
+        int firstEyes = 0;
         int eyesBefore = 0;
         float coneBefore = 0f;
         foreach (string path in LevelPaths)
@@ -77,12 +78,14 @@ public class LevelAssetsTests
             int guards = level.guardPlan != null ? level.guardPlan.characters.Count : layout.guards.Count;
             int eyes = guards + cameras;
 
-            Assert.Greater(eyes, eyesBefore, level.name);
+            Assert.GreaterOrEqual(eyes, eyesBefore, level.name);
+            firstEyes = firstEyes == 0 ? eyes : firstEyes;
             // The playtest bots showed that a wider cone on the medium level closes the junction, so it may stay the same.
             Assert.GreaterOrEqual(level.cameraConeAngle, coneBefore, level.name);
             eyesBefore = eyes;
             coneBefore = level.cameraConeAngle;
         }
+        Assert.Greater(eyesBefore, firstEyes, "The young guard is there only on the last night.");
     }
 
     [Test]

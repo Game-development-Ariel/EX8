@@ -13,58 +13,56 @@ MonoBehaviour:
   m_Name: MediumLayout
   m_EditorClassIdentifier: LightInTheTunnel::LevelLayout
   rows:
-  - '##################################'
-  - '############ceee##################'
-  - '############eeeg##################'
-  - '#......######d####rrrMrr##########'
-  - '#.S....####C#.####rrrrrr##########'
-  - '#......D.H........rrrrrr##########'
-  - '#......####.######################'
-  - '#......####.######################'
-  - '###########.H###########V#########'
-  - '#######~~~B..........xxx......c###'
-  - '###############T.#################'
-  - '#############ssssss###############'
-  - '#############sFWsss###############'
-  - '#############ssssss###############'
-  - '##################################'
-  - '##################################'
+  - '#######################################'
+  - '#######################################'
+  - '#########################rrrrrrrrr#####'
+  - '##...k.#####HC#####......rrrrrrrrrrrt##'
+  - '##.S...#oooooo#####.#####rrgttrrrrrrr##'
+  - '##..@..Doooooo......#####rrrrrrgrrrrt##'
+  - '##.....#oooooo###.#######rrrrrrrrr#####'
+  - '##K....###.######.#######rrrrrrrrr#####'
+  - '####j#####.######....HT#######.########'
+  - '####f#####......#.############.########'
+  - '####f##########.#.############.H#######'
+  - '####f#######hhhhhhhhhhhh######.########'
+  - '####f#######hhhhhhbhhhhh###eeeeeee#####'
+  - '####f#######hhh#hhhh#hhh###eeeeeee#####'
+  - '####vvvv####hbhhhhhhhhhh...eebeeee#####'
+  - '####vvvvvv##hhhhhbbhhhhh###eeeeeee#####'
+  - '###vvvvvvvvvhhh#hhhh#hhh###eeeeeee#####'
+  - '###vvvvvvv##hhhhhhhhhhbh###############'
+  - '###vvvvvvv#.hhhhhhhhhhhh###############'
+  - '###vvvvvvv#.######.####################'
+  - '####vBvvv##.######.####################'
+  - '#####~##.##.H#####.####################'
+  - '#####~##.##.##sssssssssbs##############'
+  - '#####~##.##.##sssssssssss##############'
+  - '########......ssbbssbbsss##############'
+  - '##############sssssssssss##############'
+  - '##############sssssssssss##############'
+  - '#######################################'
+  - '#######################################'
+  - '#######################################'
   tileSize: 1.5
   wallHeight: 2.5
-  guards:
-  - stops:
-    - tile: {x: 18, y: 5}
-      seconds: 5
-    - tile: {x: 11, y: 5}
-      seconds: 0
-    - tile: {x: 11, y: 9}
-      seconds: 0
-    - tile: {x: 16, y: 9}
-      seconds: 0
-    - tile: {x: 16, y: 11}
-      seconds: 5
-    - tile: {x: 16, y: 9}
-      seconds: 0
-    - tile: {x: 11, y: 9}
-      seconds: 0
-    - tile: {x: 11, y: 5}
-      seconds: 0
-    speed: 1.4
-  - stops:
-    - tile: {x: 15, y: 2}
-      seconds: 20
-    - tile: {x: 13, y: 2}
-      seconds: 0
-    - tile: {x: 13, y: 5}
-      seconds: 0
-    - tile: {x: 11, y: 5}
-      seconds: 0
-    - tile: {x: 11, y: 9}
-      seconds: 0
-    - tile: {x: 11, y: 5}
-      seconds: 0
-    - tile: {x: 13, y: 5}
-      seconds: 0
-    - tile: {x: 13, y: 2}
-      seconds: 0
-    speed: 1.4
+  flatCorridors: 1
+  roomHeights:
+  - symbol: 'H'
+    height: 2
+  - symbol: 'o'
+    height: 3
+  - symbol: 'r'
+    height: 2.8
+  - symbol: 'h'
+    height: 5.2
+  - symbol: 's'
+    height: 3.3
+  - symbol: 'v'
+    height: 3.3
+  - symbol: 'e'
+    height: 3.2
+  - symbol: 'fj'
+    height: 1.2
+  - symbol: '=~YO'
+    height: 1.3
+  guards: []

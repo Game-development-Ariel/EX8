@@ -66,6 +66,11 @@ public static class HudBuilder
     private static readonly Vector2 EatingHintPosition = new Vector2(40f, -176f);
     private static readonly Vector2 EatingHintSize = new Vector2(460f, 32f);
     private const int EatingHintFontSize = 24;
+    // Under the eating key: the guard who comes to the cell. The warning is the light red of the map simulation.
+    private static readonly Vector2 CellCheckPosition = new Vector2(40f, -214f);
+    private static readonly Vector2 CellCheckSize = new Vector2(900f, 34f);
+    private const int CellCheckFontSize = 26;
+    private static readonly Color CheckWarningColor = new Color(1f, 0.54f, 0.44f);
     private static readonly Vector2 BatteryBarSize = new Vector2(220f, 14f);
     private static readonly Vector2 BatteryLabelPosition = new Vector2(232f, 6f);
     private static readonly Vector2 BatteryLabelSize = new Vector2(460f, 26f);
@@ -217,6 +222,7 @@ public static class HudBuilder
         {
             BuildHungerBar(hud, built.Hunger, built.Eating, font);
         }
+        BuildCellCheckLine(hud, game, built, font);
         BuildJournalNews(hud, font);
         BuildMarkers(hud, level, built, font);
         BuildPrompt(hud, built.Hands, font);
@@ -239,8 +245,8 @@ public static class HudBuilder
         }
         AddThought(hud, thoughts, GameAssets.HeroAwake, level.openingThought, StoryThoughtSeconds);
         AddThought(hud, thoughts, GameAssets.PlayerCaught, "Back on the mattress. What I carried is gone.", CaughtThoughtSeconds);
-        AddThought(hud, thoughts, GameAssets.PowerOut, "A blast, far above. The lights are out.\nThe cameras are blind for a moment.", CaughtThoughtSeconds);
-        AddThought(hud, thoughts, GameAssets.CellCheckComing, "A chair scrapes in the guards' room.\nHe is coming to look into the cell.", StoryThoughtSeconds);
+        AddThought(hud, thoughts, GameAssets.Explosion, "A blast, far away. The power is out for a few seconds, and the camera is blind.", CaughtThoughtSeconds);
+        AddThought(hud, thoughts, GameAssets.CellCheckComing, "Keys are jingling. A guard is about to check the cell.", StoryThoughtSeconds);
         AddThought(hud, thoughts, GameAssets.LevelWon, level.endThought, StoryThoughtSeconds);
 
         // The last level goes on to the ending by itself. The others wait for Enter.
@@ -270,6 +276,22 @@ public static class HudBuilder
         SetupTools.SetField(thoughts, "text", thoughtText);
         SetupTools.SetField(thoughts, "hebrewFont", Resources.Load<Font>(HebrewFontPath));
         return thoughts;
+    }
+
+    /// <summary>What he knows about the guard who comes to look into the cell, under the bars.</summary>
+    private static void BuildCellCheckLine(GameObject hud, GameObject game, LevelGame built, Font font)
+    {
+        Text label = AddText(hud.transform, "Cell Check", TopLeft, CellCheckPosition, CellCheckSize, font, CellCheckFontSize, TextAnchor.MiddleLeft);
+        CellCheckLine line = hud.AddComponent<CellCheckLine>();
+        SetupTools.SetField(line, "team", game.GetComponent<GuardTeam>());
+        SetupTools.SetField(line, "cell", built.Cell);
+        SetupTools.SetField(line, "way", built.Way);
+        SetupTools.SetField(line, "rounds", built.Rounds);
+        SetupTools.SetField(line, "label", label);
+        var colors = new SerializedObject(line);
+        colors.FindProperty("calmColor").colorValue = HopeColor;
+        colors.FindProperty("warningColor").colorValue = CheckWarningColor;
+        colors.ApplyModifiedPropertiesWithoutUndo();
     }
 
     /// <summary>The line next to the hope bar that says why the hope just changed.</summary>
@@ -355,7 +377,7 @@ public static class HudBuilder
 
         Text keys = AddText(hud.transform, "Keys", BottomLeft, KeysLinePosition, KeysLineSize, font, KeysLineFontSize, TextAnchor.MiddleLeft);
         // The lamp key is shown in a level that has a lamp, or gets one.
-        bool hasLamp = level.buildTheLamp || level.startsWithLamp;
+        bool hasLamp = level.laterDay != null;
         keys.text = hasLamp ? KeysWithLamp : built.BlanketHands != null ? KeysWithBlanket : KeysWithoutLamp;
         keys.color = QuietTextColor;
     }

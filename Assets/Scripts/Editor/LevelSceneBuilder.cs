@@ -182,6 +182,10 @@ public static class LevelSceneBuilder
         if (level.guardPlan != null)
         {
             WallWatch wallWatch = GuardTeamBuilder.Build(level, game, hero, built, guards, furniture);
+            if (level.laterDay != null)
+            {
+                LaterDayBuilder.BuildGuardsWork(level, game, game.GetComponent<GuardTeam>(), guards, built);
+            }
             SetupTools.SetField(danger, "wallWatch", wallWatch);
         }
         ConnectLastCatch(game, built.Round, eyes);
@@ -340,8 +344,6 @@ public static class LevelSceneBuilder
         LastCatch lastCatch = game.AddComponent<LastCatch>();
         SetupTools.SetField(round, "lastCatch", lastCatch);
         var catchers = new List<Object>(eyes);
-        catchers.AddRange(Object.FindObjectsByType<GuardHearing>(FindObjectsSortMode.None));
-        catchers.AddRange(Object.FindObjectsByType<CellCheck>(FindObjectsSortMode.None));
         catchers.AddRange(Object.FindObjectsByType<GuardTeam>(FindObjectsSortMode.None));
         foreach (Object catcher in catchers)
         {
@@ -359,7 +361,10 @@ public static class LevelSceneBuilder
     {
         var stopped = new List<Object>(eyes);
         stopped.AddRange(Object.FindObjectsByType<GuardHearing>(FindObjectsSortMode.None));
-        stopped.AddRange(Object.FindObjectsByType<CellCheck>(FindObjectsSortMode.None));
+        stopped.AddRange(Object.FindObjectsByType<CellRounds>(FindObjectsSortMode.None));
+        stopped.AddRange(Object.FindObjectsByType<PowerRepair>(FindObjectsSortMode.None));
+        stopped.AddRange(Object.FindObjectsByType<MissingThings>(FindObjectsSortMode.None));
+        stopped.AddRange(Object.FindObjectsByType<TunnelWatch>(FindObjectsSortMode.None));
         stopped.AddRange(Object.FindObjectsByType<GuardBrain>(FindObjectsSortMode.None));
         stopped.AddRange(Object.FindObjectsByType<WallWatch>(FindObjectsSortMode.None));
         stopped.AddRange(Object.FindObjectsByType<Bombing>(FindObjectsSortMode.None));
@@ -422,7 +427,7 @@ public static class LevelSceneBuilder
         SceneBuilder.AddSound(effects, GameAssets.GulpTaken, "Gulp");
         SceneBuilder.AddSound(effects, GameAssets.LampBuilt, "Click");
         SceneBuilder.AddSound(effects, GameAssets.LampSwitched, "Click");
-        SceneBuilder.AddSound(effects, GameAssets.PowerOut, "Rumble");
+        SceneBuilder.AddSound(effects, GameAssets.Explosion, "Rumble");
         SceneBuilder.AddSound(effects, GameAssets.LevelWon, "Win");
     }
 }

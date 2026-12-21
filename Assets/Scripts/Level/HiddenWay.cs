@@ -50,6 +50,10 @@ public class HiddenWay : MonoBehaviour
     [SerializeField] private string promptToUncover = "push the blanket aside";
     [SerializeField] private string promptToReopen = "clear the stones again";
 
+    [Header("The start of the day")]
+    [Tooltip("True on the days after he opened it: the way is open, and the blanket hides it")]
+    [SerializeField] private bool startsOpen;
+
     private State state = State.Stones;
 
     /// <summary>Raised when the hero opened the way, the first time and after a guard closed it.</summary>
@@ -76,6 +80,16 @@ public class HiddenWay : MonoBehaviour
     {
         // This object faces the cell, so what is behind it is the shaft and the part that fell in.
         return Vector3.Dot(place - transform.position, transform.forward) < 0f;
+    }
+
+    private void Awake()
+    {
+        if (startsOpen)
+        {
+            state = State.Open;
+            IsCovered = true;
+            stonesToMove.enabled = false;
+        }
     }
 
     private void OnEnable()

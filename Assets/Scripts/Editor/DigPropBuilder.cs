@@ -73,18 +73,6 @@ public static class DigPropBuilder
     private static readonly Vector3 BowlSize = new Vector3(0.05f, 0.012f, 0.07f);
     // The bowl is bent up a little from the handle, in degrees, and its edge is worn from the digging.
     private const float BowlBend = -14f;
-    // Until he takes it, the spoon stands in a small mound of earth with its handle up, so it is seen from the mouth of the tunnel.
-    private static readonly Vector3 SpoonMoundSize = new Vector3(0.5f, 0.3f, 0.45f);
-    // Its handle leans to the side. 90 degrees would be straight up.
-    private static readonly Vector3 StuckSpoonTurn = new Vector3(68f, 110f, 0f);
-    private const float StuckSpoonHandleHeight = 0.4f;
-    // A little bigger than the one in his hand, because it is seen from farther away.
-    private const float StuckSpoonSize = 1.4f;
-    // A weak light on it, like the one on the cables: behind the cloth there is no other light.
-    private static readonly Color SpoonGlowColor = new Color(1f, 0.85f, 0.6f);
-    private const float SpoonGlowRange = 1.6f;
-    private const float SpoonGlowIntensity = 0.6f;
-    private const float SpoonGlowHeight = 0.65f;
 
     // ---- the hero's hand and arm, as he sees them
     private static readonly Color SkinColor = new Color(0.27f, 0.2f, 0.155f);
@@ -146,12 +134,12 @@ public static class DigPropBuilder
     /// The face of a block of earth: a grid of boxes under the block, each from the far end of the tile toward the digger.
     /// The block is turned so its forward (+Z) points at the digger. Returns the boxes, for EarthBlock to move.
     /// </summary>
-    public static Transform[] EarthFace(Transform block, LevelLayout layout, Material earth)
+    public static Transform[] EarthFace(Transform block, LevelLayout layout, float wallHeight, Material earth)
     {
         var pieces = new Transform[FaceColumns * FaceRows];
         var random = new System.Random(FaceSeed);
         float width = layout.tileSize / FaceColumns;
-        float height = layout.wallHeight / FaceRows;
+        float height = wallHeight / FaceRows;
         for (int row = 0; row < FaceRows; row++)
         {
             for (int column = 0; column < FaceColumns; column++)
@@ -171,14 +159,14 @@ public static class DigPropBuilder
     /// The lumps of earth on the face of a block: flat round clods at places spread over the face, each turned its own way.
     /// EarthBlock keeps each one at the end of the piece behind it.
     /// </summary>
-    public static Transform[] EarthLumps(Transform block, LevelLayout layout, Material earth)
+    public static Transform[] EarthLumps(Transform block, LevelLayout layout, float wallHeight, Material earth)
     {
         var lumps = new Transform[LumpsOnFace];
         var random = new System.Random(FaceSeed);
         float halfWidth = layout.tileSize * Proportions.Half - LumpFromTheEdge;
         for (int i = 0; i < LumpsOnFace; i++)
         {
-            var place = new Vector3(Between(random, -halfWidth, halfWidth), Between(random, LumpFromTheEdge, layout.wallHeight - LumpFromTheEdge), 0f);
+            var place = new Vector3(Between(random, -halfWidth, halfWidth), Between(random, LumpFromTheEdge, wallHeight - LumpFromTheEdge), 0f);
             var size = new Vector3(Between(random, LumpNarrowest, LumpWidest), Between(random, LumpNarrowest, LumpWidest), Between(random, LumpThinnest, LumpThickest));
             lumps[i] = PropBuilder.Shape(block, "Lump of Earth", PrimitiveType.Sphere, place, size, earth).transform;
             lumps[i].localRotation = Quaternion.Euler(Lean(random), Lean(random), Between(random, 0f, FullTurn));
@@ -268,22 +256,6 @@ public static class DigPropBuilder
         bend.localRotation = Quaternion.Euler(BowlBend, 0f, 0f);
         PropBuilder.Shape(bend, "Bowl", PrimitiveType.Sphere, Vector3.forward * (BowlSize.z * Proportions.Half), BowlSize, PropBuilder.Metal);
         return spoon;
-    }
-
-    /// <summary>
-    /// The spoon stuck in a small mound of earth, where those before him left it, with a weak light on it.
-    /// Returns what is hidden when he takes it: the spoon with its light. The mound stays.
-    /// </summary>
-    public static GameObject SpoonInTheEarth(Transform parent, Material earth)
-    {
-        PropBuilder.Shape(parent, "Spoon Mound", PrimitiveType.Sphere, Vector3.zero, SpoonMoundSize, earth);
-        GameObject toTake = SetupTools.Child(parent, "Spoon in the Earth");
-        Transform spoon = Spoon(toTake.transform, "Spoon");
-        spoon.localPosition = Vector3.up * StuckSpoonHandleHeight;
-        spoon.localRotation = Quaternion.Euler(StuckSpoonTurn);
-        spoon.localScale = Vector3.one * StuckSpoonSize;
-        PropBuilder.Glow(toTake.transform, SpoonGlowColor, SpoonGlowRange, SpoonGlowIntensity).transform.localPosition = Vector3.up * SpoonGlowHeight;
-        return toTake;
     }
 
     /// <summary>The hero's right hand with the spoon, as he sees it: a sleeve, a fist, and the spoon out of its front.</summary>

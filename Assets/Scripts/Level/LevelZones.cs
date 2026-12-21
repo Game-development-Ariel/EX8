@@ -113,6 +113,7 @@ public static class LevelZones
                 zone = Zone.Hall;
                 return true;
             case LevelLayout.CollapsedFloor:
+            case LevelLayout.ClearedFloor:
                 zone = Zone.CollapsedPart;
                 return true;
             case LevelLayout.ShaftFloor:
@@ -170,7 +171,7 @@ public static class LevelZones
     {
         return symbol == LevelLayout.Floor || symbol == LevelLayout.GuardRoomFloor
             || symbol == LevelLayout.StoreroomFloor || symbol == LevelLayout.ElectricalRoomFloor
-            || symbol == LevelLayout.HallFloor || symbol == LevelLayout.CollapsedFloor || symbol == LevelLayout.JunctionFloor;
+            || symbol == LevelLayout.HallFloor || symbol == LevelLayout.CollapsedFloor || symbol == LevelLayout.ClearedFloor || symbol == LevelLayout.JunctionFloor;
     }
 
     /// <summary>A doorway is a tile next to a door, or next to a floor tile of another area: people pass there.</summary>

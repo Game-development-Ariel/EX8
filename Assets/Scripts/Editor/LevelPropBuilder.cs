@@ -35,8 +35,6 @@ public static class LevelPropBuilder
     private const float LowestSandbag = 0.11f;
     private const string SandbagName = "Sandbag";
     private const int SandbagsInRow = 2;
-    // When the hero has already dug behind the sandbags, he pulled them to one side, and the pile is this deep.
-    private const float PulledAsidePileDepth = 0.45f;
     private const float SignLightDistance = 0.6f; // How far in front of the wall the light of a prayer sign is.
 
     // ---- rubble
@@ -123,16 +121,6 @@ public static class LevelPropBuilder
     private static readonly Vector3 BreadSize = new Vector3(0.14f, 0.1f, 0.14f);
     private const int BreadLoaves = 3;
     private const float BreadSpacing = 1.3f; // In widths of a loaf, from middle to middle.
-    private static readonly Color LooseBulbColor = new Color(0.9f, 0.88f, 0.75f);
-    private const float LooseBulbSize = 0.09f;
-
-    // ---- the cables and the electrical room
-    private const int CableCoilParts = 10;
-    private const float CableCoilRadius = 0.18f;
-    private static readonly Color CableGlowColor = new Color(1f, 0.85f, 0.6f);
-    private const float CableGlowRange = 1.8f;
-    private const float CableGlowIntensity = 0.5f;
-    private const float CableGlowHeight = 0.4f;
 
     // ---- the tunnel he digs
     private static readonly Color NightAirColor = new Color(0.55f, 0.65f, 0.9f);
@@ -403,14 +391,12 @@ public static class LevelPropBuilder
     }
 
     /// <summary>
-    /// A pile of sandbags against the wall of a tile. The full wall goes across the whole tile and blocks the way.
-    /// The pile "pulled aside" is what is left after the hero moved the bags: thin, with the way into his tunnel open.
-    /// Returns the pile, so the game can show one and hide the other.
+    /// A wall of sandbags across the whole tile. It blocks the way.
     /// </summary>
-    public static GameObject Sandbags(Transform parent, LevelLayout layout, Vector2Int tile, bool pulledAside)
+    public static GameObject Sandbags(Transform parent, LevelLayout layout, Vector2Int tile)
     {
-        Transform anchor = Anchor(parent, pulledAside ? "Sandbags Pulled Aside" : "Sandbags", layout, tile);
-        float depth = pulledAside ? PulledAsidePileDepth : layout.tileSize - WallGap * Proportions.BothSides;
+        Transform anchor = Anchor(parent, "Sandbags", layout, tile);
+        float depth = layout.tileSize - WallGap * Proportions.BothSides;
         for (int row = 0; row < SandbagRows; row++)
         {
             for (int along = 0; along < SandbagsInRow; along++)
@@ -428,27 +414,6 @@ public static class LevelPropBuilder
         box.size = new Vector3(layout.tileSize, SandbagRowHeight * SandbagRows, depth);
         block.layer = LayerMask.NameToLayer(GameAssets.WallsLayer);
         return anchor.gameObject;
-    }
-
-    /// <summary>All the bags of a wall of sandbags, without the box that blocks the way.</summary>
-    public static Object[] BagsOf(Transform wall)
-    {
-        var bags = new List<Object>();
-        foreach (Transform part in wall)
-        {
-            if (part.name == SandbagName)
-            {
-                bags.Add(part);
-            }
-        }
-        return bags.ToArray();
-    }
-
-    /// <summary>The white sandbag the hero writes on, on top of a pile (see WhiteSandbagBuilder).</summary>
-    public static GameObject WhiteSandbag(Transform pile)
-    {
-        var place = new Vector3(0f, LowestSandbag + SandbagRows * SandbagRowHeight, SandbagSize.z * Proportions.Half);
-        return WhiteSandbagBuilder.Build(pile, place, SandbagSize);
     }
 
     /// <summary>Food on a crate in the storeroom: loaves of bread. Returns the bread, which is hidden when the hero takes it.</summary>
@@ -474,18 +439,6 @@ public static class LevelPropBuilder
     {
         PropBuilder.Shape(parent, "Loaf", PrimitiveType.Sphere, place, BreadSize, bread);
     }
-
-    /// <summary>The bulb that is left in the broken lamp: a small glass that hangs under the lamp's shade, at the given place.</summary>
-    public static GameObject LooseBulb(Transform parent, Vector3 place)
-    {
-        GameObject bulb = PropBuilder.Shape(parent, "Bulb", PrimitiveType.Sphere, Vector3.zero, Vector3.one * LooseBulbSize,
-            GameAssets.Plain("LooseBulb", LooseBulbColor));
-        bulb.transform.position = place;
-        return bulb;
-    }
-
-    /// <summary>How far under the ceiling the shade of a hanging lamp is, in meters. The loose bulb hangs right under it.</summary>
-    public static float LampDropFromCeiling => LampDrop + LampShadeSize.y;
 
     /// <summary>A lamp fixture hanging from the ceiling, its glass broken. No light: the design takes its bulb for the hero's lamp.</summary>
     private static void BrokenLamp(Transform parent, LevelLayout layout, Vector2Int tile)
@@ -515,24 +468,6 @@ public static class LevelPropBuilder
             new Vector3(LampWireThickness, LampDrop * Proportions.Half, LampWireThickness), PropBuilder.CableBlack);
         PropBuilder.Shape(lamp, "Shade", PrimitiveType.Cylinder, Vector3.zero, LampShadeSize, GameAssets.Plain("LampShade", LampShadeColor));
         return lamp;
-    }
-
-    /// <summary>A coil of cable on the floor, with a faint glow: one of the parts he takes to build his lamp. Returns the coil.</summary>
-    public static GameObject CableCoil(Transform parent, LevelLayout layout, Vector2Int tile)
-    {
-        Transform coil = Anchor(parent, "Cable", layout, tile);
-        float partLength = Waves.FullTurn * CableCoilRadius / CableCoilParts;
-        for (int i = 0; i < CableCoilParts; i++)
-        {
-            float angle = FullCircle * i / CableCoilParts;
-            Quaternion around = Quaternion.Euler(0f, angle, 0f);
-            Vector3 place = new Vector3(0f, LegThickness, CableCoilRadius * Proportions.RadiusToWidth) + around * (Vector3.forward * CableCoilRadius);
-            // A cylinder stands along Y, so it is laid down and turned along the circle.
-            PropBuilder.Shape(coil, "Coil", PrimitiveType.Cylinder, place, new Vector3(LegThickness, partLength * Proportions.Half, LegThickness), PropBuilder.CableBlack)
-                .transform.localRotation = around * Quaternion.Euler(0f, QuarterTurn, QuarterTurn);
-        }
-        PropBuilder.Glow(coil, CableGlowColor, CableGlowRange, CableGlowIntensity).transform.localPosition = new Vector3(0f, CableGlowHeight, CableCoilRadius * Proportions.RadiusToWidth);
-        return coil.gameObject;
     }
 
     /// <summary>Rubble of the corridor that fell in: broken stones, and a trigger that slows the hero to half his speed.</summary>

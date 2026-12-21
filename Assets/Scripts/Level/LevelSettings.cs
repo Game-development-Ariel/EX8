@@ -23,6 +23,12 @@ public class LevelSettings : ScriptableObject
     [Tooltip("The things and the lamps of the rooms, each in its place. Without it the rooms are dressed by the list of the areas (LevelDressing)")]
     public SceneryPlan scenery;
 
+    [Tooltip("The things, the switch, the checks and the tunnel of a day after day 23. Empty on day 23")]
+    public LaterDayPlan laterDay;
+
+    [Tooltip("True for the tunnel of assignment 7: a sack cloth over its mouth, black dark inside, stones in the earth and heaps of it. False for the tunnel of the map simulation")]
+    public bool hasOldTunnel;
+
     [Header("Security cameras")]
     [Tooltip("The width of a camera's cone, in degrees. The design: 45 easy, 60 medium, 75 hard. After the playtest bots: 45, 45, 60")]
     [Range(1f, 179f)] public float cameraConeAngle = 60f;
@@ -61,15 +67,6 @@ public class LevelSettings : ScriptableObject
     [Header("Tasks")]
     [Tooltip("The task of day 23: find the tally marks of those who were here before")]
     public bool findTheMarks;
-
-    [Tooltip("The task of bringing food and water from the storeroom")]
-    public bool bringFood = true;
-
-    [Tooltip("True when the food only gives hope and the level can be won without it")]
-    public bool foodIsOptional;
-
-    [Tooltip("The task of day 140: bring the cables and the bulb, and build the lamp")]
-    public bool buildTheLamp;
 
     [Tooltip("The breaking point of day 140: the guards' words when he takes the bulb")]
     public bool hasBreakingPoint;
@@ -143,13 +140,6 @@ public class LevelSettings : ScriptableObject
 
     [Tooltip("Seconds the power stays out after a bombing. 5 in the design")]
     [Min(0f)] public float secondsWithoutPower = 5f;
-
-    [Header("The cell check")]
-    [Tooltip("The number of the guard who checks the cell, counted from 1. 0 means nobody does")]
-    [Min(0)] public int guardWhoChecksTheCell;
-
-    [Tooltip("The number of the stop on his route that is the cell door, counted from 1")]
-    [Min(1)] public int cellDoorStop = 3;
 
     /// <summary>The tiles where he can pray: his mattress, and the hiding places if the level allows it.</summary>
     public List<Vector2Int> PrayerTiles()

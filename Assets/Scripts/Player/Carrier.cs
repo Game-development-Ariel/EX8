@@ -32,6 +32,12 @@ public class Carrier : MonoBehaviour
         return count;
     }
 
+    /// <summary>True while this thing is in his hands.</summary>
+    public bool Has(Pickup pickup)
+    {
+        return carried.Contains(pickup);
+    }
+
     /// <summary>Raised when what he carries changes, so the HUD can follow.</summary>
     public event Action Changed;
 

@@ -37,6 +37,7 @@ public class LevelLayout : ScriptableObject
     public const char ElectricalRoomFloor = 'e';
     public const char HallFloor = 'h';
     public const char CollapsedFloor = 'u';
+    public const char ClearedFloor = 'v';
     public const char ShaftFloor = 'f';
     public const char JunctionFloor = 'o';
 
@@ -69,14 +70,14 @@ public class LevelLayout : ScriptableObject
     public const char WayOut = 'O';
 
     // Every character a map may use. A character that is not here is a typo, and a test looks for it.
-    private const string Legend = "#CVT.orsehufN@SDdWFLMKPHBcgxmjbtki=~YO";
+    private const string Legend = "#CVT.orsehufvN@SDdWFLMKPHBcgxmjbtki=~YO";
     private const string SolidSymbols = "#CVT";
     private const string DigSymbols = "=~YO";
     // A person can't stand here: earth and a root that were not dug yet, stones, crates and a table.
     private const string BlockedSymbols = "~Yjbt";
     // A guard never walks here: the hero's own ways, and the tiles that a thing fills.
     private const string NotForGuards = "=~YOfjbtSkFWBKu";
-    private const string FloorSymbols = ".orsehuf";
+    private const string FloorSymbols = ".orsehufv";
     private const int WallsOfNiche = 3;
 
     // North, east, south and west, as (column, row) steps. Row 0 is the north side.
@@ -323,6 +324,12 @@ public class LevelLayout : ScriptableObject
     public Vector3 TileCenter(Vector2Int tile)
     {
         return TileCenter(tile.x, tile.y);
+    }
+
+    /// <summary>The place in the world of a point on the map that is not the middle of a tile, like (28.5, 4.1).</summary>
+    public Vector3 PlaceOf(Vector2 point)
+    {
+        return new Vector3(point.x * tileSize, 0f, -point.y * tileSize);
     }
 
     /// <summary>A step on the map (a side) as a direction in the world. A step down the rows is south, which is -Z.</summary>

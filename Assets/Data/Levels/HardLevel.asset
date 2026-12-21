@@ -17,21 +17,15 @@ MonoBehaviour:
   caption: Tonight.
   layout: {fileID: 11400000, guid: 5de6adde0946246d8a1285b3434b7832, type: 2}
   cameraConeAngle: 30
-  cameraSweepAngle: 120
-  cameraSweepSeconds: 10
+  cameraSweepAngle: 90
+  cameraSweepSeconds: 12
   cameraRange: 9
-  openingThought: 'Tonight. Seven meters, and I am out.
-
-    He looks into the cell
-    every two minutes. I must be on the mattress when he does.'
-  endThought: The earth opens. Cold air.
+  openingThought: "Tonight. Seven meters, and I am out.\nHe looks into the cell every two minutes, and I have to be there when he comes."
+  endThought: "The quiet of the tunnel turns into a cool wind.\nAbove me is a night sky, and stars."
   nextScene: Ending
   isLastLevel: 1
-  showsTaskMarker: 1
+  showsTaskMarker: 0
   findTheMarks: 0
-  bringFood: 1
-  foodIsOptional: 1
-  buildTheLamp: 0
   hasBreakingPoint: 0
   canWriteOnSandbag: 1
   hopeAtStart: 50
@@ -44,11 +38,17 @@ MonoBehaviour:
   verseAtTheMarks:
     text: 
     source: 
-  bloodAtTheMarks: 0
+  bloodAtTheMarks: 1
   digSecondsPerMeter: 6
   startsWithLamp: 1
   lampBatterySeconds: 80
   secondsBetweenBombings: 70
   secondsWithoutPower: 6
-  guardWhoChecksTheCell: 3
-  cellDoorStop: 3
+  cameraTurn: 54
+  endsAtTheLastTask: 1
+  foodAtStart: 30
+  foodLostPerMinute: 5
+  guardsFeelWithinMeters: 1.6
+  scenery: {fileID: 11400000, guid: 6b4d089d645ff4b791728b2b102b3091, type: 2}
+  guardPlan: {fileID: 11400000, guid: 7f17b44aa3672f950f0e1128c4187f72, type: 2}
+  laterDay: {fileID: 11400000, guid: 15015319632f3db9b9682ebe5a728cbc, type: 2}

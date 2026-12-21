@@ -35,9 +35,6 @@ MonoBehaviour:
   endsAtTheLastTask: 1
   showsTaskMarker: 1
   findTheMarks: 1
-  bringFood: 1
-  foodIsOptional: 0
-  buildTheLamp: 0
   hasBreakingPoint: 0
   canWriteOnSandbag: 0
   hopeAtStart: 50
@@ -63,5 +60,3 @@ MonoBehaviour:
   lampBatterySeconds: 0
   secondsBetweenBombings: 0
   secondsWithoutPower: 5
-  guardWhoChecksTheCell: 0
-  cellDoorStop: 3

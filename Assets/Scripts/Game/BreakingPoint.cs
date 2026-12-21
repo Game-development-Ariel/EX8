@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// The breaking point of day 140, a fixed moment of the story. When the hero takes the bulb in the guards' room he hears
-/// the guards say that at home they forgot him. The hope is set to 15, whatever it was: the view closes and he can
+/// the guards say that at home they forgot him. The hope falls to 15: the view closes and he can
 /// hardly walk. When he reaches his mattress the journal opens on a page of those who were here before him, and the hope
 /// is set to 40. The hope is set and not added, so every player goes through the same moment.
 /// </summary>
@@ -26,6 +26,9 @@ public class BreakingPoint : MonoBehaviour
         "\"Nobody is coming for you.\"",
     };
 
+    [Tooltip("Seconds from taking the bulb until they speak")]
+    [SerializeField] private float secondsBeforeTheySpeak = 2f;
+
     [Tooltip("Seconds each of the guards' words, and the hero's thought after them, stays on the screen")]
     [SerializeField] private float secondsForEachLine = 5f;
 
@@ -37,6 +40,10 @@ public class BreakingPoint : MonoBehaviour
 
     [TextArea]
     [SerializeField] private string thoughtWhenBroken = "Just get to the mattress.";
+
+    [Tooltip("While they talk and laugh nobody goes to check the cell for this long, in seconds, so a broken man can reach it")]
+    [SerializeField] private float guardsAreBusyFor = 45f;
+    [SerializeField] private CellRounds rounds;
 
     [Header("The page")]
     [TextArea]
@@ -58,6 +65,9 @@ public class BreakingPoint : MonoBehaviour
     // The moment happens once in a day, also if the bulb is lost in a catch and taken again.
     private bool hasHappened;
 
+    /// <summary>True from the moment he took the bulb until the page is read.</summary>
+    public bool IsGoingOn { get; private set; }
+
     private void OnEnable()
     {
         startsWhenUsed.Used += Break;
@@ -75,17 +85,20 @@ public class BreakingPoint : MonoBehaviour
             return;
         }
         hasHappened = true;
+        IsGoingOn = true;
+        rounds.NotBefore(guardsAreBusyFor);
         StartCoroutine(HearTheGuards());
     }
 
     private IEnumerator HearTheGuards()
     {
+        yield return new WaitForSeconds(secondsBeforeTheySpeak);
         foreach (string line in guardsLines)
         {
             thoughts.Show(line, secondsForEachLine);
             yield return new WaitForSeconds(secondsForEachLine);
         }
-        hope.SetTo(hopeWhenBroken, reasonWhenBroken);
+        hope.SetTo(Mathf.Min(hope.Current, hopeWhenBroken), reasonWhenBroken);
         thoughts.Show(thoughtWhenBroken, secondsForEachLine);
         isBroken = true;
     }
@@ -95,6 +108,7 @@ public class BreakingPoint : MonoBehaviour
         if (isBroken && mattress.HeroIsOnIt)
         {
             isBroken = false;
+            IsGoingOn = false;
             thoughts.Show(page, pageSeconds);
             hope.SetTo(Mathf.Max(hope.Current, hopeAfterPage), reasonAfterPage);
         }

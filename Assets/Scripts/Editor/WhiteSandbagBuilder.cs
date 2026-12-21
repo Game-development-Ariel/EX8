@@ -13,6 +13,9 @@ public static class WhiteSandbagBuilder
     // The word the hostage wrote on a white sandbag in the true story.
     private const string Word = "חטוף";
 
+    /// <summary>The part of the bag that is the word, so it can be hidden until he writes it.</summary>
+    public const string WordName = "Word";
+
     private const string MeshPath = "Assets/Meshes/FullBag.asset";
     private const string FontPath = "Fonts/DavidLibre";
 
@@ -52,7 +55,7 @@ public static class WhiteSandbagBuilder
     /// <summary>The word on the front of the bag. A canvas that stands in the world is hidden by walls, like any other thing.</summary>
     private static void WriteWord(Transform bag, float distanceFromMiddle)
     {
-        GameObject page = SetupTools.Child(bag, "Word");
+        GameObject page = SetupTools.Child(bag, WordName);
         page.AddComponent<Canvas>().renderMode = RenderMode.WorldSpace;
         var rect = (RectTransform)page.transform;
         rect.sizeDelta = PageSize;

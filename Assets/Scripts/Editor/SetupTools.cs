@@ -67,8 +67,10 @@ public static class SetupTools
         SerializedProperty property = Property(target, field);
         if (property != null)
         {
-            // A whole-number field and a decimal field are saved in different ways. A choice from a list (an enum) is saved as a whole number.
-            if (property.propertyType == SerializedPropertyType.Integer || property.propertyType == SerializedPropertyType.Enum)
+            // A whole-number field and a decimal field are saved in different ways.
+            // A choice from a list (an enum) and a choice of layers are saved as whole numbers.
+            if (property.propertyType == SerializedPropertyType.Integer || property.propertyType == SerializedPropertyType.Enum
+                || property.propertyType == SerializedPropertyType.LayerMask)
             {
                 property.intValue = Mathf.RoundToInt(value);
             }
